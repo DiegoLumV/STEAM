@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mis proyectos · STEAM</title>
   <link rel="stylesheet" href="./Css/proyectos.css">
+  <link rel="stylesheet" href="./Css/proyectos-animaciones.css">
+  <script>
+    // Oculta lo que se va a animar antes del primer pintado; si el script de animaciones no carga, todo se muestra a los 3 s.
+    document.documentElement.classList.add('proy-anim', 'saludo-pendiente');
+    setTimeout(function () { if (!window.__proyAnim) document.documentElement.classList.remove('proy-anim', 'saludo-pendiente'); }, 3000);
+  </script>
 </head>
 <body>
   <header class="topbar">
@@ -16,7 +22,13 @@
       <p class="eyebrow">TU ESPACIO PARA EXPERIMENTAR</p>
       <h1 id="greeting">¿Qué vamos a construir hoy?</h1>
       <p>Explora ideas, ponlas a prueba y conviértelas en algo tuyo. Cada proyecto es una nueva forma de aprender STEAM.</p>
-      <div class="disciplines" aria-label="Ciencia, tecnología, ingeniería, arte y matemáticas"><span>Ciencia</span><span>Tecnología</span><span>Ingeniería</span><span>Arte</span><span>Matemáticas</span></div>
+      <div class="disciplines" aria-label="Ciencia, tecnología, ingeniería, arte y matemáticas">
+        <span data-disciplina="ciencia"><svg class="ico ico-ciencia" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 3h6M10 3v6l-5.6 9.4A1.7 1.7 0 0 0 5.9 21h12.2a1.7 1.7 0 0 0 1.5-2.6L14 9V3"/><path class="liquido" d="M6.9 15h10.2"/><circle class="burbuja b1" cx="10.5" cy="17.6" r=".9"/><circle class="burbuja b2" cx="13.6" cy="18.2" r=".7"/></svg>Ciencia</span>
+        <span data-disciplina="tecnologia"><svg class="ico ico-tecnologia" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/><path class="patas" d="M10 3v3.5M14 3v3.5M10 17.5V21M14 17.5V21M3 10h3.5M3 14h3.5M17.5 10H21M17.5 14H21"/><rect class="nucleo" x="10" y="10" width="4" height="4" rx=".6"/></svg>Tecnología</span>
+        <span data-disciplina="ingenieria"><svg class="ico ico-ingenieria" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><g class="engrane"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></g></svg>Ingeniería</span>
+        <span data-disciplina="arte"><svg class="ico ico-arte" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1-.8-1.4-.8-2.4 0-1.1.9-1.7 2-1.7H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle class="gota g1" cx="7.5" cy="11" r="1.2"/><circle class="gota g2" cx="10" cy="7" r="1.2"/><circle class="gota g3" cx="14.8" cy="7.2" r="1.2"/></svg>Arte</span>
+        <span data-disciplina="matematicas"><svg class="ico ico-matematicas" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5v17h17"/><path class="onda" pathLength="1" d="M6.5 12.5c1.6-5.5 3.4-5.5 5 0s3.4 5.5 5 0"/></svg>Matemáticas</span>
+      </div>
     </section>
     <section id="resume" class="resume" hidden aria-labelledby="resume-title"><div><p class="eyebrow">DONDE TE QUEDASTE</p><h2 id="resume-title">Continúa tu proyecto</h2><p id="resume-description"></p></div><a id="resume-link" class="button">Continuar proyecto →</a></section>
     <section aria-labelledby="projects-title">
@@ -24,10 +36,16 @@
       <p id="message" role="status" aria-live="polite">Cargando tus proyectos…</p><button id="retry" class="secondary" hidden>Volver a intentar</button>
       <div id="projects" class="project-grid"></div>
     </section>
-    <aside class="coming"><span aria-hidden="true">＋</span><div><h2>Más formas de aprender, próximamente</h2><p>Este espacio crecerá con nuevos proyectos y retos STEAM.</p></div></aside>
-    <section class="journey" aria-labelledby="journey-title"><h2 id="journey-title">De la idea a tu creación</h2><ol><li><b>01 · Aprende</b><span>Descubre los conceptos del proyecto.</span></li><li><b>02 · Experimenta</b><span>Prueba ideas y aprende de los cambios.</span></li><li><b>03 · Construye</b><span>Aplica lo aprendido en tu creación.</span></li><li><b>04 · Comparte</b><span>Entrega tu trabajo y revisa tus resultados.</span></li></ol></section>
+    <aside class="coming"><span aria-hidden="true"><svg class="ico ico-mas" viewBox="0 0 24 24" width="32" height="32"><circle class="aro" cx="12" cy="12" r="9.5"/><path class="cruz" d="M12 8v8M8 12h8"/></svg></span><div><h2>Más formas de aprender, próximamente</h2><p>Este espacio crecerá con nuevos proyectos y retos STEAM.</p></div></aside>
+    <section class="journey" aria-labelledby="journey-title"><h2 id="journey-title">De la idea a tu creación</h2><ol>
+      <li><i class="paso-icono" aria-hidden="true"><svg class="ico ico-libro" viewBox="0 0 24 24" width="22" height="22"><path d="M12 6.5C9.5 4.8 6.5 4.5 3.5 5.3v13.4c3-.8 6-.5 8.5 1.2 2.5-1.7 5.5-2 8.5-1.2V5.3c-3-.8-6-.5-8.5 1.2z"/><path d="M12 6.5v13.4"/><path class="hoja" d="M12 6.5c2.2-1.4 4.6-1.7 6.8-1.1v12.2"/></svg></i><b>01 · Aprende</b><span>Descubre los conceptos del proyecto.</span></li>
+      <li><i class="paso-icono" aria-hidden="true"><svg class="ico ico-foco" viewBox="0 0 24 24" width="22" height="22"><path d="M9.5 18h5M10.5 21h3"/><path class="bulbo" d="M12 3.5a5.8 5.8 0 0 0-3.4 10.5c.6.5.9 1.1.9 1.8v.2h5v-.2c0-.7.3-1.3.9-1.8A5.8 5.8 0 0 0 12 3.5z"/><path class="rayos" d="M12 .6v1M4.4 3.9l.7.7M19.6 3.9l-.7.7M1.6 10h1M21.4 10h1"/></svg></i><b>02 · Experimenta</b><span>Prueba ideas y aprende de los cambios.</span></li>
+      <li><i class="paso-icono" aria-hidden="true"><svg class="ico ico-ladrillos" viewBox="0 0 24 24" width="22" height="22"><rect x="3" y="14.5" width="8" height="5.5" rx="1"/><rect x="13" y="14.5" width="8" height="5.5" rx="1"/><rect class="ladrillo-arriba" x="8" y="7" width="8" height="5.5" rx="1"/></svg></i><b>03 · Construye</b><span>Aplica lo aprendido en tu creación.</span></li>
+      <li><i class="paso-icono" aria-hidden="true"><svg class="ico ico-avion" viewBox="0 0 24 24" width="22" height="22"><g class="avion"><path d="M21 3 10.5 13.5"/><path d="M21 3l-6.5 18-4-7.5L3 9.5z"/></g></svg></i><b>04 · Comparte</b><span>Entrega tu trabajo y revisa tus resultados.</span></li>
+    </ol></section>
   </main>
   <footer>STEAM · Un espacio para aprender, experimentar y construir.</footer>
   <script type="module" src="./scripts/proyectos.js"></script>
+  <script type="module" src="./scripts/proyectos-animaciones.js"></script>
 </body>
 </html>
