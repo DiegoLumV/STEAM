@@ -6,6 +6,14 @@ Simulador 3D educativo de construcción de viviendas. Vite + Babylon.js v9 en el
 
 
 
+\## Contexto completo del proyecto
+
+\- Antes de analizar, planear o cambiar algo, consulta `docs/CONTEXTO_PROYECTO.md` (mapa completo: arquitectura, API, BD, guardado, `casa.js` por bloques, fases cerradas, pruebas, problemas conocidos) o pregunta al subagente `steam-contexto` (`.claude/agents/steam-contexto.md`, solo lectura).
+
+\- Si el código y ese documento no coinciden, manda el código; avisa y actualiza el documento.
+
+
+
 \## Reglas de trabajo (obligatorias)
 
 \- Responde en español. Por defecto, entrega solo código o comandos, sin explicaciones largas.
@@ -50,7 +58,9 @@ Simulador 3D educativo de construcción de viviendas. Vite + Babylon.js v9 en el
 
 \- Hecho: excavación libre (sin objetivo fijo); fase 0 (pruebas de regresión con Playwright y casas de referencia sintéticas); fase 1 (cálculos puros extraídos a `src/scripts/calculos.js`).
 
-\- Pendiente: fase 2 (estado v2 aditivo con migrador de lectura) y siguientes. NO avanzar sin mi aprobación.
+\- Hecho también: fase 2 (estado v2 aditivo con migrador de lectura) y, del Prompt Maestro, F0–F6a (detalle en `docs/CONTEXTO_PROYECTO.md` §12 y en `docs/*_cierre.md`).
+
+\- Pendiente: F6b (acero) y siguientes. NO avanzar sin mi aprobación.
 
 \- `casa.js` no se reescribe: se adelgaza extrayendo un módulo a la vez, dejando la fórmula original comentada como respaldo.
 
@@ -60,11 +70,11 @@ Simulador 3D educativo de construcción de viviendas. Vite + Babylon.js v9 en el
 
 \- `npm run test:referencia` (Node, rápidas)
 
-\- `node --test tests/calculos/\*.test.js` (paridad de cálculos)
+\- `node --test tests/calculos.test.js` (paridad de cálculos)
 
 \- `npx playwright install chromium` (una sola vez), luego `npm run test:e2e` (unos 10 min)
 
-\- Fallan desde antes y no son de mis cambios: `tests/google\_registro.test.js` (necesita PostgreSQL) y 2 pruebas de `tests/integracion.test.js`.
+\- Fallan desde antes y no son de mis cambios: `tests/google\_registro.test.js` (necesita PostgreSQL); en Windows, 3 pruebas de `tests/concreto.test.js` y 1 de `tests/materiales.test.js` (por saltos de línea CRLF; con LF pasan); en e2e, C-D y C-F de `tests/12\_concreto\_libre.spec.js` (tiempo de espera sin GPU).
 
 
 
@@ -80,5 +90,5 @@ Simulador 3D educativo de construcción de viviendas. Vite + Babylon.js v9 en el
 
 \- `server/routes/\*.js`, `server/migraciones.js`: API y migraciones al arrancar
 
-\- `tests/fixtures/casas/`: casas de referencia (no usar datos de alumnos reales)
+\- `tests/casas/`: casas de referencia (no usar datos de alumnos reales)
 
