@@ -1,0 +1,479 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Panel Administrativo: animaciones e interactividad visual.
+   Acompaña a scripts/panel-animaciones.js. Solo se carga en PanelAdministrativo.html
+   y no cambia la lógica: se apoya en las clases que ya pone administracion.js
+   (.active, .visible, .show) y en las que agrega panel-animaciones.js.
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* ── Entrada escalonada al abrir una pestaña (banner, tarjetas, gráficas, tablas) ── */
+.pieza-entra { animation: panel-sube .65s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
+@keyframes panel-sube { from { opacity: 0; transform: translateY(18px) scale(.985); } }
+
+/* ── Filas de tablas, tarjetas de proyecto y notificaciones: una tras otra ── */
+.fila-entra { animation: panel-fila .5s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes panel-fila { from { opacity: 0; transform: translateY(10px); } }
+.classroom-table tbody tr { transition: background .2s ease; }
+.classroom-table tbody tr td:first-child { transition: box-shadow .25s ease; }
+.classroom-table tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 #234e40; }
+
+/* ── Números que cuentan: pequeño "pop" al terminar ── */
+.cifra-lista { animation: panel-cifra .45s cubic-bezier(.3, 1.6, .5, 1); }
+.kpi-value.cifra-lista { transform-origin: left center; }
+@keyframes panel-cifra { 40% { transform: scale(1.12); } }
+
+/* ── Banner de bienvenida: brillo que sigue al puntero (--hx/--hy) y figuras flotantes con paralaje (--px/--py) ── */
+.classroom-hero-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--hx, 82%) var(--hy, 25%), rgba(255, 255, 255, .15), transparent 45%);
+}
+.hero-formas { position: absolute; inset: 0; pointer-events: none; }
+.hero-forma {
+  position: absolute;
+  display: block;
+  translate: calc(var(--px, 0) * var(--p, 20px)) calc(var(--py, 0) * var(--p, 20px));
+  transition: translate .35s ease-out;
+  animation: panel-flotar 8s ease-in-out infinite;
+}
+.hero-forma.f1 { --p: 26px; right: 11%; top: 16%; width: 76px; height: 76px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .22); }
+.hero-forma.f2 { --p: 48px; right: 25%; top: 60%; width: 22px; height: 22px; border-radius: 50%; background: #c29540; opacity: .85; animation-delay: -2s; }
+.hero-forma.f3 { --p: 38px; right: 5%; top: 55%; width: 44px; height: 44px; border-radius: 12px; background: rgba(58, 111, 168, .55); animation-delay: -4s; animation-duration: 10s; }
+.hero-forma.f4 { --p: 60px; right: 33%; top: 15%; width: 30px; height: 30px; background: rgba(178, 75, 50, .7); clip-path: polygon(50% 0, 100% 100%, 0 100%); animation-delay: -1s; animation-duration: 9s; }
+.hero-forma.f5 { --p: 72px; right: 18%; top: 78%; width: 10px; height: 10px; border-radius: 50%; background: rgba(255, 255, 255, .55); animation-delay: -3s; }
+@keyframes panel-flotar { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-12px) rotate(12deg); } }
+@media (max-width: 760px) { .hero-formas { display: none; } }
+
+/* ── Tarjetas de números (KPIs): color de acento, inclinación 3D (--rx/--ry), brillo (--gx/--gy) y flecha "ver detalle" ── */
+.kpi-card { position: relative; isolation: isolate; --acento: #234e40; transition: transform .2s ease-out, box-shadow .3s ease, border-color .3s ease; }
+.kpi-card:has(.kpi-icon-pill.blue)   { --acento: #3a6fa8; }
+.kpi-card:has(.kpi-icon-pill.yellow) { --acento: #c29540; }
+.kpi-card:has(.kpi-icon-pill.purple) { --acento: #7a5a96; }
+.kpi-card:has(.kpi-icon-pill.red)    { --acento: #b24b32; }
+.kpi-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 0%), color-mix(in srgb, var(--acento) 13%, transparent), transparent 62%);
+  opacity: 0;
+  transition: opacity .3s ease;
+}
+.kpi-card::after {
+  content: '';
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--acento);
+  transform: scaleX(0);
+  transition: transform .45s cubic-bezier(.2, .8, .2, 1);
+}
+.kpi-card:hover {
+  transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px);
+  border-color: color-mix(in srgb, var(--acento) 35%, transparent);
+  box-shadow: 0 14px 30px rgba(35, 78, 64, .12);
+}
+.kpi-card:hover::before { opacity: 1; }
+.kpi-card:hover::after { transform: scaleX(1); }
+.kpi-card .kpi-icon-pill { transition: transform .45s cubic-bezier(.3, 1.6, .5, 1); }
+.kpi-card:hover .kpi-icon-pill { transform: rotate(-8deg) scale(1.12); }
+.kpi-enlace { cursor: pointer; }
+.kpi-enlace:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
+.kpi-pista {
+  position: absolute;
+  right: 20px;
+  top: 74px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--acento);
+  color: #fff;
+  font-size: 14px;
+  opacity: 0;
+  transform: translateX(-8px) scale(.8);
+  transition: opacity .25s ease, transform .4s cubic-bezier(.3, 1.6, .5, 1);
+}
+.kpi-enlace:hover .kpi-pista, .kpi-enlace:focus-visible .kpi-pista { opacity: 1; transform: none; }
+.kpi-enlace:active { transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(.98); }
+
+/* ── Menú lateral: píldora que se desliza hasta la sección activa ── */
+.sidebar-scroll.con-indicador { position: relative; }
+.nav-indicador {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 12px;
+  background: rgba(35, 78, 64, .10);
+  border: 1px solid rgba(35, 78, 64, .15);
+  box-shadow: 0 4px 14px rgba(35, 78, 64, .08);
+  pointer-events: none;
+  opacity: 0;
+}
+.nav-indicador::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 25%;
+  bottom: 25%;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: #234e40;
+}
+.nav-indicador.listo { transition: transform .5s cubic-bezier(.3, 1.25, .5, 1), width .3s ease, height .3s ease, opacity .2s ease; }
+.con-indicador .nav-item-btn { position: relative; z-index: 1; }
+.con-indicador .nav-item-btn.active { background: transparent; border-color: transparent; }
+.nav-item-btn .nav-icon svg { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+.nav-item-btn:hover .nav-icon svg { transform: scale(1.12); }
+.nav-item-btn > span:not(.nav-icon):not(.nav-badge-pill) { display: inline-block; transition: transform .25s ease; }
+.nav-item-btn:hover > span:not(.nav-icon):not(.nav-badge-pill) { transform: translateX(3px); }
+
+/* ── Logo de la barra lateral: la "S" gira un poco y la flecha vuela ── */
+.brand-logo-badge { transition: transform .45s cubic-bezier(.3, 1.6, .5, 1); }
+.brand-link:hover .brand-logo-badge { transform: rotate(-10deg) scale(1.08); }
+.brand-name span { display: inline-block; }
+.brand-link:hover .brand-name span { animation: panel-flecha 1.2s cubic-bezier(.6, 0, .3, 1) infinite; }
+@keyframes panel-flecha {
+  0%, 100% { transform: none; opacity: 1; }
+  35% { transform: translate(.5em, -.5em); opacity: 0; }
+  36% { transform: translate(-.5em, .5em); opacity: 0; }
+  65% { transform: none; opacity: 1; }
+}
+.btn-sidebar-logout svg { transition: transform .3s ease; }
+.btn-sidebar-logout:hover svg { transform: translateX(3px); }
+
+/* ── Onda al hacer clic ── */
+.btn-classroom-dark, .btn-classroom-primary, .btn-classroom-ghost, .nav-item-btn, .btn-submit, .btn-page,
+.btn-edit, .btn-delete, .btn-sidebar-logout, .btn-cancel, .btn-confirm-delete { position: relative; overflow: hidden; }
+.onda-clic {
+  position: absolute;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .22;
+  transform: scale(0);
+  pointer-events: none;
+  animation: panel-onda .6s ease-out forwards;
+}
+@keyframes panel-onda { to { transform: scale(1); opacity: 0; } }
+
+/* ── Botones: se elevan al pasar el puntero, se hunden al hacer clic; el "+" gira ── */
+.btn-classroom-primary, .btn-classroom-ghost, .btn-classroom-dark { transition: transform .2s ease, box-shadow .2s ease, background .2s ease; }
+.btn-classroom-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0, 0, 0, .16); }
+.btn-classroom-ghost:hover { transform: translateY(-2px); }
+.btn-classroom-dark:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(35, 78, 64, .3); }
+.btn-classroom-primary:active, .btn-classroom-ghost:active, .btn-classroom-dark:active { transform: scale(.97); }
+.btn-classroom-dark svg { transition: transform .4s cubic-bezier(.3, 1.6, .5, 1); }
+#btnAddUser:hover svg, #btnCreateProject:hover svg { transform: rotate(90deg) scale(1.1); }
+
+/* ── Barra superior: buscador que se agranda, atajo Ctrl K, campana que suena y aviso que late ── */
+.topbar-search-wrapper { transition: max-width .35s cubic-bezier(.2, .8, .2, 1); }
+.topbar-search-wrapper:focus-within { max-width: 520px; }
+.topbar-search-input { padding-right: 72px; }
+.topbar-search-icon { transition: color .2s ease, transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+.topbar-search-wrapper:focus-within .topbar-search-icon { color: #234e40; transform: translateY(-50%) scale(1.15); }
+.buscador-atajo {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font: 600 10.5px 'DM Mono', monospace;
+  color: #6f8379;
+  background: #fff;
+  border: 1px solid rgba(35, 78, 64, .16);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  padding: 2px 7px;
+  pointer-events: none;
+  transition: opacity .2s ease;
+}
+.topbar-search-wrapper:focus-within .buscador-atajo { opacity: 0; }
+#btnNotifications svg { transform-origin: 50% 12%; }
+#btnNotifications:hover svg { animation: panel-campana .8s ease; }
+@keyframes panel-campana {
+  15% { transform: rotate(14deg); }
+  30% { transform: rotate(-12deg); }
+  45% { transform: rotate(8deg); }
+  60% { transform: rotate(-5deg); }
+  75% { transform: rotate(2deg); }
+}
+.notification-badge::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid var(--math-accent, #b24b32);
+  animation: panel-radar 2.2s ease-out infinite;
+}
+@keyframes panel-radar { from { transform: scale(.8); opacity: .9; } to { transform: scale(2.6); opacity: 0; } }
+.popover-card { transform-origin: top right; animation: panel-popover .3s cubic-bezier(.2, .9, .3, 1.2); }
+@keyframes panel-popover { from { opacity: 0; transform: translateY(-8px) scale(.96); } }
+.topbar-user-chip { transition: transform .2s ease, box-shadow .2s ease; }
+.topbar-user-chip:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(35, 78, 64, .1); }
+.topbar-avatar { transition: transform .4s cubic-bezier(.3, 1.6, .5, 1); }
+.topbar-user-chip:hover .topbar-avatar { transform: rotate(-12deg) scale(1.08); }
+
+/* ── Tarjetas de proyectos: un destello cruza el encabezado al pasar el puntero ── */
+.course-card-banner { position: relative; overflow: hidden; }
+.course-card-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, .28) 50%, transparent 65%);
+  transform: translateX(-110%);
+}
+.course-card-item:hover .course-card-banner::after { animation: panel-brillo .9s ease; }
+@keyframes panel-brillo { from { transform: translateX(-110%); } to { transform: translateX(110%); } }
+
+/* ── Ventanas (agregar usuario, proyecto, cambiar rol, eliminar): entran y salen animadas ── */
+.modal-overlay { opacity: 0; transition: opacity .25s ease, display .25s; transition-behavior: allow-discrete; }
+.modal-overlay.visible { opacity: 1; }
+@starting-style { .modal-overlay.visible { opacity: 0; } }
+.modal-box {
+  animation: none;
+  opacity: 0;
+  transform: translateY(20px) scale(.96);
+  filter: blur(4px);
+  transition: transform .45s cubic-bezier(.22, 1, .36, 1), opacity .3s ease, filter .3s ease;
+}
+.modal-overlay.visible .modal-box { opacity: 1; transform: none; filter: none; }
+@starting-style { .modal-overlay.visible .modal-box { opacity: 0; transform: translateY(20px) scale(.96); filter: blur(4px); } }
+.modal-overlay.visible :is(.modal-title, .modal-sub, .form-field, .btn-submit, .confirm-body > *) { animation: panel-sube .5s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: .1s; }
+.modal-overlay.visible .modal-sub { animation-delay: .15s; }
+.modal-overlay.visible form > :nth-child(1) { animation-delay: .2s; }
+.modal-overlay.visible form > :nth-child(2) { animation-delay: .25s; }
+.modal-overlay.visible form > :nth-child(3) { animation-delay: .3s; }
+.modal-overlay.visible form > :nth-child(4) { animation-delay: .35s; }
+.modal-overlay.visible form > :nth-child(5) { animation-delay: .4s; }
+.modal-overlay.visible form > :nth-child(6) { animation-delay: .45s; }
+.modal-overlay.visible form > :nth-child(7) { animation-delay: .5s; }
+.modal-overlay.visible .confirm-icon { display: inline-block; animation: panel-meneo .7s .3s both; }
+@keyframes panel-meneo {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-14deg) scale(1.15); }
+  40% { transform: rotate(10deg); }
+  60% { transform: rotate(-6deg); }
+  80% { transform: rotate(3deg); }
+}
+.modal-close { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+.modal-close:hover { transform: rotate(90deg); }
+.form-field label { transition: color .25s ease; }
+.form-field:focus-within label { color: #2f8f5b; }
+.form-error { animation: panel-sacudir .45s cubic-bezier(.36, .07, .19, .97); }
+@keyframes panel-sacudir {
+  10%, 90% { transform: translateX(-1px); }
+  20%, 80% { transform: translateX(2px); }
+  30%, 50%, 70% { transform: translateX(-5px); }
+  40%, 60% { transform: translateX(5px); }
+}
+
+/* ── Aviso flotante (toast): entra con rebote y una barra muestra cuánto falta para que se cierre ── */
+.toast { overflow: hidden; transition: transform .5s cubic-bezier(.3, 1.4, .5, 1), opacity .3s ease; }
+.toast::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: #4caf7d;
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+.toast:has(.toast-dot.red)::after { background: #b24b32; }
+.toast.show::after { animation: panel-tiempo 3.5s linear forwards; }
+@keyframes panel-tiempo { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.toast.show .toast-dot { animation: panel-latido 1.2s ease-in-out infinite; }
+@keyframes panel-latido { 50% { transform: scale(1.5); opacity: .6; } }
+
+/* ── Reducir movimiento: sin animaciones ni inclinaciones ── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .kpi-card:hover, .kpi-enlace:active { transform: none; }
+  .hero-formas, .notification-badge::after { display: none; }
+}
+
+/* ── Barra superior bien acomodada ──
+   La barra vive en una columna flexible de altura fija (.classroom-main); sin flex-shrink:0 el navegador
+   la aplastaba de 68px a ~43px cuando el contenido era largo, y todo quedaba pegado a los bordes. */
+/* Barra amplia: 88px de alto, más margen a los lados y elementos de 46px */
+.classroom-topbar { flex-shrink: 0; height: 88px; padding: 0 40px; gap: 28px; transition: box-shadow .25s ease, background .25s ease; }
+.classroom-topbar.con-sombra { background: rgba(255, 255, 255, .97); box-shadow: 0 6px 20px rgba(35, 78, 64, .08); }
+.topbar-right { gap: 12px; flex-shrink: 0; }
+/* Todo a la misma altura (46px) y centrado */
+.topbar-search-wrapper { max-width: 480px; }
+.topbar-search-wrapper:focus-within { max-width: 560px; }
+.topbar-search-input { height: 46px; padding-top: 0; padding-bottom: 0; padding-left: 46px; font-size: 14px; }
+.topbar-search-icon { left: 17px; }
+.topbar-icon-btn { width: 46px; height: 46px; flex: none; }
+.topbar-icon-btn .notification-badge { top: 9px; right: 9px; }
+.topbar-user-chip { position: relative; height: 46px; box-sizing: border-box; padding: 5px 16px 5px 6px; margin-left: 13px; gap: 11px; }
+.topbar-user-chip::before {
+  content: '';
+  position: absolute;
+  left: -13px;
+  top: 9px;
+  bottom: 9px;
+  width: 1px;
+  background: rgba(35, 78, 64, .14);
+}
+.topbar-avatar { width: 34px; height: 34px; font-size: 12px; }
+.topbar-user-name { white-space: nowrap; max-width: 200px; overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; }
+#btnAddUser { height: 46px; padding: 0 22px; white-space: nowrap; flex-shrink: 0; font-size: 14px; }
+/* Pantallas medianas: se oculta el nombre (queda el avatar) y luego el texto del botón (queda el "+") */
+@media (max-width: 1100px) {
+  .topbar-user-name { display: none; }
+  .topbar-user-chip { padding: 5px; }
+}
+@media (max-width: 900px) {
+  .classroom-topbar { padding: 0 20px; gap: 16px; }
+}
+@media (max-width: 720px) {
+  .classroom-topbar { height: 72px; }
+  #btnAddUser { width: 46px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
+  .buscador-atajo { display: none; }
+  .topbar-search-input { padding-right: 16px; }
+}
+/* El encabezado del logo y la barra superior miden lo mismo (88px): sus líneas inferiores forman una sola línea */
+.sidebar-header { height: 88px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; flex-shrink: 0; }
+.popover-card { top: 94px; }
+@media (max-width: 720px) { .popover-card { top: 78px; } }
+
+/* ── Enfoque sin el marco rojo grueso del tema (steam-theme.css pone outline 3px #b24b32 a todo lo enfocado) ──
+   Campos: borde verde con brillo suave (el mismo estilo del diseño). Botones y enlaces: anillo verde fino,
+   solo al navegar con el teclado (Tab), para no perder la indicación de dónde está el foco. */
+:is(.classroom-layout, .modal-overlay) :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):focus-visible {
+  outline: none;
+  border-color: #234e40;
+  box-shadow: 0 0 0 4px rgba(35, 78, 64, .12);
+}
+.topbar-search-input:focus { background: #ffffff; }
+:is(.classroom-layout, .modal-overlay) :is(a, button, [role="button"], input[type="checkbox"], input[type="radio"]):focus-visible {
+  outline: 2px solid rgba(35, 78, 64, .55);
+  outline-offset: 2px;
+}
+.classroom-layout .kpi-card.kpi-enlace:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
+
+/* ── Gráficas: brillo de "cargando" mientras llegan los datos; la gráfica aparece con un fundido al crearse ── */
+.chart-canvas-container canvas { opacity: 0; transition: opacity .45s ease; }
+.chart-canvas-container.grafica-lista canvas { opacity: 1; }
+.chart-canvas-container:not(.grafica-lista)::after {
+  content: '';
+  position: absolute;
+  inset: 8px 4px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #f1f3ee 25%, #e4eae2 40%, #f1f3ee 60%);
+  background-size: 300% 100%;
+  animation: panel-esqueleto 1.4s ease-in-out infinite;
+}
+@keyframes panel-esqueleto { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .chart-canvas-container canvas { opacity: 1; } }
+
+/* ── Íconos del menú lateral: cada uno con su propia animación, al pasar el puntero y al quedar activo ──
+   (al quedar activo se reproduce una vez; en el activo no se repite al pasar el puntero) */
+.nav-icon svg * { transform-box: fill-box; transform-origin: center; }
+/* Inicio: los cuatro bloques rebotan uno tras otro */
+#nav-resumen:is(:hover, .active) rect { animation: icono-bloque .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+#nav-resumen:is(:hover, .active) rect:nth-child(2) { animation-delay: .06s; }
+#nav-resumen:is(:hover, .active) rect:nth-child(3) { animation-delay: .12s; }
+#nav-resumen:is(:hover, .active) rect:nth-child(4) { animation-delay: .18s; }
+@keyframes icono-bloque { 40% { transform: scale(.55); } }
+/* Usuarios: la persona de adelante da un saltito y la de atrás se asoma */
+#nav-usuarios:is(:hover, .active) :is(path:nth-of-type(1), circle) { animation: icono-saltito .6s ease both; }
+#nav-usuarios:is(:hover, .active) :is(path:nth-of-type(2), path:nth-of-type(3)) { animation: icono-asoma .6s .1s ease both; }
+@keyframes icono-saltito { 40% { transform: translateY(-2.5px); } }
+@keyframes icono-asoma { 40% { transform: translateX(2.5px); } }
+/* Proyectos: la carpeta se "abre" con un vaivén */
+#nav-proyectos:is(:hover, .active) path { transform-origin: bottom; animation: icono-carpeta .65s cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes icono-carpeta { 35% { transform: skewX(-12deg) scaleY(.85); } 70% { transform: skewX(5deg); } }
+/* Estadísticas: las barras crecen desde abajo, de izquierda a derecha */
+#nav-estadisticas:is(:hover, .active) line { transform-origin: bottom; animation: icono-barra .55s cubic-bezier(.3, 1.4, .5, 1) both; }
+#nav-estadisticas:is(:hover, .active) line:nth-child(2) { animation-delay: .08s; }
+#nav-estadisticas:is(:hover, .active) line:nth-child(1) { animation-delay: .16s; }
+@keyframes icono-barra { from { transform: scaleY(.15); } }
+/* Actividad y Logs: las manecillas dan una vuelta y el reloj late */
+#nav-actividad:is(:hover, .active) polyline { transform-box: view-box; transform-origin: 12px 12px; animation: icono-manecillas .9s cubic-bezier(.5, 0, .3, 1) both; }
+#nav-actividad:is(:hover, .active) circle { animation: icono-latido .9s ease both; }
+@keyframes icono-manecillas { to { transform: rotate(360deg); } }
+@keyframes icono-latido { 50% { transform: scale(1.1); } }
+/* Catálogo Proyectos: el botón de reproducir se "pulsa" hacia adelante */
+.nav-item-btn[href="proyectos.html"]:hover polygon { animation: icono-play .6s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes icono-play { 40% { transform: translateX(3px) scale(.82); } }
+/* Configuración: el engrane gira */
+#nav-configuracion:is(:hover, .active) svg > * { transform-box: view-box; transform-origin: 12px 12px; animation: icono-engrane 1s cubic-bezier(.5, 0, .3, 1) both; }
+@keyframes icono-engrane { to { transform: rotate(180deg); } }
+
+/* ── Buscador con resultados al instante (scripts/panel-buscador.js) ── */
+.buscador-resultados {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  max-height: min(70vh, 500px);
+  overflow-y: auto;
+  padding: 8px;
+  background: #ffffff;
+  border: 1px solid rgba(35, 78, 64, .14);
+  border-radius: 16px;
+  box-shadow: 0 18px 44px rgba(35, 78, 64, .16);
+  transform-origin: top center;
+  animation: panel-popover .22s cubic-bezier(.2, .9, .3, 1.2);
+}
+.buscador-resultados[hidden] { display: none; }
+.res-aviso { margin: 2px 2px 6px; padding: 8px 10px; border-radius: 10px; background: #fbf5e6; color: #7a5b16; font-size: 12px; }
+.res-grupo { padding: 8px 10px 4px; font: 600 10.5px 'DM Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: #8a9d93; }
+.res-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  animation: panel-fila .3s cubic-bezier(.2, .8, .2, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 25ms);
+  transition: background .15s ease;
+}
+.res-item.activo { background: rgba(35, 78, 64, .08); }
+.res-icono {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(35, 78, 64, .08);
+  color: #234e40;
+  font: 700 12px 'Syne', sans-serif;
+}
+.res-icono svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.res-icono.res-usuario { border-radius: 50%; color: #fff; background: #234e40; }
+.res-icono.rol-maestro { background: #3a6fa8; }
+.res-icono.rol-admin { background: #c29540; }
+.res-icono.res-proyecto { background: rgba(122, 90, 150, .12); color: #7a5a96; }
+.res-icono.res-accion { background: rgba(178, 75, 50, .1); color: #b24b32; }
+.res-icono.res-actividad { background: rgba(58, 111, 168, .1); color: #3a6fa8; }
+.res-item.activo .res-icono { transform: scale(1.06); }
+.res-icono { transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+.res-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.res-titulo { font-size: 13.5px; font-weight: 600; color: #203e35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.res-titulo mark { background: rgba(194, 149, 64, .3); color: inherit; border-radius: 3px; padding: 0 1px; }
+.res-sub { font-size: 11.5px; color: #6f8379; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.res-ir { flex: none; font: 600 10.5px 'DM Mono', monospace; color: #8a9d93; opacity: 0; transform: translateX(-4px); transition: opacity .15s ease, transform .2s ease; }
+.res-item.activo .res-ir { opacity: 1; transform: none; }
+.res-vacio { padding: 20px 14px; text-align: center; color: #6f8379; font-size: 13px; }
+.res-pie { display: flex; justify-content: flex-end; gap: 14px; margin-top: 6px; padding: 9px 10px 3px; border-top: 1px solid rgba(35, 78, 64, .08); font-size: 11px; color: #8a9d93; }
+.res-pie kbd { margin-right: 3px; padding: 1px 5px; border: 1px solid rgba(35, 78, 64, .16); border-bottom-width: 2px; border-radius: 5px; background: #fff; font: 600 10px 'DM Mono', monospace; color: #5b6f66; }
+/* Al elegir un resultado, su fila o tarjeta se ilumina un momento */
+.fila-destacada td { animation: panel-destacar 1.8s ease; }
+@keyframes panel-destacar { 0%, 35% { background: rgba(194, 149, 64, .22); } 100% { background: transparent; } }
+.tarjeta-destacada { animation: panel-destacar-tarjeta 1.8s ease; }
+@keyframes panel-destacar-tarjeta { 0%, 40% { box-shadow: 0 0 0 3px rgba(194, 149, 64, .65), 0 12px 30px rgba(35, 78, 64, .12); } 100% { box-shadow: 0 0 0 0 rgba(194, 149, 64, 0); } }

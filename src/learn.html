@@ -693,7 +693,7 @@
               num: '04', title: 'Principales Materiales de obra gris y acabados',
               body: `<div class="key-concept">
                 <div class="concept-card"><div class="label" style="color:#f5c842">Arena y grava</div><p>La arena aporta cohesión y la grava resistencia, su calidad influye en la durabilidad de la obra.</p></div>
-                <div class="concept-card"><div class="label" style="color:#f5c842">Yeso y Morter</div><p>El yeso es usado en acabados interiores para nivelar superficies y preparar muros para pintura. El mortero, se utiliza como mezcla adhesiva en muros, pisos y recubrimientos.</p></div>
+                <div class="concept-card"><div class="label" style="color:#f5c842">Yeso y Mortero</div><p>El yeso es usado en acabados interiores para nivelar superficies y preparar muros para pintura. El mortero, se utiliza como mezcla adhesiva en muros, pisos y recubrimientos.</p></div>
                 <div class="concept-card"><div class="label" style="color:#f5c842">Pintura y recubrimientos</div><p>La pintura protege los muros contra humedad y desgaste y mejora la apariencia estética de los espacios. Los recubrimientos ofrecen protección adicional frente a agentes externos.</p></div>  
                 </div>`
             }
@@ -1595,7 +1595,7 @@
       return `
         <div class="lesson-container">
           <div class="lesson-hero" style="background:linear-gradient(180deg,${softBg} 0%,transparent 100%)">
-            <div class="hero-badge" style="background:${softBg};color:${mod.accent}">${mod.moduleLabel} · Lección ${lessonNum}</div>
+            <div class="hero-badge" style="background:${softBg};color:${mod.accent}">${mod.moduleLabel} · Lección ${String(lessonNum).padStart(2, '0')}</div>
             <h1>${lesson.title}</h1>
             <p>${lesson.subtitle}</p>
             <div style="margin-top:16px;max-width:280px;margin-left:auto;margin-right:auto;">

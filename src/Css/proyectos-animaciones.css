@@ -1,0 +1,239 @@
+/* Animaciones, iconos e interacción de la página de proyectos (proyectos.html).
+   Se carga después de proyectos.css; solo añade, no cambia la estructura. */
+
+/* ---------- Iconos (trazo) ---------- */
+.ico{flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+
+/* ---------- Barra superior ---------- */
+html.proy-anim .topbar{animation:proy-baja .7s cubic-bezier(.2,.8,.2,1) backwards}
+html.proy-anim .topbar nav>*{animation:proy-baja .6s cubic-bezier(.2,.8,.2,1) backwards}
+html.proy-anim .topbar nav>:nth-child(2){animation-delay:.08s}
+html.proy-anim .topbar nav>:nth-child(3){animation-delay:.16s}
+
+.brand{display:inline-block}
+.brand .letra-marca{display:inline-block;font-size:inherit;letter-spacing:inherit;font-weight:inherit;margin:0;transform-origin:50% 100%}
+.brand:hover .letra-marca{animation:proy-letra-rebota .6s cubic-bezier(.3,1.6,.5,1) calc(var(--i)*.06s)}
+.brand:hover .letra-marca:nth-child(odd){color:#3d634e}
+
+.topbar nav{gap:6px}
+.topbar nav a,.topbar nav button{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;color:#53665d;cursor:pointer;transition:background-color .25s,color .25s,translate .25s}
+.topbar nav a:hover,.topbar nav button:hover{background:#eceee4;color:#243d35;translate:0 -1px}
+.topbar nav a::before,.topbar nav button::before{content:"";width:16px;height:16px;flex:none;background:currentColor;-webkit-mask:var(--icono-nav) center/contain no-repeat;mask:var(--icono-nav) center/contain no-repeat;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+#panel{--icono-nav:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='7' height='7' rx='1.5'/%3E%3Crect x='14' y='3' width='7' height='7' rx='1.5'/%3E%3Crect x='3' y='14' width='7' height='7' rx='1.5'/%3E%3Crect x='14' y='14' width='7' height='7' rx='1.5'/%3E%3C/svg%3E")}
+.topbar nav a[href="index.html"]{--icono-nav:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11 12 3l9 8'/%3E%3Cpath d='M5 9.5V21h14V9.5'/%3E%3Cpath d='M10 21v-6h4v6'/%3E%3C/svg%3E")}
+#logout{--icono-nav:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3'/%3E%3Cpath d='M15 16l4-4-4-4'/%3E%3Cpath d='M19 12H9'/%3E%3C/svg%3E")}
+#panel:hover::before{transform:rotate(90deg) scale(1.1)}
+.topbar nav a[href="index.html"]:hover::before{transform:translateY(-3px)}
+#logout:hover{background:#f6e4dc;color:#a34731}
+#logout:hover::before{transform:translateX(3px)}
+
+/* ---------- Bienvenida ---------- */
+html.proy-anim .welcome>.eyebrow{animation:proy-sube .6s cubic-bezier(.2,.8,.2,1) .1s backwards}
+html.proy-anim .welcome>p:not(.eyebrow){animation:proy-sube-difuso .8s cubic-bezier(.2,.8,.2,1) .5s backwards}
+
+html.saludo-pendiente #greeting{opacity:0}
+#greeting .palabra-saludo{display:inline-block;transition:translate .3s cubic-bezier(.3,1.6,.5,1),color .25s}
+#greeting .palabra-saludo:hover{translate:0 -6px;color:#3d634e}
+html.proy-anim #greeting.saludo-listo .palabra-saludo{animation:proy-palabra .75s cubic-bezier(.2,.8,.2,1) calc(var(--i)*.07s) backwards}
+#greeting .nombre-saludo{padding:0 .06em;margin:0 -.06em;border-radius:6px;background:linear-gradient(transparent 60%,#f1d7a0 60%,#f1d7a0 92%,transparent 92%) no-repeat 0 0/100% 100%;transition:background-color .3s}
+html.proy-anim #greeting.saludo-listo .nombre-saludo{animation:proy-marcatextos .8s cubic-bezier(.6,0,.2,1) .6s backwards}
+#greeting .palabra-saludo:hover .nombre-saludo{background-image:linear-gradient(transparent 60%,#bfd8b8 60%,#bfd8b8 92%,transparent 92%)}
+
+/* Disciplinas con icono y color propio */
+.disciplines [data-disciplina]{display:inline-flex;align-items:center;gap:6px;cursor:default;transition:background-color .3s,border-color .3s,color .3s,translate .3s cubic-bezier(.3,1.6,.5,1),box-shadow .3s}
+.disciplines [data-disciplina="ciencia"]{--tinte:#e1ebe4;--tono:#315a46;--i:0}
+.disciplines [data-disciplina="tecnologia"]{--tinte:#dce6ef;--tono:#273e54;--i:1}
+.disciplines [data-disciplina="ingenieria"]{--tinte:#f4e8cd;--tono:#715221;--i:2}
+.disciplines [data-disciplina="arte"]{--tinte:#e8e1ef;--tono:#493758;--i:3}
+.disciplines [data-disciplina="matematicas"]{--tinte:#f6ded3;--tono:#a34731;--i:4}
+.disciplines [data-disciplina] .ico{color:var(--tono)}
+.disciplines [data-disciplina]:hover,.disciplines .chip-relacionado{background:var(--tinte);border-color:color-mix(in srgb,var(--tono) 35%,transparent);color:var(--tono);translate:0 -3px;box-shadow:0 8px 18px -10px color-mix(in srgb,var(--tono) 70%,transparent)}
+html.proy-anim .disciplines [data-disciplina]{animation:proy-chip .55s cubic-bezier(.3,1.5,.5,1) calc(.8s + var(--i)*.08s) backwards}
+
+.ico-ciencia .burbuja{fill:currentColor;stroke:none;opacity:0;transform-box:fill-box;transform-origin:center}
+.ico-ciencia .liquido{transform-box:fill-box;transform-origin:center}
+[data-disciplina]:hover .ico-ciencia .burbuja{animation:proy-burbuja 1s ease-out infinite}
+[data-disciplina]:hover .ico-ciencia .b2{animation-delay:.45s}
+[data-disciplina]:hover .ico-ciencia .liquido{animation:proy-oleaje .9s ease-in-out infinite}
+.ico-tecnologia .nucleo{transition:fill .3s}
+[data-disciplina]:hover .ico-tecnologia .nucleo{fill:currentColor;animation:proy-parpadeo .8s steps(2) infinite}
+[data-disciplina]:hover .ico-tecnologia .patas{stroke-dasharray:2 1.2;animation:proy-corriente .6s linear infinite}
+.ico-ingenieria .engrane{transform-box:fill-box;transform-origin:center}
+[data-disciplina]:hover .ico-ingenieria .engrane{animation:proy-girar 2.4s linear infinite}
+.ico-arte .gota{stroke:none;transform-box:fill-box;transform-origin:center}
+.ico-arte .g1{fill:#c35b34}.ico-arte .g2{fill:#d8a23a}.ico-arte .g3{fill:#3b6fa0}
+[data-disciplina]:hover .ico-arte .gota{animation:proy-gota .7s cubic-bezier(.3,1.6,.5,1) infinite alternate}
+[data-disciplina]:hover .ico-arte .g2{animation-delay:.15s}
+[data-disciplina]:hover .ico-arte .g3{animation-delay:.3s}
+.ico-matematicas .onda{stroke-dasharray:1;stroke-dashoffset:0}
+[data-disciplina]:hover .ico-matematicas .onda{animation:proy-dibujar 1.2s ease-in-out infinite}
+
+/* ---------- Encabezado de la sección y contador ---------- */
+#project-count{display:inline-flex;align-items:center;gap:8px}
+#project-count:not(:empty)::before{content:"";width:8px;height:8px;border-radius:50%;background:#5b8a6c;animation:proy-latido 2.2s ease-out infinite}
+
+/* ---------- Aparecer al bajar (se repite) ---------- */
+html.proy-anim :is(.section-heading,.resume,.coming,.journey h2){transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1)}
+html.proy-anim :is(.section-heading,.resume,.coming,.journey h2):not(.visible){opacity:0;transform:translateY(28px)}
+html.proy-anim :is(.section-heading,.resume,.coming,.journey h2).desde-arriba:not(.visible){transform:translateY(-28px)}
+
+/* ---------- Tarjeta de proyecto ---------- */
+.project-card{position:relative;transition:translate .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s,border-color .45s}
+html.proy-anim .project-card{transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1),translate .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s,border-color .45s}
+html.proy-anim .project-card:not(.visible){opacity:0;transform:translateY(46px) scale(.98)}
+html.proy-anim .project-card.desde-arriba:not(.visible){transform:translateY(-46px) scale(.98)}
+.project-card:hover{translate:0 -5px;border-color:#cbd4c1;box-shadow:0 26px 50px -30px rgba(36,61,53,.45)}
+.project-card::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(480px circle at var(--sx,50%) var(--sy,50%),rgba(61,99,78,.08),transparent 60%);opacity:0;transition:opacity .35s}
+.project-card:hover::after{opacity:1}
+
+html.proy-anim .project-card.visible .card-body>*{animation:proy-sube .65s cubic-bezier(.2,.8,.2,1) calc(.25s + var(--j,0)*.08s) backwards}
+
+.badge{display:inline-flex;align-items:center;gap:7px}
+.badge-punto{width:7px;height:7px;border-radius:50%;background:currentColor;animation:proy-latido 2.2s ease-out infinite}
+
+.tag{display:inline-flex;align-items:center;gap:5px;cursor:default;transition:background-color .3s,border-color .3s,color .3s,translate .3s cubic-bezier(.3,1.6,.5,1),box-shadow .3s}
+.tag .ico{color:#5d7a63;transition:color .3s}
+html.proy-anim .project-card.visible .tag{animation:proy-chip .5s cubic-bezier(.3,1.5,.5,1) calc(.6s + var(--i,0)*.07s) backwards}
+.tag:hover,.tag.tag-relacionada{background:#294b3c;border-color:#294b3c;color:#fff;translate:0 -3px;box-shadow:0 8px 16px -10px rgba(41,75,60,.8)}
+.tag:hover .ico,.tag.tag-relacionada .ico{color:#cfe3c9}
+.ico-geometria .angulo{stroke-dasharray:6;stroke-dashoffset:0}
+.tag:hover .ico-geometria .angulo{animation:proy-angulo 1s ease-in-out infinite}
+.ico-materiales .capa{transition:translate .3s cubic-bezier(.3,1.6,.5,1)}
+.tag:hover .ico-materiales .capa{translate:0 1.8px}
+.tag:hover .ico-materiales .c2{translate:0 3.4px}
+.ico-diseno-3d .cubo{transform-box:fill-box;transform-origin:center}
+.tag:hover .ico-diseno-3d .cubo{animation:proy-cubo 1.6s ease-in-out infinite}
+.tag:hover .ico-programacion .barra{animation:proy-parpadeo .7s steps(2) infinite}
+
+/* Botones */
+.button,.secondary{position:relative;overflow:hidden;isolation:isolate;transition:background-color .3s,translate .3s cubic-bezier(.3,1.6,.5,1),box-shadow .3s}
+.button:hover{translate:0 -2px;box-shadow:0 12px 22px -12px rgba(41,75,60,.85)}
+.button:active{translate:0 0;box-shadow:none}
+.button::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.28) 50%,transparent 70%);translate:-120% 0;transition:translate .8s cubic-bezier(.2,.8,.2,1)}
+.button:hover::before{translate:120% 0}
+.button .flecha{display:inline-block;transition:translate .3s}
+.button:hover .flecha{animation:proy-flecha .9s ease-in-out infinite}
+.text-link{background:linear-gradient(currentColor,currentColor) no-repeat 0 100%/0 1.5px;transition:background-size .35s,color .25s}
+.text-link:hover{text-decoration-color:transparent;background-size:100% 1.5px;color:#3d634e}
+.onda-clic{position:absolute;z-index:-1;border-radius:50%;pointer-events:none;background:rgba(255,255,255,.35);scale:0;animation:proy-onda .6s ease-out forwards}
+.secondary .onda-clic{background:rgba(41,75,60,.15)}
+
+/* Ilustración: la casa se construye pieza por pieza */
+.art{overflow:hidden;perspective:900px}
+.art svg{position:relative;z-index:1;overflow:visible;transform:rotateY(calc(var(--px,0)*12deg)) rotateX(calc(var(--py,0)*-9deg));transition:transform .5s cubic-bezier(.2,.8,.2,1),translate .5s cubic-bezier(.2,.8,.2,1)}
+.project-card:hover .art svg{translate:0 -6px}
+.art svg>*{transform-box:fill-box;transform-origin:center}
+.art svg>ellipse{transition:scale .5s cubic-bezier(.2,.8,.2,1)}
+.project-card:hover .art svg>ellipse{scale:.93}
+/* Puerta (7) y ventanas (8 y 9): al pasar el puntero se encienden las luces y se abre la puerta */
+.art svg>path:nth-of-type(7){transform-origin:0 100%;transition:scale .5s cubic-bezier(.3,1.4,.5,1),fill .4s}
+.art svg>path:nth-of-type(8),.art svg>path:nth-of-type(9){transition:fill .45s}
+.project-card:hover .art svg>path:nth-of-type(7){scale:.55 1;fill:#2f4a3c}
+.project-card:hover .art svg>path:nth-of-type(8){fill:#f3d37f;transition-delay:.05s}
+.project-card:hover .art svg>path:nth-of-type(9){fill:#f3d37f;transition-delay:.18s}
+.art svg>path:nth-of-type(10){animation:proy-hormigas 1.4s linear infinite}
+
+.art.preparada:not(.construir) svg>:not(defs){opacity:0}
+.art.construir svg>rect{animation:proy-aparece .6s ease backwards}
+.art.construir svg>ellipse{animation:proy-crece .55s cubic-bezier(.2,.8,.2,1) .15s backwards}
+.art.construir svg>path:nth-of-type(1){animation:proy-crece .5s cubic-bezier(.2,.8,.2,1) .3s backwards}
+.art.construir svg>path:nth-of-type(2){transform-origin:50% 100%;animation:proy-pared .55s cubic-bezier(.2,.8,.2,1) .45s backwards}
+.art.construir svg>path:nth-of-type(3){transform-origin:50% 100%;animation:proy-pared .55s cubic-bezier(.2,.8,.2,1) .55s backwards}
+.art.construir svg>path:nth-of-type(4){animation:proy-techo .75s cubic-bezier(.3,.9,.4,1) .8s backwards}
+.art.construir svg>path:nth-of-type(5){animation:proy-techo .75s cubic-bezier(.3,.9,.4,1) .9s backwards}
+.art.construir svg>path:nth-of-type(6){animation:proy-techo .75s cubic-bezier(.3,.9,.4,1) 1s backwards}
+.art.construir svg>path:nth-of-type(7){animation:proy-pared .45s cubic-bezier(.2,.8,.2,1) 1.3s backwards}
+.art.construir svg>path:nth-of-type(8){animation:proy-ventana .5s cubic-bezier(.3,1.6,.5,1) 1.4s backwards}
+.art.construir svg>path:nth-of-type(9){animation:proy-ventana .5s cubic-bezier(.3,1.6,.5,1) 1.5s backwards}
+.art.construir svg>path:nth-of-type(10){animation:proy-aparece .5s ease 1.7s backwards,proy-hormigas 1.4s linear infinite}
+
+/* Herramientas que flotan alrededor de la casa */
+.art-flotantes{position:absolute;inset:0;z-index:2;pointer-events:none}
+.flotante{--prof:18;position:absolute;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;color:#4f6f59;background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);box-shadow:0 10px 22px -14px rgba(36,61,53,.55);backdrop-filter:blur(4px);translate:calc(var(--px,0)*var(--prof)*-1px) calc(var(--py,0)*var(--prof)*-1px);transition:translate .5s cubic-bezier(.2,.8,.2,1),scale .4s cubic-bezier(.3,1.6,.5,1);animation:proy-flotar 5.5s ease-in-out calc(var(--i)*-1.4s) infinite}
+.f-regla{top:7%;left:5%;--giro:-8deg;--prof:26}
+.f-engrane{top:9%;right:6%;--giro:10deg;--prof:14}
+.f-lapiz{top:44%;left:4%;--giro:8deg;--prof:20}
+.f-ladrillo{bottom:16%;right:5%;--giro:-6deg;--prof:30}
+.f-engrane .gira{transform-box:fill-box;transform-origin:center;animation:proy-girar 9s linear infinite}
+.project-card:hover .flotante{scale:1.08}
+.art.preparada:not(.construir) .flotante{opacity:0}
+.art.construir .flotante{animation:proy-flotante-entra .55s cubic-bezier(.3,1.6,.5,1) calc(1.6s + var(--i)*.12s) backwards,proy-flotar 5.5s ease-in-out calc(var(--i)*-1.4s) infinite}
+.art-label{z-index:2;transition:letter-spacing .4s,color .4s}
+.project-card:hover .art-label{letter-spacing:2.4px;color:#2f4a3c}
+
+/* ---------- Próximamente ---------- */
+.coming,html.proy-anim .coming{transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1),border-color .3s,background-color .3s}
+.coming:hover{border-color:#94a585;background:#f0f1e8}
+.coming>span{display:grid;place-items:center}
+.ico-mas{stroke-width:1.5}
+.ico-mas .aro{stroke-dasharray:2.5 3.2;transform-box:fill-box;transform-origin:center;animation:proy-girar 22s linear infinite}
+.ico-mas .cruz{transform-box:fill-box;transform-origin:center;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
+.coming:hover .ico-mas{color:#294b3c}
+.coming:hover .ico-mas .aro{animation-duration:4s}
+.coming:hover .ico-mas .cruz{transform:rotate(90deg) scale(1.15)}
+
+/* ---------- De la idea a tu creación ---------- */
+.journey li{position:relative;padding:17px 10px 12px 0;border-radius:4px;transition:opacity .6s cubic-bezier(.2,.8,.2,1),transform .6s cubic-bezier(.2,.8,.2,1)}
+.journey li:nth-child(1){--orden:0;--tinte:#e1ebe4;--tono:#315a46}
+.journey li:nth-child(2){--orden:1;--tinte:#f4e8cd;--tono:#715221}
+.journey li:nth-child(3){--orden:2;--tinte:#f6ded3;--tono:#a34731}
+.journey li:nth-child(4){--orden:3;--tinte:#dce6ef;--tono:#273e54}
+html.proy-anim .journey li{transition-delay:calc(var(--orden)*.12s)}
+html.proy-anim .journey li:not(.visible){opacity:0;transform:translateY(26px)}
+html.proy-anim .journey li.desde-arriba:not(.visible){transform:translateY(-26px)}
+/* La línea de arriba se llena como una barra de progreso, paso por paso */
+.journey li::before{content:"";position:absolute;left:0;right:0;top:-2px;height:2px;background:var(--tono);transform-origin:left center;transform:scaleX(0);transition:transform .6s cubic-bezier(.6,0,.2,1)}
+.journey li.visible::before{transform:scaleX(1);transition-delay:calc(.25s + var(--orden)*.22s)}
+html:not(.proy-anim) .journey li::before{transform:scaleX(1)}
+.paso-icono{display:grid;place-items:center;width:42px;height:42px;margin-bottom:14px;border-radius:12px;overflow:hidden;font-style:normal;color:#294b3c;background:#eceee4;transition:background-color .3s,color .3s,translate .35s cubic-bezier(.3,1.6,.5,1),rotate .35s cubic-bezier(.3,1.6,.5,1)}
+html.proy-anim .journey li.visible .paso-icono{animation:proy-chip .55s cubic-bezier(.3,1.5,.5,1) calc(.2s + var(--orden)*.12s) backwards}
+.journey li:hover .paso-icono{background:var(--tinte);color:var(--tono);translate:0 -4px;rotate:-6deg}
+.journey b{transition:color .3s}
+.journey li:hover b{color:var(--tono)}
+.ico-libro .hoja{transform-box:view-box;transform-origin:12px 12px}
+.journey li:hover .ico-libro .hoja{animation:proy-hoja 1.6s ease-in-out infinite}
+.ico-foco .bulbo{transition:fill .3s}
+.ico-foco .rayos{opacity:0}
+.journey li:hover .ico-foco .bulbo{fill:#f3d37f}
+.journey li:hover .ico-foco .rayos{animation:proy-rayos .9s ease-in-out infinite alternate}
+.journey li:hover .ico-ladrillos .ladrillo-arriba{animation:proy-ladrillo .65s cubic-bezier(.3,1.2,.5,1)}
+.journey li:hover .ico-avion .avion{animation:proy-avion 1.1s cubic-bezier(.5,0,.3,1)}
+
+/* ---------- Animaciones ---------- */
+@keyframes proy-baja{from{opacity:0;transform:translateY(-18px)}}
+@keyframes proy-sube{from{opacity:0;transform:translateY(18px)}}
+@keyframes proy-sube-difuso{from{opacity:0;transform:translateY(14px);filter:blur(6px)}}
+@keyframes proy-palabra{from{opacity:0;transform:translateY(.45em) rotate(4deg);filter:blur(6px)}}
+@keyframes proy-marcatextos{from{background-size:0% 100%}}
+@keyframes proy-chip{from{opacity:0;transform:translateY(10px) scale(.7)}}
+@keyframes proy-letra-rebota{0%,100%{transform:none}35%{transform:translateY(-8px) rotate(-6deg)}65%{transform:translateY(2px) scaleY(.92)}}
+@keyframes proy-burbuja{0%{opacity:0;transform:translateY(0)}25%{opacity:1}100%{opacity:0;transform:translateY(-7px)}}
+@keyframes proy-oleaje{50%{transform:translateY(-1px) scaleX(.9)}}
+@keyframes proy-parpadeo{50%{opacity:.35}}
+@keyframes proy-corriente{to{stroke-dashoffset:-3.2}}
+@keyframes proy-girar{to{transform:rotate(360deg)}}
+@keyframes proy-gota{to{transform:translateY(-2px) scale(1.25)}}
+@keyframes proy-dibujar{0%{stroke-dashoffset:1}60%,100%{stroke-dashoffset:0}}
+@keyframes proy-latido{0%{box-shadow:0 0 0 0 color-mix(in srgb,currentColor 45%,transparent)}70%,100%{box-shadow:0 0 0 7px transparent}}
+@keyframes proy-angulo{0%{stroke-dashoffset:6}60%,100%{stroke-dashoffset:0}}
+@keyframes proy-cubo{50%{transform:rotate(-12deg) scale(1.1)}}
+@keyframes proy-flecha{50%{translate:5px 0}}
+@keyframes proy-onda{to{scale:1;opacity:0}}
+@keyframes proy-aparece{from{opacity:0}}
+@keyframes proy-crece{from{opacity:0;transform:scale(.4)}}
+@keyframes proy-pared{from{opacity:0;transform:scaleY(0)}}
+@keyframes proy-techo{0%{opacity:0;transform:translateY(-80px)}55%{opacity:1;transform:translateY(5px)}78%{transform:translateY(-3px)}100%{transform:none}}
+@keyframes proy-ventana{from{opacity:0;transform:scale(0)}}
+@keyframes proy-hormigas{to{stroke-dashoffset:-16}}
+@keyframes proy-flotar{50%{transform:translateY(-9px) rotate(var(--giro,0deg))}}
+@keyframes proy-flotante-entra{from{opacity:0;scale:.3}}
+@keyframes proy-hoja{0%,12%{transform:scaleX(1)}45%,62%{transform:scaleX(-1)}95%,100%{transform:scaleX(1)}}
+@keyframes proy-rayos{from{opacity:.2}to{opacity:1}}
+@keyframes proy-ladrillo{0%{opacity:0;transform:translateY(-10px)}60%{opacity:1;transform:translateY(1px)}80%{transform:translateY(-1.5px)}100%{transform:none}}
+@keyframes proy-avion{0%{transform:none;opacity:1}42%{transform:translate(16px,-16px);opacity:0}43%{transform:translate(-16px,16px);opacity:0}100%{transform:none;opacity:1}}
+
+/* ---------- Menos movimiento ---------- */
+@media (prefers-reduced-motion:reduce){
+  body *,body *::before,body *::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}
+  .art svg{transform:none!important}
+}

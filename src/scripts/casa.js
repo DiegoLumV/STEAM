@@ -1,7 +1,58 @@
 // importamos todo lo que vamos a usar de Babylon.js v9
 import { iniciarSesion, cerrarSesion, registrar, setCameraRef } from './telemetria.js';
 import { checkTutorial, startTutorial } from './tutorial.js';
-import { iniciarAutoguardado, marcarSucio, cargar, serializarEscena, reiniciar, haySinGuardar, iniciarSyncMaestro } from './guardado.js';
+import { iniciarAutoguardado, marcarSucio, cargar, serializarEscena, reiniciar, haySinGuardar, iniciarSyncMaestro, asegurarGuardado } from './guardado.js';
+import { MATERIALES } from './materiales.js';
+// F2.1 / F2.2: clasificación pura de la colocación de una pieza (solo se importa; no se modifica).
+import { clasificarColocacion, buscarApoyo, limitesCaja, desplazamientoParaApoyar } from './manipulacion.js';
+// Cálculos puros extraídos (Fase 1). Las fórmulas originales quedan comentadas junto a cada uso.
+import { calcularAreaTecho, calcularExcavacion, redondearCentesimas, calcularPiezasMuro, calcularDimensionesMuro, sumarAreaPisos, calcularCoberturaPiso, calcularTotalConcreto, porcentajeBarra, calcularDimensionCubierta, validarMezclaConcretoLibre, convertirCantidadConcreto, COMPONENTES_CONCRETO } from './calculos.js';
+// F3: suelo y volqueta de la excavación. Funciones puras en calculos.js; los datos (A.1, volqueta) vienen de referencia.js (solo lectura).
+import { volumenSuelto, viajesVolqueta, factorBancoSuelto, SUELO_POR_DEFECTO, PORCENTAJE_RETIRO_POR_DEFECTO } from './calculos.js';
+import { A1_FACTORES_SUELO, PARAMETROS } from './referencia.js';
+// F4a: editor 2D del plano. Funciones puras en calculos.js; la interfaz (SVG) vive en el bloque «F4a · EDITOR 2D DEL PLANO».
+import {
+  distancia, normalizarRectangulo, ajustarARejilla, formatearCota, zoomEnPunto, escalaBasePlano, mundoAPantalla, pantallaAMundo,
+  moverElemento, anclaElemento, cotasElemento, elementoEn, planoVacio, sanearPlano,
+  PLANO_MAX_ELEMENTOS, PLANO_MAX_COORDENADA, PLANO_LOTE_MIN, PLANO_LOTE_MAX, PLANO_PASOS_REJILLA, PLANO_PASO_DEFECTO,
+} from './calculos.js';
+// F4b: habitaciones libres con nombre en el editor del plano (funciones puras de calculos.js).
+import {
+  areaRectangulo, perimetroRectangulo, formatearArea, habitacionCreable, solapesHabitaciones, siguienteIdHabitacion,
+  nombreHabitacionDefecto, habitacionEn, redimensionarDesdeEsquina, generarPlantilla, sanearHabitaciones,
+  PLANTILLAS_HABITACIONES, HAB_MAX, HAB_LADO_MIN, HAB_LADO_MAX, HAB_NOMBRE_MAX,
+} from './calculos.js';
+// F4c: vanos (puertas y ventanas) dentro de las habitaciones del editor del plano (funciones puras de calculos.js).
+import {
+  VANO_MAX_POR_HAB, VANO_MAX_GLOBAL, VANO_ANCHO_MIN, VANO_ANCHO_MAX, VANO_ALTO_MIN, VANO_ALTO_MAX, VANO_OFFSET_MAX, VANO_TIPOS, VANO_LADOS,
+  longitudPared, vanoCabeEnPared, segmentoVano, posicionEnPared, paredMasCercana, vanoNuevo, desplazarVano,
+  vanoEnHabitaciones, estadoVanos, totalVanos, nombreVano, siguienteIdVano,
+} from './calculos.js';
+// F4d: materialización del plano en 3D (paredes con huecos, sin CSG). Funciones puras en calculos.js; la parte 3D vive en el bloque «F4d · MATERIALIZACIÓN».
+import {
+  PARED_ALTURA_DEFECTO, PARED_GROSOR_DEFECTO, PARED_ALFEIZAR_DEFECTO, PARED_RECT_AVISO,
+  generarParedes3D, generarParedConHuecos, resumirMaterializacion, compactarMaterializado, expandirMaterializado, sanearMaterializado,
+} from './calculos.js';
+// Presentación 20-nov: texturas procedurales (DynamicTexture) para las paredes del plano y el suelo; el bloque vive en «PRESENTACIÓN 20-NOV».
+import {
+  crearTexturaLadrillo, crearTexturaTierra, crearTexturaTecho, crearTexturaMadera, crearTexturaCeramica, crearTexturaConcreto,
+  texturaPisoPorNombre, aplicarTextura, proyectarUVMundo,
+} from './material_render.js';
+// Presentación 20-nov · Bloque B: cubierta a dos aguas sobre las habitaciones materializadas.
+import { calcularBoundingBoxHabitaciones, crearCubierta } from './cubierta_lite.js';
+// F5: replanteo básico (estacas en las esquinas del plano, ejes y verificación). Lógica pura en replanteo.js; fuente en referencia_topografia.js; el bloque vive en «F5 · REPLANTEO BÁSICO».
+import {
+  TEXTOS_ESTADO, ESTADO_VIGENTE, letraFila, ejesDe, crearEstacas, posicionEstaca, estadoReplanteo, validarDesviacion,
+  medidasHabitacion, resumenMedidas, serializarReplanteo, sanearReplanteo,
+} from './replanteo.js';
+import { TEXTO_FORMULA_T, TEXTO_CRITERIO, TEXTO_345 } from './referencia_topografia.js';
+// F6a: zanjas de cimentación bajo las paredes del plano. Lógica pura en cimentacion.js; fuente en referencia_cimentacion.js; el bloque vive en «F6a · ZANJAS DE CIMENTACIÓN».
+import {
+  CIM_TERRENO_MM, CIM_ZONA_MM, TEXTOS_ESTADO_CIM, validarProfundidad, crearZanjas, paredesZanja, rectangulosZanja, recortarRectangulos, fosaDesde,
+  complementoTerreno, geometriaZanjas, resumenZanjas, avisosZanjas, estadoCimentacion, serializarCimentacion, sanearCimentacion,
+} from './cimentacion.js';
+import { TEXTO_FUENTE_ANCHO, TEXTO_FUENTE_PROF, TEXTO_NO_VALIDADO } from './referencia_cimentacion.js';
+import { DynamicTexture } from '@babylonjs/core';
 import {
   Engine,
   Scene,
@@ -9,6 +60,7 @@ import {
   Color4,
   Vector3,
   Matrix,
+  Ray,
   ArcRotateCamera,
   ArcRotateCameraMouseWheelInput,
   DirectionalLight,
@@ -26,6 +78,9 @@ import {
   DefaultRenderingPipeline,
   ImageProcessingConfiguration,
   PointerEventTypes,
+  Animation,
+  CubicEase,
+  EasingFunction,
 } from '@babylonjs/core';
 
 // SSAO2 tiene su propio submódulo en v9, hay que importarlo por separado
@@ -38,7 +93,6 @@ const engine = new Engine(canvas, true, { antialias: true, adaptToDeviceRatio: t
 let scene, camera, sunLight, hemiLight, shadowGen, highlightLayer;
 let selectedMesh = null;
 let isNight = false;
-let isStorm = false;
 let gizmoMgr;
 let objList = [];
 let objIdCounter = 1;
@@ -47,10 +101,6 @@ let MAT = {};
 
 const vistaAlumnoId = new URLSearchParams(window.location.search).get('alumno');
 window.startTutorial = startTutorial;
-
-// variables del sistema de tormenta, ya no se usa pero se mantiene para compatibilidad
-let rainCtx, rainCanvas, rainParticles = [], stormInterval = null, lightningTimer = null;
-let windLevel = 0, windDir = 1, windTarget = 0;
 
 // estado interno del módulo de programación por bloques
 let pendingTrigger = null;
@@ -63,6 +113,10 @@ let buildPhase = 0;
 
 // estado del módulo de matemáticas
 let matematicasValidadas = false;
+
+// Fase 3: modo de construcción libre. Solo de sesión (nunca se guarda ni se serializa).
+// Solo existe el interruptor si la URL trae ?libre=1; sin eso queda siempre en false.
+let modoLibreActivo = false;
 
 // (estado del modal de concreto ahora se maneja por inputs numéricos)
 
@@ -243,6 +297,7 @@ function buildGround() {
   MeshBuilder.CreateLineSystem('arrow_v', { lines: rL, colors: rL.map(() => [arC, arC]) }, scene).isPickable = false;
 
   buildMeasurementUI();
+  aplicarTexturasExistentes();                                   // Presentación 20-nov · Bloque A: textura de tierra en el suelo
 }
 
 // crea el panel de medidas y las etiquetas 3D proyectadas en pantalla
@@ -376,9 +431,10 @@ const BUILDERS = {
   },
 };
 
-const LABELS = { block: 'Block', madera: 'Madera', lamina: 'Lámina', teja: 'Teja', roof: 'Techo', foco: 'Foco', puerta: 'Puerta', barillas: 'Barillas', ventana: 'Ventana', concreto: 'Concreto', vitropiso: 'Vitropiso', lampara: 'Lámpara' };
-const EMOJIS = { block: '🧱', madera: '🪵', lamina: '🛡️', teja: '🧱', roof: '🏠', foco: '💡', puerta: '🚪', barillas: '⚙', ventana: '🪟', concreto: '🪨', vitropiso: '🔷', lampara: '🔦' };
-const RESISTANCE = { block: 0.9, concreto: 0.95, barillas: 0.85, vitropiso: 0.7, madera: 0.25, lamina: 0.75, teja: 0.85, puerta: 0.5, ventana: 0.4, foco: 0.3, lampara: 0.4 };
+// Fase 4: los datos vienen de materiales.js; se conservan las mismas formas de acceso LABELS[tipo], EMOJIS[tipo] y RESISTANCE[tipo].
+const LABELS = Object.fromEntries(Object.entries(MATERIALES).map(([k, m]) => [k, m.label]));
+const EMOJIS = Object.fromEntries(Object.entries(MATERIALES).map(([k, m]) => [k, m.emoji]));
+const RESISTANCE = Object.fromEntries(Object.entries(MATERIALES).filter(([, m]) => m.resistencia !== null).map(([k, m]) => [k, m.resistencia]));
 
 // límites de la zona de construcción y mínimo en Y
 const BUILD_ZONE = 10;
@@ -594,6 +650,38 @@ function unlockAll() {
   if (btnProg) { btnProg.disabled = false; btnProg.style.opacity = ''; btnProg.title = ''; }
   setTip('Programacion desbloqueada! Tienes 4 o mas paredes. Ya puedes programar tu casa.');
 }
+
+// Fase 3: recalcula los botones de etapas según el modo y el progreso real, SIN modificar
+// buildPhase, concretoUnlocked ni matematicasValidadas. Solo se llama al (des)activar el modo libre.
+function aplicarEstadoBotonesEtapas() {
+  const slab = objList.some(o => o.type === 'concreto_slab_20');
+  const fijar = (id, habilitado, titulo) => {
+    const b = document.getElementById(id);
+    if (!b) return;
+    b.disabled = !habilitado;
+    b.style.opacity = habilitado ? '' : '0.45';
+    b.title = habilitado ? '' : titulo;
+  };
+  fijar('btnStorm', !slab && (modoLibreActivo || buildPhase >= 1),
+    slab ? '🪨 Ya tienes el concreto creado. Elimínalo primero para poder crearlo de nuevo.' : 'Completa primero Calcular Área');
+  fijar('btnWall', modoLibreActivo || concretoUnlocked, 'Crea el concreto primero');
+  if (modoLibreActivo || buildPhase >= 4) {
+    fijar('btnProgramar', true, '');
+    checkAndUpdateProgramarBtn(); // mantiene validateHouse como validación real
+  } else {
+    fijar('btnProgramar', false, 'Construye al menos 4 paredes primero');
+  }
+}
+function toggleModoLibre() {
+  modoLibreActivo = !modoLibreActivo;
+  const btn = document.getElementById('btnLibre');
+  if (btn) {
+    btn.textContent = modoLibreActivo ? '🔓 Construcción libre: ON' : '🔒 Construcción libre: OFF';
+    btn.classList.toggle('active', modoLibreActivo);
+  }
+  aplicarEstadoBotonesEtapas();
+}
+window.toggleModoLibre = toggleModoLibre;
 // Cuenta solo paredes reales (wall_block, wall_madera o wall_lamina)
 function countWalls() {
   return objList.filter(o => o.type === 'wall_block' || o.type === 'wall_madera' || o.type === 'wall_lamina').length;
@@ -610,6 +698,38 @@ function addObjIfAllowed(type) {
     }
   }
   addObj(type);
+}
+
+// F2.4a · Nacimiento sobre la losa u otras piezas.
+// Antes toda pieza nueva nacía con el origen de su raíz en y = 0, es decir, hundida 20 cm dentro de la losa.
+// Convención de base: el `y` de la pieza es el ORIGEN de su raíz (no la base geométrica de su caja envolvente): una ventana
+// cuyo alféizar baja 6,5 cm del origen sigue naciendo con el origen en la cota de apoyo.
+// Tipos afectados (los que el catálogo envía a addObj): lista cerrada. barillas (sin botón), duplicar, floor_vitropiso (ya usa
+// 0,21), muros, techos y cerchas no pasan por aquí.
+const TIPOS_NACIMIENTO = ['block', 'madera', 'lamina', 'foco', 'puerta', 'ventana', 'lampara', 'vitropiso', 'concreto'];
+// Soportes del nacimiento: la losa y las piezas sueltas. Los muros no cuentan (una puerta nacida dentro de un muro no debe
+// subirse a su corona a 2,8 m); en esa posición solo vale la losa o el suelo, como antes.
+const TIPOS_SOPORTE_NACIMIENTO = ['concreto_slab_20', 'concreto', 'block', 'madera', 'lamina'];
+
+// Devuelve la `y` del origen de la raíz para que la pieza nazca apoyada, o null si no hay nada bajo ella (suelo desnudo: y = 0).
+// Usa una CAJA DE SONDEO: las mismas dimensiones y orientación que la pieza real, con la `y` elevada por encima de cualquier
+// tope. Hace falta porque buscarApoyo descarta los apoyos cuyo tope supera el de la propia pieza, y una lámina (5 cm) o un
+// vitropiso (4 cm) nacidos en y = 0 no «verían» la losa (tope 0,2). La sonda es un objeto local: no se renderiza, no se
+// añade a la escena ni a objList y no se serializa.
+function alturaNacimiento(root, type) {
+  if (!TIPOS_NACIMIENTO.includes(type)) return null;
+  const caja = getBlockHitbox(root);
+  if (!caja) return null;
+  const soportes = objList
+    .filter(o => TIPOS_SOPORTE_NACIMIENTO.includes(o.type))
+    .map(o => ({ id: o.id, caja: getBlockHitbox(o.node) }))
+    .filter(o => o.caja);
+  if (!soportes.length) return null;
+  const topeMaximo = Math.max(...soportes.map(o => limitesCaja(o.caja).max.y));
+  const subir = (topeMaximo + 1) - limitesCaja(caja).min.y;
+  const sonda = { c: { x: caja.c.x, y: caja.c.y + subir, z: caja.c.z }, u: caja.u, e: caja.e };
+  const apoyo = buscarApoyo(sonda, soportes);
+  return apoyo.tipo === 'pieza' ? apoyo.altura : null;
 }
 
 function addObj(type) {
@@ -633,6 +753,8 @@ function addObj(type) {
       return;
     }
   }
+  const yNacimiento = alturaNacimiento(root, type);
+  if (yNacimiento !== null) root.position.y = yNacimiento;
   objList.push({ id, type, label: LABELS[type], emoji: EMOJIS[type], node: root });
   updateObjListUI(); selectObject(root);
   setTip(`<b>${EMOJIS[type]} ${LABELS[type]}</b> añadido · Arrastra las flechas de colores para moverlo · Q/E para rotar`);
@@ -646,6 +768,735 @@ function addObj(type) {
   marcarSucio();
 }
 
+// ── F1 · Cámara libre con colisión nativa de Babylon y «rayos X» ──────────────
+// Parámetros de navegación del simulador (no son datos de la base documental).
+const CAMARA_F1 = Object.freeze({
+  radioMinimo: 1.2,               // m: permite acercarse hasta el interior de la vivienda (antes 5)
+  betaMaximo: Math.PI / 2 - 0.02, // rad: vista casi a la altura del objetivo (antes Math.PI / 2.05)
+  botonDesplazar: 1,              // botón central; el derecho queda para el menú contextual de cortar
+  desplazamientoMaximo: 25,       // m que el objetivo puede alejarse del origen al desplazar
+  radioColision: 0.35,            // m: «cuerpo» de la cámara para no rozar los muros
+});
+// Tipos que la cámara no atraviesa: muros y piezas sueltas de block, madera y lámina.
+// Puertas y ventanas no bloquean (son vanos); techos, pisos y losa tampoco en F1.
+// F4d (P7): las paredes generadas del plano (objeto agregado «paredes_plano») también bloquean la cámara; Rayos X las atraviesa como al resto.
+const TIPOS_SOLIDOS_CAMARA = [...COLLISION_TYPES, 'paredes_plano'];
+let rayosXActivo = false; // solo de sesión: nunca se guarda ni se serializa
+
+function configurarCamaraLibre() {
+  // Ratón: izquierdo orbita, central desplaza. El derecho no mueve la cámara.
+  const punteros = camera.inputs.attached.pointers;
+  if (punteros) punteros.buttons = [0, CAMARA_F1.botonDesplazar];
+  camera.panningDistanceLimit = CAMARA_F1.desplazamientoMaximo;
+  // Colisión nativa (sin motor de física): la cámara se detiene al tocar un mesh con checkCollisions.
+  scene.collisionsEnabled = true;
+  camera.checkCollisions = !rayosXActivo;
+  camera.collisionRadius = new Vector3(CAMARA_F1.radioColision, CAMARA_F1.radioColision, CAMARA_F1.radioColision);
+  // El objetivo no baja del nivel del terreno, así la cámara nunca queda bajo el suelo.
+  scene.registerBeforeRender(() => {
+    if (camera.target.y < 0) camera.target.y = 0;
+  });
+  crearBotonRayosX();
+}
+
+function sincronizarColisionesCamara() {
+  objList.forEach(o => {
+    const solido = TIPOS_SOLIDOS_CAMARA.includes(o.type);
+    o.node?.getChildMeshes().forEach(m => { m.checkCollisions = solido; });
+  });
+}
+
+function actualizarBotonRayosX() {
+  const btn = document.getElementById('btnRayosX');
+  if (!btn) return;
+  btn.textContent = rayosXActivo ? '🩻 Rayos X: ON' : '🩻 Rayos X: OFF';
+  btn.classList.toggle('active', rayosXActivo);
+}
+
+function toggleRayosX() {
+  rayosXActivo = !rayosXActivo;
+  if (camera) camera.checkCollisions = !rayosXActivo;
+  actualizarBotonRayosX();
+  setTip(rayosXActivo
+    ? '🩻 <b>Rayos X activado:</b> la cámara puede atravesar muros para inspeccionar la vivienda.'
+    : '🧱 <b>Rayos X desactivado:</b> la cámara vuelve a detenerse en los muros.');
+}
+window.toggleRayosX = toggleRayosX;
+
+// El botón se crea desde aquí para no modificar sandbox.html; usa el mismo estilo que los demás.
+function crearBotonRayosX() {
+  if (document.getElementById('btnRayosX')) return;
+  const ref = document.getElementById('btnNight');
+  if (!ref) return;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'btn';
+  btn.id = 'btnRayosX';
+  btn.title = 'Permite que la cámara atraviese muros (solo para observar; no cambia la construcción)';
+  btn.addEventListener('click', toggleRayosX);
+  ref.insertAdjacentElement('afterend', btn);
+  actualizarBotonRayosX();
+}
+
+// ── F2.2 · Avisos de colocación (solo informativos) ───────────────────────────
+// Solo LEE: nunca mueve, bloquea ni corrige la pieza. F2.3: UN solo criterio. clasificarColocacion (manipulacion.js)
+// decide apoyada/flotante/hundida/superpuesta Y el contacto (área exacta; umbral PARAMETROS_MANIPULACION.contactoMinimo);
+// la superposición viene de findBlockCollision. El estado vive en node.userData.estadoColocacion,
+// es transitorio de sesión y guardado.js no lo serializa (serializarObjeto copia solo campos explícitos).
+// Se evalúa al seleccionar, al soltar el gizmo y tras girar con teclado; nunca por fotograma.
+const OUTLINE_SELECCION = Color3.FromHexString('#1565C0');
+const OUTLINE_ERROR = Color3.FromHexString('#C62828');
+const OUTLINE_CANDIDATA = Color3.FromHexString('#F9A825').scale(0.55); // ámbar tenue: pieza candidata a apoyo
+const AVISO_UI = Object.freeze({
+  apoyada: { texto: 'Apoyada', color: '#2E7D32' },
+  flotante: { texto: 'Flotante', color: '#F9A825' },
+  hundida: { texto: 'Hundida', color: '#FBC02D' },
+  superpuesta: { texto: 'Superpuesta', color: '#C62828' },
+});
+const AVISO_HISTORIAL_MAX = 5;
+// Piezas a las que se les evalúa la colocación (las manipulables de F2) y piezas que pueden servir de apoyo.
+const TIPOS_AVISO = ['block', 'madera', 'lamina', 'puerta', 'ventana', 'foco', 'lampara', 'floor_vitropiso'];
+const TIPOS_APOYO_AVISO = [...COLLISION_TYPES, 'concreto_slab_20', 'concreto'];
+const svgAviso = d => '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" ' +
+  'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+const AVISO_ICONOS = Object.freeze({
+  apoyada: svgAviso('<circle cx="10" cy="10" r="7.5"/><path d="M6.5 10.5l2.5 2.5 4.5-5.5"/>'),
+  flotante: svgAviso('<rect x="5" y="3.5" width="10" height="6" rx="1"/><path d="M3 16.5h14M10 11.5v3M8.5 13l1.5 1.5 1.5-1.5"/>'),
+  hundida: svgAviso('<path d="M2.5 7h15"/><rect x="5.5" y="9" width="9" height="7.5" rx="1"/><path d="M10 2.5v3M8.5 4l1.5 1.5L11.5 4"/>'),
+  superpuesta: svgAviso('<rect x="3" y="3" width="9.5" height="9.5" rx="1"/><rect x="7.5" y="7.5" width="9.5" height="9.5" rx="1"/>'),
+});
+let avisoHistorial = [];        // transitorio: últimos avisos mostrados, el más reciente primero
+let avisoSonidoActivo = false;  // desactivado por defecto
+let avisoPlano = null;          // plano translúcido (reutilizable) del área de contacto
+let avisoHover = null;          // pieza candidata a apoyo resaltada en ámbar
+let avisoAudio = null;
+
+// Cajas {c,u,e} (formato de getBlockHitbox) de las piezas que pueden servir de apoyo a `node`.
+// Una pieza sólida que PENETRA a `node` (misma regla que findBlockCollision) llega marcada con `penetra: true`:
+// clasificarColocacion no la cuenta como apoyo (es una superposición, no un soporte), así no hay «hundida» respecto a ella.
+// La losa y el concreto nunca se marcan como penetrantes (no son COLLISION_TYPES): siempre son apoyo.
+function cajasApoyoAviso(node, caja) {
+  return objList
+    .filter(o => o.node !== node && TIPOS_APOYO_AVISO.includes(o.type))
+    .map(o => ({ id: o.id, tipo: o.type, caja: getBlockHitbox(o.node) }))
+    .filter(o => o.caja)
+    .map(o => ({ ...o, penetra: COLLISION_TYPES.includes(o.tipo) && obbPenetration(caja, o.caja) > COLLISION_TOLERANCE }));
+}
+
+// Evalúa la colocación de `node`. Devuelve null si no se puede (sin geometría).
+// Toda la decisión (estado, avisos simultáneos, contacto y zona) la toma clasificarColocacion; aquí solo se adapta
+// al formato del panel: dy en cm (1 decimal) y contacto en % entero. No hay umbrales ni geometría de contacto en casa.js.
+function evaluarColocacion(node) {
+  const caja = getBlockHitbox(node);
+  if (!caja) return null;
+  const choque = findBlockCollision(node);
+  const solapaCon = choque ? choque.id : null;
+  const r = clasificarColocacion(caja, cajasApoyoAviso(node, caja), { solapaCon });
+  return {
+    estado: r.estado,
+    avisos: r.avisos,
+    dy: Math.round(r.separacion * 1000) / 10 + 0, // cm, 1 decimal (+ 0 evita -0)
+    contacto: Math.round(r.contacto * 100),
+    contactoBajo: r.contactoBajo,
+    solapaCon: r.solapaCon,
+    apoyo: r.apoyo,
+    zona: r.zona,
+  };
+}
+
+function aplicarOutlineAviso(node, color) {
+  if (!node || !highlightLayer) return;
+  node.getChildMeshes().forEach(c => { try { highlightLayer.removeMesh(c); highlightLayer.addMesh(c, color); } catch (e) { } });
+}
+
+function ocultarContactoAviso() { if (avisoPlano) avisoPlano.setEnabled(false); }
+
+function mostrarContactoAviso(ev) {
+  if (!ev.zona || !scene) { ocultarContactoAviso(); return; }
+  if (!avisoPlano) {
+    avisoPlano = MeshBuilder.CreateGround('aviso_contacto', { width: 1, height: 1 }, scene);
+    const m = new StandardMaterial('aviso_contacto_mat', scene);
+    m.disableLighting = true; m.backFaceCulling = false; m.alpha = 0.38;
+    m.diffuseColor = Color3.Black(); m.specularColor = Color3.Black();
+    avisoPlano.material = m;
+    avisoPlano.isPickable = false; avisoPlano.receiveShadows = false; avisoPlano.checkCollisions = false;
+  }
+  const z = ev.zona;
+  avisoPlano.scaling.set(Math.max(z.x1 - z.x0, 0.01), 1, Math.max(z.z1 - z.z0, 0.01));
+  avisoPlano.position.set((z.x0 + z.x1) / 2, ev.apoyo.altura + 0.006, (z.z0 + z.z1) / 2);
+  avisoPlano.material.emissiveColor = Color3.FromHexString(AVISO_UI[ev.estado].color);
+  avisoPlano.setEnabled(true);
+}
+
+function quitarHoverAviso() {
+  if (avisoHover && highlightLayer) {
+    try { avisoHover.getChildMeshes().forEach(c => { try { highlightLayer.removeMesh(c); } catch (e) { } }); } catch (e) { }
+  }
+  avisoHover = null;
+}
+
+function borrarEstadosAviso() {
+  objList.forEach(o => { if (o.node?.userData) delete o.node.userData.estadoColocacion; });
+  if (selectedMesh?.userData) delete selectedMesh.userData.estadoColocacion;
+}
+
+// Oculta todo el aviso. conservarSeleccion: la pieza sigue seleccionada (p. ej. Escape) y recupera su outline azul.
+function limpiarAvisoColocacion({ conservarSeleccion = false } = {}) {
+  borrarEstadosAviso();
+  quitarHoverAviso();
+  ocultarContactoAviso();
+  document.getElementById('aviso-alerta')?.classList.remove('visible');
+  document.getElementById('aviso-panel')?.classList.remove('visible');
+  if (conservarSeleccion && selectedMesh) aplicarOutlineAviso(selectedMesh, OUTLINE_SELECCION);
+  actualizarBotonesApoyar(); // F2.4c (gancho 3/5): sin estado evaluado no hay botón «Apoyar»
+}
+
+function pintarAviso(node, ev) {
+  const alerta = document.getElementById('aviso-alerta');
+  const panel = document.getElementById('aviso-panel');
+  if (!alerta || !panel) return;
+  // Overlay de aviso: una fila por aviso (pueden ser varios); la apoyada no muestra overlay.
+  alerta.replaceChildren();
+  ev.avisos.forEach(k => {
+    const fila = document.createElement('div');
+    fila.className = 'aviso-chip';
+    fila.dataset.estado = k;
+    fila.style.setProperty('--aviso-color', AVISO_UI[k].color);
+    fila.innerHTML = AVISO_ICONOS[k];
+    const t = document.createElement('span');
+    t.textContent = AVISO_UI[k].texto;
+    fila.appendChild(t);
+    alerta.appendChild(fila);
+  });
+  alerta.dataset.estado = ev.avisos.length ? ev.estado : '';
+  alerta.classList.toggle('visible', ev.avisos.length > 0);
+  // Panel de estado de la pieza (siempre visible mientras haya una pieza evaluable seleccionada).
+  const col = AVISO_UI[ev.estado].color;
+  panel.dataset.estado = ev.estado;
+  panel.style.setProperty('--aviso-color', col);
+  document.getElementById('aviso-icono').innerHTML = AVISO_ICONOS[ev.estado];
+  document.getElementById('aviso-pieza').textContent = LABELS[node.userData.type] || node.userData.type;
+  document.getElementById('aviso-estado').textContent = AVISO_UI[ev.estado].texto;
+  const signo = ev.dy > 0 ? '+' : '';
+  document.getElementById('aviso-dy').textContent = `${signo}${ev.dy.toFixed(1)} cm`;
+  document.getElementById('aviso-contacto').textContent = `${ev.contacto} %`;
+  panel.classList.add('visible');
+}
+
+function pintarHistorialAviso() {
+  const lista = document.getElementById('aviso-hist');
+  const n = document.getElementById('aviso-hist-n');
+  if (n) n.textContent = String(avisoHistorial.length);
+  if (!lista) return;
+  lista.replaceChildren();
+  avisoHistorial.forEach(h => {
+    const li = document.createElement('li');
+    const hora = new Date(h.t).toLocaleTimeString('es-MX', { hour12: false });
+    li.textContent = `${hora} · ${h.label} · ${h.avisos.map(k => AVISO_UI[k].texto).join(' + ')} · Δy ${h.dy.toFixed(1)} cm`;
+    lista.appendChild(li);
+  });
+}
+
+function sonidoAviso() {
+  try {
+    avisoAudio = avisoAudio || new (window.AudioContext || window.webkitAudioContext)();
+    const osc = avisoAudio.createOscillator(), gain = avisoAudio.createGain(), t0 = avisoAudio.currentTime;
+    osc.connect(gain); gain.connect(avisoAudio.destination);
+    osc.type = 'sine'; osc.frequency.value = 440;
+    gain.gain.setValueAtTime(0.12, t0); gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.18);
+    osc.start(t0); osc.stop(t0 + 0.2);
+  } catch (e) { }
+}
+
+// Anota el aviso en el historial (solo si hay aviso y no repite al último) y lo envía a la telemetría existente.
+function anotarAviso(node, ev) {
+  if (!ev.avisos.length) return;
+  const id = node.userData.id;
+  const firma = `${id}|${ev.avisos.join('+')}|${ev.dy}`;
+  if (avisoHistorial[0]?.firma === firma) return;
+  avisoHistorial.unshift({ firma, t: Date.now(), id, tipo: node.userData.type, label: LABELS[node.userData.type] || node.userData.type, avisos: [...ev.avisos], dy: ev.dy });
+  if (avisoHistorial.length > AVISO_HISTORIAL_MAX) avisoHistorial.length = AVISO_HISTORIAL_MAX;
+  pintarHistorialAviso();
+  try {
+    registrar('aviso_colocacion', {
+      pos_x: node.position.x, pos_y: node.position.y, pos_z: node.position.z,
+      contexto: { tipo: node.userData.type, id, avisos: ev.avisos, dy_cm: ev.dy, contacto_pct: ev.contacto },
+    });
+  } catch (e) { }
+  if (avisoSonidoActivo) sonidoAviso();
+}
+
+// Punto de entrada: recalcula y repinta el aviso de `node` (o lo limpia si no corresponde).
+function actualizarAvisoColocacion(node) {
+  if (vistaAlumnoId) return;
+  if (!node || !TIPOS_AVISO.includes(node.userData?.type) || node.userData?.embeddedInWall) { limpiarAvisoColocacion(); return; }
+  let ev = null;
+  try { ev = evaluarColocacion(node); } catch (e) { ev = null; }
+  if (!ev) { limpiarAvisoColocacion(); return; }
+  borrarEstadosAviso();
+  const error = ev.avisos.includes('superpuesta');
+  node.userData.estadoColocacion = {
+    estado: ev.estado, avisos: ev.avisos, dy: ev.dy, contacto: ev.contacto,
+    solapaCon: ev.solapaCon, apoyoId: ev.apoyo.soporte, outline: error ? '#C62828' : '#1565C0', t: Date.now(),
+  };
+  aplicarOutlineAviso(node, error ? OUTLINE_ERROR : OUTLINE_SELECCION); // selección = azul; error = rojo
+  mostrarContactoAviso(ev);
+  pintarAviso(node, ev);
+  anotarAviso(node, ev);
+  actualizarBotonesApoyar(); // F2.4c (gancho 4/5): muestra o habilita «Apoyar» / «Deshacer» según el estado recién evaluado
+}
+
+// Evalúa en cuanto termina el siguiente fotograma, para ver la posición ya corregida por clampToZone/colisión.
+function evaluarAvisoTrasFrame() {
+  if (scene) scene.onAfterRenderObservable.addOnce(() => { if (selectedMesh) actualizarAvisoColocacion(selectedMesh); });
+}
+
+// Escape, sonido, historial plegable y resaltado ámbar de la pieza candidata a apoyo (hover).
+function configurarAvisosColocacion() {
+  if (vistaAlumnoId) return;
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Escape' && selectedMesh?.userData?.estadoColocacion) limpiarAvisoColocacion({ conservarSeleccion: true });
+  });
+  const chk = document.getElementById('aviso-sonido');
+  if (chk) chk.addEventListener('change', () => { avisoSonidoActivo = chk.checked; });
+  const btn = document.getElementById('aviso-hist-toggle');
+  const lista = document.getElementById('aviso-hist');
+  if (btn && lista) btn.addEventListener('click', () => { lista.hidden = !lista.hidden; btn.setAttribute('aria-expanded', String(!lista.hidden)); });
+  let ultimo = 0, pendiente = null;
+  // Resalta (ámbar) la pieza candidata a apoyo bajo el puntero. Solo lectura de la escena: no toca cámara ni selección.
+  const resaltarCandidata = () => {
+    if (!selectedMesh?.userData?.estadoColocacion) { quitarHoverAviso(); return; }
+    const pick = scene.pick(scene.pointerX, scene.pointerY, m => m.isPickable && m.isVisible && m.isEnabled());
+    let nodo = pick?.hit ? pick.pickedMesh : null;
+    while (nodo && !nodo.userData?.type) nodo = nodo.parent;
+    if (!nodo || nodo === selectedMesh || !COLLISION_TYPES.includes(nodo.userData.type)) { quitarHoverAviso(); return; }
+    if (avisoHover === nodo) return;
+    quitarHoverAviso();
+    avisoHover = nodo;
+    nodo.getChildMeshes().forEach(c => { try { highlightLayer.addMesh(c, OUTLINE_CANDIDATA); } catch (e) { } });
+  };
+  scene.onPointerObservable.add(info => {
+    if (info.type !== PointerEventTypes.POINTERMOVE) return;
+    // Solo con una pieza evaluada y sin botón pulsado: no interfiere con órbita, desplazamiento ni gizmo.
+    if (!selectedMesh?.userData?.estadoColocacion || info.event?.buttons) {
+      if (pendiente) { clearTimeout(pendiente); pendiente = null; }
+      quitarHoverAviso(); return;
+    }
+    const ahora = performance.now();
+    if (ahora - ultimo < 90) {
+      // Limitado a ~11 evaluaciones/s; la última posición del puntero siempre se evalúa (evaluación diferida).
+      if (!pendiente) pendiente = setTimeout(() => { pendiente = null; ultimo = performance.now(); resaltarCandidata(); }, 90);
+      return;
+    }
+    ultimo = ahora;
+    resaltarCandidata();
+  });
+  configurarApoyar(); // F2.4c (gancho 5/5): botón, atajos, aviso de caída y deshacer
+}
+
+// ── F2.4c · «Apoyar» explícito ────────────────────────────────────────────────
+// Conecta desplazamientoParaApoyar (manipulacion.js, sin cambios) con un botón del panel de F2.2 y el atajo A.
+// Solo BAJA piezas flotantes (estado `flotante`, Δ número): nunca se apoya sola; el alumno lo pide. Animación de 200 ms
+// (ease-out). Si |Δ| > 2 m se pide confirmación. «Deshacer» revierte solo el último «Apoyar» (una ranura, transitoria).
+// Nada de esto se guarda: la nueva `y` se persiste como cualquier movimiento (p[1], marcarSucio); el estado de la
+// animación, de la confirmación y del deshacer vive en variables de módulo, no en userData ni en el estado v2.
+const APOYAR_DURACION_MS = 200;
+const APOYAR_FPS = 60;
+const APOYAR_CAIDA_MAXIMA = 2; // m: |Δ| estrictamente mayor pide confirmación
+let apoyarEnCurso = null;      // { nodo, y0, y1, estadoAnterior, anim, cancelada } mientras dura la animación (C2)
+let apoyarConfirmando = null;  // { nodo, dy, estadoAnterior } mientras el aviso de caída está abierto
+let apoyarUndo = null;         // { nodo, y0, dy, firma } del último «Apoyar»
+
+// Δy (m) que propone manipulacion.js para el nodo, o null. Mismas cajas (con la marca `penetra`) que usa el aviso F2.2.
+function desplazamientoApoyo(node) {
+  try {
+    const caja = getBlockHitbox(node);
+    return caja ? desplazamientoParaApoyar(caja, cajasApoyoAviso(node, caja)) : null;
+  } catch (e) { return null; }
+}
+
+const apoyarDatos = node => ({ pos_x: node.position.x, pos_y: node.position.y, pos_z: node.position.z });
+
+// Visibilidad y estado de los dos botones. «Apoyar»: visible solo con estado `flotante`; habilitado solo si Δ es número y
+// no hay animación en curso (C2). «Deshacer»: visible solo para la pieza del último «Apoyar», sin animación en curso.
+function actualizarBotonesApoyar() {
+  const cont = document.getElementById('apoyar-acciones');
+  const btn = document.getElementById('apoyar-btn');
+  const des = document.getElementById('apoyar-deshacer');
+  if (!cont || !btn || !des) return;
+  const node = selectedMesh;
+  const flotante = !vistaAlumnoId && !!node && node.userData?.estadoColocacion?.estado === 'flotante';
+  btn.hidden = !flotante;
+  btn.disabled = !flotante || !!apoyarEnCurso || desplazamientoApoyo(node) === null;
+  des.hidden = !(apoyarUndo && apoyarUndo.nodo === node && !node.isDisposed() && !apoyarEnCurso);
+  cont.hidden = btn.hidden && des.hidden;
+  actualizarBotonesDesapoyar(); // F2.4d (llamada 3/4): corre al final, así que su criterio de visibilidad del contenedor prevalece
+}
+
+// Aviso de caída (|Δ| > 2 m). No bloqueante: Escape, clic fuera o cambio de selección equivalen a Cancelar.
+function cerrarConfirmacionApoyo({ cancelado }) {
+  const c = apoyarConfirmando;
+  if (!c) return;
+  apoyarConfirmando = null;
+  const el = document.getElementById('apoyar-confirma');
+  if (el) el.hidden = true;
+  if (!cancelado) return;
+  try {
+    registrar('apoyar_pieza', {
+      ...apoyarDatos(c.nodo),
+      contexto: {
+        id: c.nodo.userData?.id, tipo: c.nodo.userData?.type, desplazamiento: c.dy,
+        estado_anterior: c.estadoAnterior, estado_nuevo: c.estadoAnterior, confirmado: false, cancelado: true,
+      },
+    });
+  } catch (e) { }
+}
+
+function pedirConfirmacionApoyo(node, dy, estadoAnterior) {
+  const el = document.getElementById('apoyar-confirma');
+  const txt = document.getElementById('apoyar-confirma-texto');
+  if (!el || !txt) return;
+  apoyarConfirmando = { nodo: node, dy, estadoAnterior };
+  const metros = Math.abs(dy).toFixed(1).replace(/\.0$/, '');
+  txt.textContent = `¿Apoyar la pieza a ${metros} m más abajo?`;
+  el.hidden = false;
+}
+
+// Cancela la animación en curso (interacción del alumno): la pieza vuelve a su posición inicial y no queda nada que deshacer.
+function cancelarApoyo() {
+  const a = apoyarEnCurso;
+  if (!a) return;
+  a.cancelada = true;
+  apoyarEnCurso = null;
+  try { a.anim?.stop(); } catch (e) { }
+  if (!a.nodo.isDisposed()) a.nodo.position.y = a.y0;
+  apoyarUndo = null;
+  actualizarBotonesApoyar();
+}
+
+// Anima position.y de y0 a y1 en 200 ms (ease-out). Un frame después de llegar (cuando clampToZone y la colisión ya
+// han podido actuar) se mide la posición REAL, se refresca el panel y se registra todo (finalizarApoyo).
+function ejecutarApoyo(node, dy, estadoAnterior) {
+  if (!scene) return;
+  const y0 = node.position.y;
+  const a = { nodo: node, y0, y1: y0 + dy, estadoAnterior, anim: null, cancelada: false };
+  apoyarEnCurso = a;
+  actualizarBotonesApoyar(); // C2: «Apoyar» deshabilitado durante la animación
+  const ease = new CubicEase();
+  ease.setEasingMode(EasingFunction.EASINGMODE_EASEOUT);
+  a.anim = Animation.CreateAndStartAnimation('apoyar_pieza', node, 'position.y', APOYAR_FPS,
+    Math.round(APOYAR_DURACION_MS / 1000 * APOYAR_FPS), y0, a.y1, Animation.ANIMATIONLOOPMODE_CONSTANT, ease, () => {
+      if (a.cancelada || apoyarEnCurso !== a) return; // stop() también dispara este callback: ya se canceló
+      if (!node.isDisposed()) node.position.y = a.y1;
+      scene.onAfterRenderObservable.addOnce(() => finalizarApoyo(a));
+    });
+}
+
+function finalizarApoyo(a) {
+  if (a.cancelada || apoyarEnCurso !== a) return;
+  apoyarEnCurso = null;
+  const node = a.nodo;
+  if (node.isDisposed()) { actualizarBotonesApoyar(); return; }
+  const dyReal = node.position.y - a.y0; // puede diferir de Δ si la colisión de casa.js detuvo la pieza (C1)
+  const movio = Math.abs(dyReal) > 1e-6;
+  marcarSucio();
+  if (selectedMesh === node) actualizarAvisoColocacion(node);
+  if (movio) apoyarUndo = { nodo: node, y0: a.y0, dy: dyReal, firma: blockSig(node) };
+  else setTip('No se pudo apoyar: otra pieza lo impide');
+  try {
+    registrar('apoyar_pieza', {
+      ...apoyarDatos(node),
+      contexto: {
+        id: node.userData?.id, tipo: node.userData?.type, desplazamiento: dyReal,
+        estado_anterior: a.estadoAnterior, estado_nuevo: node.userData?.estadoColocacion?.estado ?? null,
+        confirmado: true, cancelado: false,
+      },
+    });
+  } catch (e) { }
+  actualizarBotonesApoyar();
+}
+
+// Acción común del botón y del atajo A.
+function accionApoyar() {
+  const node = selectedMesh;
+  if (!node || apoyarEnCurso || apoyarConfirmando) return;
+  const estado = node.userData?.estadoColocacion?.estado;
+  if (estado !== 'flotante') return;
+  const dy = desplazamientoApoyo(node);
+  if (dy === null) { setTip('No hay apoyo disponible para esta pieza'); actualizarBotonesApoyar(); return; }
+  if (Math.abs(dy) > APOYAR_CAIDA_MAXIMA) { pedirConfirmacionApoyo(node, dy, estado); return; }
+  ejecutarApoyo(node, dy, estado);
+}
+
+function confirmarApoyo() {
+  const c = apoyarConfirmando;
+  if (!c) return;
+  cerrarConfirmacionApoyo({ cancelado: false });
+  const dy = c.nodo === selectedMesh && !c.nodo.isDisposed() ? desplazamientoApoyo(c.nodo) : null; // se recalcula al confirmar
+  if (dy === null) { actualizarBotonesApoyar(); return; }
+  ejecutarApoyo(c.nodo, dy, c.estadoAnterior);
+}
+
+// Deshace solo el último «Apoyar», y solo si la pieza sigue seleccionada y no se ha tocado desde entonces.
+function accionDeshacerApoyo() {
+  const u = apoyarUndo;
+  if (!u || apoyarEnCurso) return;
+  const node = u.nodo;
+  if (node.isDisposed() || node !== selectedMesh || blockSig(node) !== u.firma) { apoyarUndo = null; actualizarBotonesApoyar(); return; }
+  apoyarUndo = null;
+  node.position.y = u.y0;
+  marcarSucio();
+  try {
+    registrar('deshacer_apoyar', {
+      ...apoyarDatos(node),
+      contexto: { id: node.userData?.id, tipo: node.userData?.type, desplazamiento_revertido: u.dy },
+    });
+  } catch (e) { }
+  actualizarBotonesApoyar();
+  evaluarAvisoTrasFrame(); // recalcula el estado (no se recupera el guardado) y refresca el panel
+}
+
+// Gancho de selectObject (C4, 1/5): cualquier cambio de selección cancela animación y aviso; el deshacer es de UNA pieza.
+function apoyarAlCambiarSeleccion(nuevo) {
+  cancelarApoyo();
+  cerrarConfirmacionApoyo({ cancelado: true });
+  if (apoyarUndo && apoyarUndo.nodo !== nuevo) apoyarUndo = null;
+  desapoyarAlCambiarSeleccion(nuevo); // F2.4d (llamada 1/4)
+}
+
+// Gancho de deleteSelected (C4, 2/5).
+function apoyarAlBorrar() {
+  cancelarApoyo();
+  cerrarConfirmacionApoyo({ cancelado: true });
+  apoyarUndo = null;
+  desapoyarAlBorrar(); // F2.4d (llamada 2/4)
+}
+
+function configurarApoyar() {
+  if (vistaAlumnoId) return;
+  const el = id => document.getElementById(id);
+  el('apoyar-btn')?.addEventListener('click', accionApoyar);
+  el('apoyar-deshacer')?.addEventListener('click', accionDeshacerApoyo);
+  el('apoyar-confirma-si')?.addEventListener('click', confirmarApoyo);
+  el('apoyar-confirma-no')?.addEventListener('click', () => cerrarConfirmacionApoyo({ cancelado: true }));
+  // Gizmo: arrastrar la pieza durante los 200 ms cancela la animación (solo se añade un observador).
+  gizmoMgr?.gizmos?.positionGizmo?.onDragStartObservable.add(() => { cancelarApoyo(); cerrarConfirmacionApoyo({ cancelado: true }); });
+  // Clic fuera del aviso de caída = Cancelar (no bloquea: el clic sigue su curso, p. ej. seleccionar otra pieza).
+  document.addEventListener('pointerdown', e => {
+    if (!apoyarConfirmando) return;
+    if (e.target?.closest?.('#apoyar-confirma, #apoyar-btn')) return;
+    cerrarConfirmacionApoyo({ cancelado: true });
+  }, true);
+  // Escape cierra el aviso de caída. En fase de captura y solo con el aviso abierto, para que el Escape de F2.2 no oculte además el panel.
+  window.addEventListener('keydown', e => {
+    if (e.code !== 'Escape' || !apoyarConfirmando) return;
+    cerrarConfirmacionApoyo({ cancelado: true });
+    e.stopImmediatePropagation();
+    e.preventDefault();
+  }, true);
+  const enModal = () => {
+    if (document.querySelector('[id$="-overlay"].open')) return true;
+    const corte = el('cut-overlay');
+    return !!corte && getComputedStyle(corte).display !== 'none';
+  };
+  const editando = t => !!t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName));
+  window.addEventListener('keydown', e => {
+    if (e.repeat || editando(e.target) || editando(document.activeElement) || enModal()) return;
+    const ctrl = e.ctrlKey || e.metaKey;
+    if (e.code === 'KeyA' && !ctrl && !e.altKey) {
+      // C2: durante la animación el atajo no hace nada; solo actúa si el botón estaría visible y habilitado.
+      const btn = el('apoyar-btn');
+      if (!selectedMesh || apoyarEnCurso || !btn || btn.hidden || btn.disabled) return;
+      e.preventDefault();
+      accionApoyar();
+    } else if (e.code === 'KeyZ' && ctrl && !e.shiftKey && !e.altKey) {
+      if (!apoyarUndo || apoyarUndo.nodo !== selectedMesh || apoyarEnCurso) return;
+      e.preventDefault();
+      accionDeshacerApoyo();
+    } else if (apoyarEnCurso && !ctrl && /^Key[QERFTGX]$/.test(e.code)) {
+      cancelarApoyo(); // girar con el teclado durante la animación = interacción: se cancela
+    }
+  });
+  configurarDesapoyar(); // F2.4d (llamada 4/4)
+}
+
+// ── F2.4d · «Desapoyar» explícito ─────────────────────────────────────────────
+// Acción inversa de «Apoyar»: sube la pieza seleccionada 50 cm desde donde está (no consulta desplazamientoParaApoyar),
+// con la misma animación de 200 ms, atajo Shift+A, deshacer de una ranura PROPIA y telemetría desapoyar_pieza.
+// No reabre F2.4c: lee sus variables (apoyarEnCurso, apoyarConfirmando, apoyarUndo) pero no cambia su lógica; solo recibe
+// 4 llamadas de una línea (apoyarAlCambiarSeleccion, apoyarAlBorrar, actualizarBotonesApoyar, configurarApoyar).
+// La animación está DUPLICADA a propósito (F2.4c la tiene dentro de ejecutarApoyo; extraerla obligaría a editar F2.4c).
+// Nada se guarda: la nueva `y` se persiste como cualquier movimiento (p[1], marcarSucio); animación y deshacer viven aquí.
+const DESAPOYAR_PASO = 0.5; // m, fijo
+let desapoyarEnCurso = null; // { nodo, y0, y1, estadoAnterior, anim, cancelada } mientras dura la animación
+let desapoyarUndo = null;    // { nodo, y0, paso, firma } del último «Desapoyar» (ranura independiente de apoyarUndo)
+
+// Piezas sobre las que actúa: las mismas que tienen panel de F2.2 (TIPOS_AVISO, sin las incrustadas en una pared).
+// Quedan fuera la losa (estática), los muros y el resto.
+function puedeDesapoyar(node) {
+  return !vistaAlumnoId && !!node && !node.isDisposed() && TIPOS_AVISO.includes(node.userData?.type) && !node.userData?.embeddedInWall;
+}
+
+function estadoActualPieza(node) {
+  const e = node.userData?.estadoColocacion?.estado;
+  if (e) return e;
+  try { return evaluarColocacion(node)?.estado ?? null; } catch (err) { return null; }
+}
+
+// «Desapoyar»: visible y habilitado con una pieza evaluable seleccionada (no depende de su estado), salvo mientras haya una
+// animación (de «Apoyar» o de «Desapoyar»). Corre al final de actualizarBotonesApoyar: aquí se decide también el bloqueo mutuo
+// (el botón «Apoyar» se deshabilita mientras «Desapoyar» anima), el único «Deshacer» visible (el de la ranura cuya firma coincide con
+// la posición actual: LIFO de dos niveles) y la visibilidad del contenedor.
+function actualizarBotonesDesapoyar() {
+  const el = id => document.getElementById(id);
+  const cont = el('apoyar-acciones'), btn = el('desapoyar-btn'), des = el('desapoyar-deshacer');
+  const btnA = el('apoyar-btn'), desA = el('apoyar-deshacer');
+  if (!cont || !btn || !des || !btnA || !desA) return;
+  const node = selectedMesh;
+  const evaluable = puedeDesapoyar(node);
+  const firma = evaluable ? blockSig(node) : null;
+  btn.hidden = !evaluable;
+  btn.disabled = !evaluable || !!apoyarEnCurso || !!desapoyarEnCurso;
+  if (desapoyarEnCurso) btnA.disabled = true; // bloqueo mutuo: no se apoya mientras se desapoya
+  des.hidden = !(evaluable && desapoyarUndo && desapoyarUndo.nodo === node && !desapoyarEnCurso && !apoyarEnCurso &&
+    desapoyarUndo.firma === firma);
+  // El «Deshacer» de «Apoyar» solo se ofrece si su firma sigue coincidiendo (si después se desapoyó, el que vale es el otro).
+  if (!desA.hidden && (!evaluable || desapoyarEnCurso || apoyarUndo?.firma !== firma)) desA.hidden = true;
+  cont.hidden = btn.hidden && btnA.hidden && desA.hidden && des.hidden;
+}
+
+// Cancela la animación en curso (interacción del alumno): la pieza vuelve a su `y` inicial y no queda nada que deshacer.
+function cancelarDesapoyo() {
+  const a = desapoyarEnCurso;
+  if (!a) return;
+  a.cancelada = true;
+  desapoyarEnCurso = null;
+  try { a.anim?.stop(); } catch (e) { }
+  if (!a.nodo.isDisposed()) a.nodo.position.y = a.y0;
+  desapoyarUndo = null;
+  actualizarBotonesApoyar();
+}
+
+function ejecutarDesapoyo(node, estadoAnterior) {
+  if (!scene) return;
+  const y0 = node.position.y;
+  const a = { nodo: node, y0, y1: y0 + DESAPOYAR_PASO, estadoAnterior, anim: null, cancelada: false };
+  desapoyarEnCurso = a;
+  actualizarBotonesApoyar(); // deshabilita «Desapoyar» y «Apoyar» durante los 200 ms
+  const ease = new CubicEase();
+  ease.setEasingMode(EasingFunction.EASINGMODE_EASEOUT);
+  a.anim = Animation.CreateAndStartAnimation('desapoyar_pieza', node, 'position.y', APOYAR_FPS,
+    Math.round(APOYAR_DURACION_MS / 1000 * APOYAR_FPS), y0, a.y1, Animation.ANIMATIONLOOPMODE_CONSTANT, ease, () => {
+      if (a.cancelada || desapoyarEnCurso !== a) return; // stop() también dispara este callback: ya se canceló
+      if (!node.isDisposed()) node.position.y = a.y1;
+      scene.onAfterRenderObservable.addOnce(() => finalizarDesapoyo(a));
+    });
+}
+
+// Un fotograma después de llegar, cuando clampToZone y la colisión de casa.js ya han podido actuar, se mide la `y` REAL:
+// al subir una pieza con otra encima la colisión la detiene, y entonces sube solo lo que cabe (o nada).
+function finalizarDesapoyo(a) {
+  if (a.cancelada || desapoyarEnCurso !== a) return;
+  desapoyarEnCurso = null;
+  const node = a.nodo;
+  if (node.isDisposed()) { actualizarBotonesApoyar(); return; }
+  const paso = node.position.y - a.y0;
+  if (Math.abs(paso) <= 1e-6) { // no se movió: sin guardado, sin telemetría, sin deshacer
+    setTip('No se pudo subir: otra pieza lo impide');
+    actualizarBotonesApoyar();
+    return;
+  }
+  marcarSucio();
+  if (selectedMesh === node) actualizarAvisoColocacion(node);
+  desapoyarUndo = { nodo: node, y0: a.y0, paso, firma: blockSig(node) };
+  try {
+    registrar('desapoyar_pieza', {
+      ...apoyarDatos(node),
+      contexto: { id: node.userData?.id, paso, estado_anterior: a.estadoAnterior, estado_nuevo: node.userData?.estadoColocacion?.estado ?? null },
+    });
+  } catch (e) { }
+  actualizarBotonesApoyar();
+}
+
+function accionDesapoyar() {
+  const node = selectedMesh;
+  if (!puedeDesapoyar(node) || apoyarEnCurso || desapoyarEnCurso || apoyarConfirmando) return;
+  ejecutarDesapoyo(node, estadoActualPieza(node));
+}
+
+// Deshace solo el último «Desapoyar», y solo si la pieza sigue seleccionada y no se ha tocado desde entonces.
+function accionDeshacerDesapoyo() {
+  const u = desapoyarUndo;
+  if (!u || desapoyarEnCurso || apoyarEnCurso) return;
+  const node = u.nodo;
+  if (node.isDisposed() || node !== selectedMesh || blockSig(node) !== u.firma) { actualizarBotonesApoyar(); return; }
+  desapoyarUndo = null;
+  node.position.y = u.y0;
+  marcarSucio();
+  try {
+    registrar('deshacer_desapoyar', {
+      ...apoyarDatos(node),
+      contexto: { id: node.userData?.id, paso_revertido: u.paso },
+    });
+  } catch (e) { }
+  actualizarBotonesApoyar();
+  evaluarAvisoTrasFrame(); // recalcula el estado (no se recupera el guardado) y refresca el panel
+}
+
+// Llamadas desde F2.4c (selectObject / deleteSelected pasan por apoyarAlCambiarSeleccion / apoyarAlBorrar).
+function desapoyarAlCambiarSeleccion(nuevo) {
+  cancelarDesapoyo();
+  if (desapoyarUndo && desapoyarUndo.nodo !== nuevo) desapoyarUndo = null;
+}
+function desapoyarAlBorrar() {
+  cancelarDesapoyo();
+  desapoyarUndo = null;
+}
+
+function configurarDesapoyar() {
+  if (vistaAlumnoId) return;
+  const el = id => document.getElementById(id);
+  el('desapoyar-btn')?.addEventListener('click', accionDesapoyar);
+  el('desapoyar-deshacer')?.addEventListener('click', accionDeshacerDesapoyo);
+  // Gizmo: arrastrar la pieza durante los 200 ms cancela la animación (solo se añade un observador).
+  gizmoMgr?.gizmos?.positionGizmo?.onDragStartObservable.add(() => cancelarDesapoyo());
+  const enModal = () => {
+    if (document.querySelector('[id$="-overlay"].open')) return true;
+    const corte = el('cut-overlay');
+    return !!corte && getComputedStyle(corte).display !== 'none';
+  };
+  const editando = t => !!t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName));
+  // FASE DE CAPTURA: corre antes que el oyente de «Apoyar» (F2.4c), que no distingue Shift. Shift+A es solo de «Desapoyar»:
+  // se atiende aquí y se detiene la propagación, así que «Apoyar» nunca lo ve. A sin Shift sigue siendo de «Apoyar».
+  window.addEventListener('keydown', e => {
+    if (editando(e.target) || editando(document.activeElement) || enModal()) return; // no se traga ni una «A» escrita
+    const ctrl = e.ctrlKey || e.metaKey;
+    const tragar = () => { e.stopImmediatePropagation(); e.preventDefault(); };
+    if (e.code === 'KeyA' && !ctrl && !e.altKey) {
+      if (desapoyarEnCurso) { // durante la animación A, Shift+A = interacción: se cancela y no se ejecuta nada más
+        if (!e.repeat) cancelarDesapoyo();
+        tragar();
+        return;
+      }
+      if (!e.shiftKey) return; // A sin Shift: de «Apoyar» (F2.4c)
+      tragar();
+      if (e.repeat || apoyarEnCurso || apoyarConfirmando) return;
+      const btn = el('desapoyar-btn');
+      if (!selectedMesh || !btn || btn.hidden || btn.disabled) return;
+      accionDesapoyar();
+    } else if (e.code === 'KeyZ' && ctrl && !e.shiftKey && !e.altKey) {
+      if (desapoyarEnCurso) { if (!e.repeat) cancelarDesapoyo(); tragar(); return; }
+      // Ctrl+Z lo atiende «Desapoyar» solo si su ranura es la que vale (firma = posición actual); si no, sigue a «Apoyar».
+      const u = desapoyarUndo;
+      if (e.repeat || !u || apoyarEnCurso || u.nodo !== selectedMesh || u.nodo.isDisposed() || blockSig(u.nodo) !== u.firma) return;
+      tragar();
+      accionDeshacerDesapoyo();
+    } else if (desapoyarEnCurso && !ctrl && !e.repeat && /^Key[QERFTGX]$/.test(e.code)) {
+      cancelarDesapoyo(); // girar con el teclado durante la animación = interacción: se cancela (la rotación sigue su curso)
+    }
+  }, true);
+}
+
 // configura el gizmo de posición y los controles de teclado para cámara y objetos
 function setupGizmos() {
   if (vistaAlumnoId) return; // Deshabilitado en vista de maestro
@@ -656,6 +1507,8 @@ function setupGizmos() {
   gizmoMgr.scaleGizmoEnabled = false;
 
   gizmoMgr.gizmos.positionGizmo?.onDragEndObservable.add(() => marcarSucio());
+  // F2.2: al soltar el gizmo se reevalúa el aviso de colocación (informativo; no mueve ni bloquea nada).
+  gizmoMgr.gizmos.positionGizmo?.onDragEndObservable.add(() => { if (typeof evaluarAvisoTrasFrame === 'function') evaluarAvisoTrasFrame(); });
 
   scene.registerBeforeRender(() => {
     if (selectedMesh) clampToZone(selectedMesh);
@@ -666,7 +1519,9 @@ function setupGizmos() {
 
   const CAM_SPEED = Math.PI / 3; // Radianes por segundo, independiente de los FPS.
   const BETA_MIN = 0.20;
-  const BETA_MAX = Math.PI / 2.05;
+  // F1: el teclado usa el mismo límite que el ratón (camera.upperBetaLimit). Antes: Math.PI / 2.05.
+  // Se lee de la cámara para que setupGizmos siga siendo autónoma (tests/integracion.test.js la ejecuta aislada).
+  const BETA_MAX = camera.upperBetaLimit || Math.PI / 2.05;
   const cameraKeys = new Set();
   const arrowKeys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
   let cameraFast = false;
@@ -716,11 +1571,16 @@ function setupGizmos() {
       case 'KeyX': if (selectedMesh && selectedMesh.userData?.type !== 'concreto_slab_20') { selectedMesh.rotation.x = 0; selectedMesh.rotation.z = 0; handled = true; marcarSucio(); } break;
     }
     if (handled) e.preventDefault();
+    // F2.2: tras girar con teclado. El typeof mantiene autónoma a setupGizmos (tests/integracion.test.js la ejecuta aislada).
+    if (handled && /^Key[QERFTGX]$/.test(e.code) && typeof evaluarAvisoTrasFrame === 'function') evaluarAvisoTrasFrame();
   });
 }
 
 // selecciona o deselecciona un objeto, maneja el highlight y los gizmos
 function selectObject(node) {
+  // F4d: las paredes generadas del plano no se seleccionan (ni gizmo, ni teclas Q/E/R/F/T/G/X, ni borrado pieza a pieza): se gestionan desde el editor de plano.
+  if (node?.userData?.type === 'paredes_plano') { setTip('🧱 <b>Paredes del plano</b> · Se gestionan desde el editor de plano (Materializar / Desmaterializar).'); return; }
+  apoyarAlCambiarSeleccion(node); // F2.4c (gancho 1/5): cancela animación y aviso de caída; limpia el deshacer si cambia la pieza
   if (selectedMesh && highlightLayer) {
     try {
       selectedMesh.getChildMeshes().forEach(c => {
@@ -728,8 +1588,10 @@ function selectObject(node) {
       });
     } catch (e) { }
   }
+  quitarHoverAviso(); // F2.2: el resaltado ámbar de candidata no debe sobrevivir al cambio de selección
   selectedMesh = node;
   if (!node) {
+    limpiarAvisoColocacion(); // F2.2: clic en vacío / cambio de pieza limpian el aviso
     gizmoMgr.attachToMesh(null);
     document.getElementById('btnDel').style.display = 'none';
     document.getElementById('xinfo').style.display = 'none';
@@ -740,7 +1602,7 @@ function selectObject(node) {
   }
   if (highlightLayer) {
     node.getChildMeshes().forEach(c => {
-      try { highlightLayer.addMesh(c, new Color3(0.3, 0.6, 1.0)); } catch (e) { }
+      try { highlightLayer.addMesh(c, OUTLINE_SELECCION); } catch (e) { } // F2.2: azul de selección (#1565C0); el error es rojo
     });
   }
   if (node.userData?.type === 'concreto_slab_20') {
@@ -753,6 +1615,7 @@ function selectObject(node) {
   document.getElementById('btnDel').style.display = 'inline-block';
   document.getElementById('xinfo').style.display = 'block';
   updateObjListUI();
+  actualizarAvisoColocacion(node); // F2.2: aviso informativo de la pieza recién seleccionada
 }
 
 // detecta qué objeto tocó el usuario con el puntero
@@ -790,6 +1653,7 @@ function deleteSelected() {
     showLockedMessage('🪨 El concreto no se puede eliminar directamente. Usa el botón "🗑 Eliminar concreto" en la lista de objetos si deseas rehacerlo.');
     return;
   }
+  apoyarAlBorrar(); // F2.4c (gancho 2/5): la pieza desaparece; no queda animación, aviso ni deshacer
   const id = selectedMesh.userData?.id;
   const deletedType = selectedMesh.userData?.type;
   if (highlightLayer) {
@@ -806,6 +1670,7 @@ function deleteSelected() {
   // también de objList o quedarían fantasmas contando de más.
   objList = objList.filter(o => o.id !== id && o.embeddedInWall !== id);
   selectedMesh = null;
+  limpiarAvisoColocacion(); // F2.2: la pieza ya no existe
   updateObjListUI();
   document.getElementById('btnDel').style.display = 'none';
   document.getElementById('xinfo').style.display = 'none';
@@ -817,6 +1682,7 @@ function deleteSelected() {
 
 // funciones auxiliares de la interfaz: lista de objetos, tooltip, etc.
 function updateObjListUI() {
+  sincronizarColisionesCamara(); // F1: los muros y piezas sólidas nuevas bloquean la cámara
   const panel = document.getElementById('objlist');
   const items = document.getElementById('obj-items');
   const count = document.getElementById('obj-count');
@@ -838,12 +1704,13 @@ function updateObjListUI() {
     const isSel = selectedMesh?.userData?.id === o.id;
     const isSlab = o.type === 'concreto_slab_20';
     const isLamp = o.type === 'lampara';
+    const isPared = o.type === 'paredes_plano';   // F4d: sin botón de clonar
     const isWallWithOpening = (o.type === 'wall_block' || o.type === 'wall_madera') &&
       (o.node?.userData?.wallMode === 'puerta' || o.node?.userData?.wallMode === 'ventana');
     // Concreto: botón especial para eliminar (re-habilita modal). Lámpara: sin clonar. Pared con puerta/ventana: sin clonar. Resto: botón clonar.
     const actionBtn = isSlab
       ? `<span class="obj-clone-hint" style="color:rgba(255,100,100,.8)" title="Eliminar concreto" onclick="event.stopPropagation();deleteConcreto(${o.id})">🗑</span>`
-      : (isLamp || isWallWithOpening)
+      : (isLamp || isWallWithOpening || isPared)
         ? ''
         : `<span class="obj-clone-hint" onclick="event.stopPropagation();cloneObj(${o.id})">⧉</span>`;
     return `<div class="obj-item ${isSel ? 'sel' : ''}" title="Clic para seleccionar" onclick="selectFromList(${o.id})">
@@ -851,7 +1718,7 @@ function updateObjListUI() {
     </div>`;
   }).join('');
 
-  if (buildPhase >= 4) checkAndUpdateProgramarBtn();
+  if (buildPhase >= 4 || modoLibreActivo) checkAndUpdateProgramarBtn();
 
   // Actualizar contador de paredes en topbar
   const wallBadge = document.getElementById('wall-counter-badge');
@@ -871,6 +1738,7 @@ function updateObjListUI() {
 
 function selectFromList(id) {
   const e = objList.find(o => o.id === id);
+  if (e && e.type === 'paredes_plano') { selectObject(e.node); return; }   // F4d: informa y no selecciona
   if (e) {
     selectObject(e.node);
     const base = e.type.replace('wall_', '').replace('floor_', '');
@@ -886,6 +1754,7 @@ function selectFromList(id) {
 function cloneObj(id) {
   const src = objList.find(o => o.id === id);
   if (!src) return;
+  if (src.type === 'paredes_plano') return;   // F4d: las paredes generadas no se duplican
   // El concreto 20×20 no se puede duplicar
   if (src.type === 'concreto_slab_20') {
     showLockedMessage('🪨 El concreto 20×20 no se puede duplicar. Si quieres uno nuevo, elimina el actual primero.');
@@ -1060,6 +1929,7 @@ function deleteConcreto(id) {
     document.getElementById('btnDel').style.display = 'none';
     document.getElementById('xinfo').style.display = 'none';
     selectedMesh = null;
+    limpiarAvisoColocacion(); // F2.2
   }
   node.getChildMeshes().forEach(m => {
     if (shadowGen) try { shadowGen.removeShadowCaster(m); } catch (e) { }
@@ -1073,10 +1943,13 @@ function deleteConcreto(id) {
   // Bloquear Construir y Programar de nuevo
   concretoUnlocked = false;
   buildPhase = 1; // matematicas ya validadas
-  const btnWall = document.getElementById('btnWall');
-  if (btnWall) { btnWall.disabled = true; btnWall.style.opacity = '0.45'; btnWall.title = 'Crea el concreto primero'; }
-  const btnProg = document.getElementById('btnProgramar');
-  if (btnProg) { btnProg.disabled = true; btnProg.style.opacity = '0.45'; btnProg.title = 'Completa los pasos anteriores'; }
+  // Fase 3: en modo libre no se vuelven a bloquear los botones (el estado interno se actualiza igual)
+  if (!modoLibreActivo) {
+    const btnWall = document.getElementById('btnWall');
+    if (btnWall) { btnWall.disabled = true; btnWall.style.opacity = '0.45'; btnWall.title = 'Crea el concreto primero'; }
+    const btnProg = document.getElementById('btnProgramar');
+    if (btnProg) { btnProg.disabled = true; btnProg.style.opacity = '0.45'; btnProg.title = 'Completa los pasos anteriores'; }
+  }
   updateObjListUI();
   setTip('🪨 Concreto eliminado. Vuelve a crearlo con el botón 🪨 Crear Concreto.');
   marcarSucio();
@@ -1110,8 +1983,8 @@ function toggleNight() {
   try { registrar('cambio_noche', { contexto: { es_noche: isNight } }); } catch (e) { }
 }
 function applyLighting() {
-  if (isNight || isStorm) {
-    sunLight.intensity = isStorm ? 0.02 : 0.04; hemiLight.intensity = isStorm ? 0.03 : 0.06;
+  if (isNight) {
+    sunLight.intensity = 0.04; hemiLight.intensity = 0.06;
     scene.clearColor = new Color4(0.01, 0.01, 0.06, 1);
     scene.fogColor = new Color3(0.01, 0.02, 0.08);
     document.body.classList.add('night-mode');
@@ -1128,7 +2001,7 @@ function applyLighting() {
 // toda la lógica del modal de mezcla de concreto con inputs numéricos
 function openConcretoModal() {
   try { registrar('modal_abierto', { contexto: { modal: 'concreto' } }); } catch (e) { }
-  if (!matematicasValidadas) {
+  if (!matematicasValidadas && !modoLibreActivo) {
     showLockedMessage('⚠ Debes completar primero el módulo de Matemáticas. Haz clic en 📐 Calcular Área para desbloquear esta función.');
     return;
   }
@@ -1147,6 +2020,7 @@ function openConcretoModal() {
   document.getElementById('concreto-resultado').style.display = 'none';
   const errEl = document.getElementById('cmat-error');
   if (errEl) errEl.style.display = 'none';
+  aplicarTextosModalConcreto(); // Fase 3: textos del modo vigente (en modo normal restaura los originales)
   concretoActualizarBarra();
   document.getElementById('concreto-overlay').classList.add('open');
 
@@ -1168,21 +2042,25 @@ const CONCRETO_CORRECTO = { cemento: 1000, arena: 2000, grava: 3000, agua: 600 }
 const CONCRETO_TOTAL = 6600; // 1000+2000+3000+600
 
 function concretoActualizarBarra() {
+  if (modoLibreActivo) { concretoActualizarBarraLibre(); return; } // Fase 3: rama del modo libre (el modo normal sigue abajo, sin cambios)
   const vals = {};
   ['cemento', 'arena', 'grava', 'agua'].forEach(m => {
     vals[m] = parseFloat(document.getElementById('inp-' + m)?.value) || 0;
   });
-  const total = vals.cemento + vals.arena + vals.grava + vals.agua;
+  // Delegado a calculos.js (Fase 1). Original: const total = vals.cemento + vals.arena + vals.grava + vals.agua;
+  const total = calcularTotalConcreto(vals);
   const totalEl = document.getElementById('cmat-total-val');
   if (totalEl) totalEl.textContent = total.toLocaleString();
 
   ['cemento', 'arena', 'grava', 'agua'].forEach(m => {
     const seg = document.getElementById('cmat-bar-' + m);
-    if (seg) seg.style.width = Math.min((vals[m] / CONCRETO_TOTAL) * 100, 100) + '%';
+    // Original: Math.min((vals[m] / CONCRETO_TOTAL) * 100, 100) + '%'
+    if (seg) seg.style.width = porcentajeBarra(vals[m], CONCRETO_TOTAL) + '%';
   });
 }
 
 function concretoMezclar() {
+  if (modoLibreActivo) { concretoMezclarLibre(); return; } // Fase 3: rama del modo libre (el modo normal sigue abajo, sin cambios)
   const vals = {};
   ['cemento', 'arena', 'grava', 'agua'].forEach(m => {
     vals[m] = parseFloat(document.getElementById('inp-' + m)?.value);
@@ -1230,6 +2108,113 @@ function concretoMezclar() {
   concretoFinalizar();
 }
 
+// ── Fase 3 · Concreto en modo libre (?libre=1) ──────────────────────────────
+// La validación vive en calculos.js (validarMezclaConcretoLibre). Aquí solo se conecta con el modal.
+// El modo normal NO pasa por estas funciones: concretoMezclar/concretoActualizarBarra derivan aquí solo si modoLibreActivo.
+function concretoLeerEntradasLibre() {
+  const entradas = {};
+  COMPONENTES_CONCRETO.forEach(m => {
+    const inp = document.getElementById('inp-' + m);
+    // Un <input type="number"> con texto no numérico (p. ej. "12abc") entrega value === '' y validity.badInput === true:
+    // se marca con un texto que el validador reconoce como no numérico (y no como "vacío").
+    entradas[m] = inp?.validity?.badInput ? '(no numérico)' : (inp?.value ?? '');
+  });
+  return entradas;
+}
+
+// Barra: cada tramo es la fracción de lo ingresado respecto al total ingresado (no hay "mezcla única correcta").
+// Total en cero o no válido → tramos en 0 %. También actualiza el aviso educativo mientras se escribe.
+function concretoActualizarBarraLibre() {
+  const entradas = concretoLeerEntradasLibre();
+  const vals = {};
+  COMPONENTES_CONCRETO.forEach(m => {
+    const c = convertirCantidadConcreto(entradas[m]);
+    vals[m] = c.codigo === null ? c.valor : 0;
+  });
+  const total = calcularTotalConcreto(vals);
+  const hayTotal = Number.isFinite(total) && total > 0;
+  const totalEl = document.getElementById('cmat-total-val');
+  if (totalEl) totalEl.textContent = Number.isFinite(total) ? total.toLocaleString(undefined, { maximumFractionDigits: 6 }) : '0';
+  COMPONENTES_CONCRETO.forEach(m => {
+    const seg = document.getElementById('cmat-bar-' + m);
+    if (seg) seg.style.width = (hayTotal ? porcentajeBarra(vals[m], total) : 0) + '%';
+  });
+  const avisoEl = document.getElementById('cmat-aviso');
+  if (avisoEl) {
+    const { avisos } = validarMezclaConcretoLibre(entradas);
+    avisoEl.textContent = avisos.map(a => a.mensaje).join(' ');
+    avisoEl.style.display = avisos.length ? 'block' : 'none';
+  }
+}
+
+function concretoMezclarLibre() {
+  if (objList.some(o => o.type === 'concreto_slab_20')) {
+    showLockedMessage('🪨 ¡Ya tienes el concreto creado! Si quieres poner uno nuevo, elimínalo primero para poder volver a crearlo.');
+    return;
+  }
+  const entradas = concretoLeerEntradasLibre();
+  const r = validarMezclaConcretoLibre(entradas);
+  const errEl = document.getElementById('cmat-error');
+  if (!r.ok) {
+    // Telemetría del modo libre: campo "modo", entradas como TEXTO (nunca NaN/Infinity) y el motivo estructurado.
+    try {
+      registrar('concreto_intento', {
+        contexto: {
+          // Propiedad propia del modo libre: el evaluador del servidor puntúa la mezcla normal con otra propiedad y no debe verla aquí
+          modo: 'libre', mezcla_valida: false,
+          entradas: Object.fromEntries(COMPONENTES_CONCRETO.map(m => [m, String(entradas[m] ?? '').slice(0, 40)])),
+          errores: r.errores.map(e => ({ campo: e.campo, codigo: e.codigo }))
+        }
+      });
+    } catch (e) { }
+    errEl.style.display = 'block';
+    errEl.innerHTML = r.errores.map(e => '❌ ' + e.mensaje).join('<br>');
+    return;
+  }
+  errEl.style.display = 'none';
+  try {
+    registrar('concreto_intento', {
+      contexto: {
+        modo: 'libre', mezcla_valida: true,
+        cemento: r.valores.cemento, arena: r.valores.arena, grava: r.valores.grava, agua: r.valores.agua,
+        avisos: r.avisos.map(a => a.codigo)
+      }
+    });
+  } catch (e) { }
+  concretoFinalizar(); // flujo actual de creación (losa fija 20×20)
+}
+
+// Textos del modal según el modo vigente. Los originales (modo normal) se guardan tal cual la primera vez y se restauran siempre.
+let textosConcretoOriginales = null;
+function aplicarTextosModalConcreto() {
+  const ids = ['concreto-nota-volumen', 'concreto-sub-division', 'concreto-nota-division', 'cmat-total-ref'];
+  const hints = COMPONENTES_CONCRETO.map(m => document.querySelector('#cmat-' + m + ' .cmat-hint'));
+  if (!textosConcretoOriginales) {
+    textosConcretoOriginales = {
+      ids: ids.map(id => document.getElementById(id)?.innerHTML),
+      hints: hints.map(h => h?.textContent)
+    };
+  }
+  const libre = modoLibreActivo;
+  const nuevos = [
+    '📐 <b>Cantidad de material</b><br><span style="color:rgba(100,220,255,.9); font-size:16px; font-weight:700;">La eliges tú</span><br>' +
+    '<span style="font-size:10px; opacity:.7;">En construcción libre no hay un volumen obligatorio</span>',
+    'Tú decides las cantidades',
+    'Escribe cuántos m³ de cemento, arena, grava y agua quieres mezclar.<br><br>' +
+    '— Cemento, arena y grava deben ser mayores que 0<br>— El agua puede ser 0 (verás un aviso)<br>— No hay proporciones obligatorias',
+    ''
+  ];
+  ids.forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = libre ? nuevos[i] : textosConcretoOriginales.ids[i];
+  });
+  hints.forEach((h, i) => {
+    if (h) h.textContent = libre ? (COMPONENTES_CONCRETO[i] === 'agua' ? 'Cantidad libre (puede ser 0)' : 'Cantidad libre (mayor que 0)') : textosConcretoOriginales.hints[i];
+  });
+  const avisoEl = document.getElementById('cmat-aviso');
+  if (avisoEl && !libre) { avisoEl.textContent = ''; avisoEl.style.display = 'none'; }
+}
+
 function concretoMedidaUpdate() {
   // ya no se usa - el concreto es automático 20×20
 }
@@ -1246,8 +2231,8 @@ function concretoFinalizar() {
   if (shadowGen) shadowGen.addShadowCaster(slab, false);
   slab.parent = root;
   clampToZone(root);
-  root.userData = { id, type: 'concreto_slab_20', label: 'Concreto 20×20', emoji: '🪨', isMainSlab: true };
-  objList.push({ id, type: 'concreto_slab_20', label: 'Concreto 20×20', emoji: '🪨', node: root });
+  root.userData = { id, type: 'concreto_slab_20', label: `${LABELS.concreto} 20×20`, emoji: EMOJIS.concreto, isMainSlab: true };
+  objList.push({ id, type: 'concreto_slab_20', label: `${LABELS.concreto} 20×20`, emoji: EMOJIS.concreto, node: root });
   updateObjListUI();
   selectObject(root);
   // Deshabilitar el botón Crear Concreto hasta que se elimine la losa
@@ -1261,25 +2246,6 @@ function concretoFinalizar() {
   closeConcretoModal();
   marcarSucio();
 }
-
-// sistema de tormenta desactivado, se mantiene para no romper compatibilidad
-function toggleStorm() { }
-function startStorm() { }
-function stopStorm() { }
-function newRaindrop() {
-  return {
-    x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight,
-    len: 10 + Math.random() * 20, speed: 8 + Math.random() * 10, opacity: 0.3 + Math.random() * 0.5
-  };
-}
-function stormTick() {
-  if (!rainCtx) return;
-  rainCtx.clearRect(0, 0, rainCanvas.width, rainCanvas.height);
-  windLevel += (windTarget - windLevel) * 0.02;
-  if (Math.random() < 0.005) { windDir *= -1; windTarget = 0.3 + Math.random() * 0.7; }
-}
-function applyWindPhysics() { }
-function restoreWindPhysics() { }
 
 // valida que la casa tenga los elementos mínimos antes de habilitar programar
 function validateHouse() {
@@ -1312,7 +2278,7 @@ function validateHouse() {
 }
 
 function checkAndUpdateProgramarBtn() {
-  if (buildPhase < 4) return;
+  if (buildPhase < 4 && !modoLibreActivo) return;
   const result = validateHouse();
   const btn = document.getElementById('btnProgramar');
   if (!btn) return;
@@ -1336,7 +2302,7 @@ const BLOCK_META = {
 };
 
 function openProgramar() {
-  if (buildPhase < 4) {
+  if (buildPhase < 4 && !modoLibreActivo) {
     const walls = countWalls();
     const remaining = 4 - walls;
     showLockedMessage('🔒 Necesitas construir al menos 4 paredes para desbloquear la programación. Te faltan ' + remaining + ' pared(es).');
@@ -1655,9 +2621,9 @@ let wpSelectedD = 20;
 
 // Registro de m² de vitropiso ya colocados (suma de todos los floor_vitropiso)
 function getVitropisoArea() {
-  return objList
-    .filter(o => o.type === 'floor_vitropiso')
-    .reduce((sum, o) => sum + (o.area || 0), 0);
+  // Delegado a calculos.js (Fase 1). Original:
+  //   return objList.filter(o => o.type === 'floor_vitropiso').reduce((sum, o) => sum + (o.area || 0), 0);
+  return sumarAreaPisos(objList);
 }
 
 function wpSelectMat(el) {
@@ -1714,6 +2680,9 @@ function wpUpdate() {
   const coveredArea = getVitropisoArea();
   const total = 400;
   const remaining = total - coveredArea;
+  // Delegado a calculos.js (Fase 1): situación de la cobertura. Originales de cada rama:
+  //   coveredArea >= total  |  coveredArea + newArea > total (maxAllowed = total - coveredArea)  |  after = coveredArea + newArea
+  const cobertura = calcularCoberturaPiso(coveredArea, newArea, total);
 
   // Actualizar info de dimensión
   const dimEl = document.getElementById('wp-build-dim');
@@ -1733,12 +2702,12 @@ function wpUpdate() {
   const msgEl = document.getElementById('wp-coverage-msg');
   const btn = document.getElementById('wp-build-btn');
 
-  if (coveredArea >= total) {
+  if (cobertura.estado === 'completo') {
     if (previewEl) { previewEl.style.left = '100%'; previewEl.style.width = '0%'; }
     if (msgEl) { msgEl.textContent = '✅ ¡Piso completo! 400 / 400 m²'; msgEl.className = 'ok'; }
     if (btn) btn.disabled = true;
-  } else if (coveredArea + newArea > total) {
-    const maxAllowed = total - coveredArea;
+  } else if (cobertura.estado === 'excede') {
+    const maxAllowed = cobertura.maxPermitido;
     if (previewEl) {
       previewEl.style.left = Math.min((coveredArea / total) * 100, 100) + '%';
       previewEl.style.width = Math.min((newArea / total) * 100, 100) + '%';
@@ -1752,12 +2721,11 @@ function wpUpdate() {
       previewEl.style.width = Math.min((newArea / total) * 100, 100) + '%';
       previewEl.style.background = 'rgba(255,255,255,.18)';
     }
-    const after = coveredArea + newArea;
     if (msgEl) {
-      msgEl.textContent = after === total
+      msgEl.textContent = cobertura.exacto
         ? `✅ ¡Perfecto! Completarás los 400 m²`
-        : `Quedarán ${total - after} m² por cubrir`;
-      msgEl.className = after === total ? 'ok' : '';
+        : `Quedarán ${cobertura.quedan} m² por cubrir`;
+      msgEl.className = cobertura.exacto ? 'ok' : '';
     }
     if (btn) btn.disabled = false;
   }
@@ -1838,9 +2806,9 @@ function buildFloor() {
     }
   }
 
-  const label = `Vitropiso ${w}×${d}`;
-  root.userData = { id, type: 'floor_vitropiso', label, emoji: '🔷', color: hex };
-  objList.push({ id, type: 'floor_vitropiso', label, emoji: '🔷', node: root, area: newArea, w, d });
+  const label = `${LABELS.vitropiso} ${w}×${d}`;
+  root.userData = { id, type: 'floor_vitropiso', label, emoji: EMOJIS.vitropiso, color: hex };
+  objList.push({ id, type: 'floor_vitropiso', label, emoji: EMOJIS.vitropiso, node: root, area: newArea, w, d });
   clampToZone(root);
   updateObjListUI();
   selectObject(root);
@@ -1899,7 +2867,7 @@ function applyColorPicker() {
       }
     }
   });
-  if (buildPhase >= 4) checkAndUpdateProgramarBtn();
+  if (buildPhase >= 4 || modoLibreActivo) checkAndUpdateProgramarBtn();
   marcarSucio();
 }
 function confirmColorPicker() {
@@ -1913,7 +2881,7 @@ function confirmColorPicker() {
 let wbMat = 'block';
 
 function openWallBuilder() {
-  if (!concretoUnlocked) {
+  if (!concretoUnlocked && !modoLibreActivo) {
     showLockedMessage('Esta función aún no está disponible. Completa los pasos anteriores para desbloquear.');
     return;
   }
@@ -1952,22 +2920,16 @@ function wbUpdate() {
   const h = parseInt(document.getElementById('wb-height').value);
   document.getElementById('wb-width-val').textContent = w;
   document.getElementById('wb-height-val').textContent = h;
-  const bW = 1.0;
-  const bH = wbMat === 'block' ? 0.7 : (wbMat === 'madera' ? 0.2 : 0.5);
-  const totalW = w * bW;
-  const totalH = h * bH;
-
-  // Calcular piezas reales (descontando huecos)
-  let huecos = 0;
-  if (wbWallMode === 'puerta') {
-    // hueco central: 1 col × 4 filas (desde abajo)
-    huecos = Math.min(4, h);
-  } else if (wbWallMode === 'ventana') {
-    // cada ventana ocupa 1 col × 2 filas (las 2 filas superiores)
-    const ventRows = Math.min(2, h);
-    huecos = wbVentanasCount * ventRows;
-  }
-  const piezas = Math.max(0, w * h - huecos);
+  // Delegado a calculos.js (Fase 1). Fórmulas originales, como respaldo:
+  //   const bW = 1.0;
+  //   const bH = wbMat === 'block' ? 0.7 : (wbMat === 'madera' ? 0.2 : 0.5);
+  //   const totalW = w * bW;  const totalH = h * bH;
+  //   let huecos = 0;
+  //   if (wbWallMode === 'puerta') huecos = Math.min(4, h);                       // 1 col × 4 filas
+  //   else if (wbWallMode === 'ventana') huecos = wbVentanasCount * Math.min(2, h); // 1 col × 2 filas por ventana
+  //   const piezas = Math.max(0, w * h - huecos);
+  const { ancho: totalW, alto: totalH } = calcularDimensionesMuro(w, h, wbMat);
+  const piezas = calcularPiezasMuro(w, h, wbWallMode, wbVentanasCount);
   document.getElementById('wb-total').textContent = piezas + ' piezas';
   document.getElementById('wb-dims').textContent = `${totalW.toFixed(1)} m × ${totalH.toFixed(1)} m`;
 
@@ -2195,8 +3157,8 @@ function buildWall() {
       if (shadowGen) shadowGen.addShadowCaster(m, false);
     });
     // Registrar la puerta en objList también
-    doorRoot.userData = { id: doorId, type: 'puerta', label: 'Puerta', emoji: '🚪', embeddedInWall: id };
-    objList.push({ id: doorId, type: 'puerta', label: 'Puerta', emoji: '🚪', node: doorRoot });
+    doorRoot.userData = { id: doorId, type: 'puerta', label: LABELS.puerta, emoji: EMOJIS.puerta, embeddedInWall: id };
+    objList.push({ id: doorId, type: 'puerta', label: LABELS.puerta, emoji: EMOJIS.puerta, node: doorRoot });
     puertas_colocadas++;
   } else if (mode === 'ventana') {
     const positions = wbVentanasCount === 1
@@ -2224,8 +3186,8 @@ function buildWall() {
         m.receiveShadows = true;
         if (shadowGen) shadowGen.addShadowCaster(m, false);
       });
-      winRoot.userData = { id: winId, type: 'ventana', label: 'Ventana', emoji: '🪟', embeddedInWall: id };
-      objList.push({ id: winId, type: 'ventana', label: 'Ventana', emoji: '🪟', node: winRoot });
+      winRoot.userData = { id: winId, type: 'ventana', label: LABELS.ventana, emoji: EMOJIS.ventana, embeddedInWall: id };
+      objList.push({ id: winId, type: 'ventana', label: LABELS.ventana, emoji: EMOJIS.ventana, node: winRoot });
     });
     ventanas_colocadas += wbVentanasCount;
   }
@@ -2233,9 +3195,9 @@ function buildWall() {
   updateOpeningCounters();
 
   const modeTag = mode === 'puerta' ? ' + 🚪 Puerta' : mode === 'ventana' ? ` + 🪟 ${wbVentanasCount} Ventana(s)` : '';
-  const matName = type === 'block' ? 'Block' : (type === 'madera' ? 'Madera' : 'Lámina');
+  const matName = LABELS[type];
   const label = `Pared ${matName} ${w}×${h}${modeTag}`;
-  const emoji = type === 'block' ? '🧱' : (type === 'madera' ? '🪵' : '🛡️');
+  const emoji = EMOJIS[type];
   root.userData = { id, type: 'wall_' + type, label, emoji, wallMode: mode, w, h };
   objList.push({ id, type: 'wall_' + type, label, emoji, node: root, w, d: h });
 
@@ -2306,10 +3268,11 @@ const ROOF_SHAPES = {
 };
 
 const ROOF_MATERIALS = {
-  concreto: { id: 'concreto', label: 'Concreto', icon: '🪨', colorHex: '#9ca3af' },
-  madera: { id: 'madera', label: 'Madera', icon: '🪵', colorHex: '#92400e' },
-  lamina: { id: 'lamina', label: 'Lámina', icon: '🛡️', colorHex: '#64748b' },
-  teja: { id: 'teja', label: 'Teja', icon: '🧱', colorHex: '#ea580c' }
+  // Fase 4: label e icon salen de MATERIALES (mismos valores); id y colorHex son propios del techo.
+  concreto: { id: 'concreto', label: MATERIALES.concreto.label, icon: MATERIALES.concreto.emoji, colorHex: '#9ca3af' },
+  madera: { id: 'madera', label: MATERIALES.madera.label, icon: MATERIALES.madera.emoji, colorHex: '#92400e' },
+  lamina: { id: 'lamina', label: MATERIALES.lamina.label, icon: MATERIALES.lamina.emoji, colorHex: '#64748b' },
+  teja: { id: 'teja', label: MATERIALES.teja.label, icon: MATERIALES.teja.emoji, colorHex: '#ea580c' }
 };
 
 function getRoofMaterial(matKey) {
@@ -2347,8 +3310,11 @@ function getHouseBounds() {
     });
   });
 
-  const w = Math.max(3, Math.min(24, Math.round(maxX - minX + 0.6)));
-  const d = Math.max(3, Math.min(24, Math.round(maxZ - minZ + 0.6)));
+  // Delegado a calculos.js (Fase 1). Originales:
+  //   const w = Math.max(3, Math.min(24, Math.round(maxX - minX + 0.6)));
+  //   const d = Math.max(3, Math.min(24, Math.round(maxZ - minZ + 0.6)));
+  const w = calcularDimensionCubierta(minX, maxX);
+  const d = calcularDimensionCubierta(minZ, maxZ);
   const centerX = (minX + maxX) / 2;
   const centerZ = (minZ + maxZ) / 2;
   return { minX, maxX, minZ, maxZ, maxY: Math.max(0.2, maxY), centerX, centerZ, w, d, hasWalls: true };
@@ -2409,14 +3375,12 @@ function roofUpdate() {
   const shapeConfig = ROOF_SHAPES[roofShapeSelected] || ROOF_SHAPES.plano;
   const matConfig = ROOF_MATERIALS[roofMatSelected] || ROOF_MATERIALS.teja;
 
-  let calcArea = w * d;
-  if (roofShapeSelected === 'dos_aguas') {
-    calcArea = 2 * Math.hypot(w / 2, h) * d;
-  } else if (roofShapeSelected === 'cuatro_aguas') {
-    calcArea = 2 * (w / 2 * Math.hypot(d / 2, h)) + 2 * (d / 2 * Math.hypot(w / 2, h));
-  } else if (roofShapeSelected === 'una_agua') {
-    calcArea = Math.hypot(d, h) * w;
-  }
+  // Delegado a calculos.js (Fase 1). Fórmula original, como respaldo:
+  //   let calcArea = w * d;
+  //   if (roofShapeSelected === 'dos_aguas') calcArea = 2 * Math.hypot(w / 2, h) * d;
+  //   else if (roofShapeSelected === 'cuatro_aguas') calcArea = 2 * (w / 2 * Math.hypot(d / 2, h)) + 2 * (d / 2 * Math.hypot(w / 2, h));
+  //   else if (roofShapeSelected === 'una_agua') calcArea = Math.hypot(d, h) * w;
+  const calcArea = calcularAreaTecho(roofShapeSelected, w, d, h);
 
   const infoShape = document.getElementById('roof-info-shape');
   if (infoShape) infoShape.textContent = shapeConfig.label;
@@ -2688,15 +3652,15 @@ function createGableWall(root, id, side, hw, h, zPos, zThick, mat, meshes) {
   const z1 = zPos;
   const z2 = zPos + zThick;
   const positions = [
-    -hw, 0, z1, hw, 0, z1, 0, h, z1,
-    -hw, 0, z2, hw, 0, z2, 0, h, z2,
+    -hw, 0, z1,   hw, 0, z1,   0, h, z1,
+    -hw, 0, z2,   hw, 0, z2,   0, h, z2,
   ];
   const indices = [
-    0, 1, 2, 0, 2, 1,
-    3, 5, 4, 3, 4, 5,
-    0, 3, 4, 0, 4, 1,
-    0, 2, 5, 0, 5, 3,
-    1, 4, 5, 1, 5, 2
+    0, 1, 2,  0, 2, 1,
+    3, 5, 4,  3, 4, 5,
+    0, 3, 4,  0, 4, 1,
+    0, 2, 5,  0, 5, 3,
+    1, 4, 5,  1, 5, 2
   ];
   const normals = [];
   VertexData.ComputeNormals(positions, indices, normals);
@@ -2715,15 +3679,15 @@ function createShedSideWall(root, id, side, xPos, hd, h, mat, meshes) {
   const x1 = xPos - 0.06;
   const x2 = xPos + 0.06;
   const positions = [
-    x1, 0, hd, x1, 0, -hd, x1, h, -hd,
-    x2, 0, hd, x2, 0, -hd, x2, h, -hd
+    x1, 0, hd,   x1, 0, -hd,   x1, h, -hd,
+    x2, 0, hd,   x2, 0, -hd,   x2, h, -hd
   ];
   const indices = [
-    0, 1, 2, 0, 2, 1,
-    3, 5, 4, 3, 4, 5,
-    0, 3, 4, 0, 4, 1,
-    1, 4, 5, 1, 5, 2,
-    0, 2, 5, 0, 5, 3
+    0, 1, 2,  0, 2, 1,
+    3, 5, 4,  3, 4, 5,
+    0, 3, 4,  0, 4, 1,
+    1, 4, 5,  1, 5, 2,
+    0, 2, 5,  0, 5, 3
   ];
   const normals = [];
   VertexData.ComputeNormals(positions, indices, normals);
@@ -2746,41 +3710,41 @@ function createHipRoofMesh(root, id, hw, hd, h, mat, meshes) {
     const rL = Math.max(0.2, (hd - hw) * 1.4);
     positions = [
       -hw, 0, -hd,
-      hw, 0, -hd,
-      hw, 0, hd,
-      -hw, 0, hd,
-      0, h, -rL / 2,
-      0, h, rL / 2
+       hw, 0, -hd,
+       hw, 0,  hd,
+      -hw, 0,  hd,
+        0, h, -rL / 2,
+        0, h,  rL / 2
     ];
     indices = [
-      0, 1, 4, 0, 4, 1,
-      2, 3, 5, 2, 5, 3,
-      3, 0, 4, 3, 4, 0,
-      3, 4, 5, 3, 5, 4,
-      1, 2, 5, 1, 5, 2,
-      1, 5, 4, 1, 4, 5,
-      0, 3, 2, 0, 2, 3,
-      0, 2, 1, 0, 1, 2
+      0, 1, 4,   0, 4, 1,
+      2, 3, 5,   2, 5, 3,
+      3, 0, 4,   3, 4, 0,
+      3, 4, 5,   3, 5, 4,
+      1, 2, 5,   1, 5, 2,
+      1, 5, 4,   1, 4, 5,
+      0, 3, 2,   0, 2, 3,
+      0, 2, 1,   0, 1, 2
     ];
   } else {
     const rL = Math.max(0.2, (hw - hd) * 1.4);
     positions = [
       -hw, 0, -hd,
-      hw, 0, -hd,
-      hw, 0, hd,
-      -hw, 0, hd,
+       hw, 0, -hd,
+       hw, 0,  hd,
+      -hw, 0,  hd,
       -rL / 2, h, 0,
-      rL / 2, h, 0
+       rL / 2, h, 0
     ];
     indices = [
-      3, 0, 4, 3, 4, 0,
-      1, 2, 5, 1, 5, 2,
-      0, 1, 5, 0, 5, 1,
-      0, 5, 4, 0, 4, 5,
-      2, 3, 4, 2, 4, 3,
-      2, 4, 5, 2, 5, 4,
-      0, 3, 2, 0, 2, 3,
-      0, 2, 1, 0, 1, 2
+      3, 0, 4,   3, 4, 0,
+      1, 2, 5,   1, 5, 2,
+      0, 1, 5,   0, 5, 1,
+      0, 5, 4,   0, 4, 5,
+      2, 3, 4,   2, 4, 3,
+      2, 4, 5,   2, 5, 4,
+      0, 3, 2,   0, 2, 3,
+      0, 2, 1,   0, 1, 2
     ];
   }
 
@@ -3031,15 +3995,19 @@ document.addEventListener('guardado:error', () => setSaveBadge('error'));
 })();
 
 // ── Entrega de la casa (desbloquea el Cuestionario en learn.html) ──
+let entregando = false; // evita entregas simultáneas (doble clic)
 async function entregarCasa() {
   const btn = document.getElementById('btnEntregar');
   if (btn.classList.contains('entregado')) {
     showLockedMessage('Ya entregaste tu casa. Puedes seguir editándola si quieres.');
     return;
   }
+  if (entregando) return;
   if (!confirm('¿Entregar tu casa? Esto desbloqueará el Cuestionario del Proyecto en tu ruta de aprendizaje. Podrás seguir editando después si quieres.')) return;
 
+  entregando = true;
   try {
+    await asegurarGuardado(); // la entrega usa la versión más reciente; si falla, no se entrega
     const pid = parseInt(new URLSearchParams(location.search).get('proyecto') || 1, 10);
     const res = await fetch('/api/entrega', {
       method: 'POST',
@@ -3052,9 +4020,35 @@ async function entregarCasa() {
     showSuccessMessage('🎉 ¡Casa entregada! Ya puedes ir al Cuestionario del Proyecto.');
   } catch (e) {
     showLockedMessage('No se pudo entregar: ' + e.message + '. Verifica que tu casa esté guardada.');
+  } finally {
+    entregando = false;
   }
 }
 window.entregarCasa = entregarCasa;
+
+// Fase 4: sincroniza el catálogo visual del HTML con MATERIALES. El HTML conserva sus textos y emojis
+// como valor de reserva (se ven antes de que cargue el módulo); aquí solo se reescriben con el mismo dato central.
+function sincronizarCatalogoVisual(doc = document, datos = MATERIALES) {
+  ['block', 'madera', 'lamina', 'foco', 'puerta', 'ventana', 'vitropiso', 'lampara', 'concreto'].forEach(clave => {
+    const item = doc.getElementById('cat-' + clave);
+    const m = datos[clave];
+    if (!item || !m) return;
+    const ico = item.querySelector('.ico');
+    if (ico) ico.textContent = m.emoji;
+    for (const n of item.childNodes) {
+      if (n.nodeType === 3 && n.nodeValue.trim()) { n.nodeValue = n.nodeValue.replace(/\S(?:[\s\S]*\S)?/, () => m.label); break; }
+    }
+  });
+  ['#wb-mat-options', '#roof-mat-options'].forEach(sel => {
+    doc.querySelectorAll(sel + ' .wb-opt[data-mat]').forEach(el => {
+      const m = datos[el.dataset.mat];
+      if (m) el.textContent = `${m.emoji} ${m.label}`;
+    });
+  });
+  const info = doc.getElementById('roof-info-mat'); // la selección inicial del techo es 'teja'
+  if (info && datos.teja) info.textContent = datos.teja.label;
+}
+sincronizarCatalogoVisual();
 
 (async function chequearEntrega() {
   try {
@@ -3340,17 +4334,17 @@ function setupBlockContextMenu() {
   document.body.appendChild(overlay);
 
   // ── referencias a elementos del nuevo modal ──
-  const slider = document.getElementById('cut-range-slider');
-  const dimValue = document.getElementById('cut-dim-value');
-  const ghostEl = document.getElementById('cut-ghost');
-  const keepEl = document.getElementById('cut-keep');
-  const discardEl = document.getElementById('cut-discard');
-  const cutLineEl = document.getElementById('cut-line');
-  const lblKeep = document.getElementById('cut-label-keep');
-  const lblDiscard = document.getElementById('cut-label-discard');
+  const slider      = document.getElementById('cut-range-slider');
+  const dimValue    = document.getElementById('cut-dim-value');
+  const ghostEl     = document.getElementById('cut-ghost');
+  const keepEl      = document.getElementById('cut-keep');
+  const discardEl   = document.getElementById('cut-discard');
+  const cutLineEl   = document.getElementById('cut-line');
+  const lblKeep     = document.getElementById('cut-label-keep');
+  const lblDiscard  = document.getElementById('cut-label-discard');
   const collisionMsg = document.getElementById('cut-collision-msg');
-  const confirmBtn = document.getElementById('cut-confirm');
-  const previewBox = document.getElementById('cut-preview-container');
+  const confirmBtn  = document.getElementById('cut-confirm');
+  const previewBox  = document.getElementById('cut-preview-container');
 
   // ── estado ──
   let ctxTarget = null;
@@ -3663,7 +4657,7 @@ function openMatematicasModalGuarded() {
 // ── MÓDULO ETAPA 1: EXCAVACIÓN INTERACTIVA DEL TERRENO ────────────────────────
 // ══════════════════════════════════════════════════════════════════════════════
 
-let excavacionData = null; // { largo, ancho, profundidad, volumen, activa }
+let excavacionData = null; // { largo, ancho, profundidad, volumen, activa, tipo_suelo, porcentaje_retiro } (F3 añade los dos últimos)
 let groundHoleSegments = [];
 let excavacionRootNode = null;
 
@@ -3676,7 +4670,8 @@ const EXC_LIMITES = {
 const EXC_DECIMALES = 100; // precisión de 0.01 m para evitar ruido de punto flotante
 
 // Redondea a 0.01 m (corrige errores como 0.1 + 0.2 = 0.30000000000000004)
-const excRedondear = n => Math.round(n * EXC_DECIMALES) / EXC_DECIMALES;
+// Delegado a calculos.js (Fase 1). Original: const excRedondear = n => Math.round(n * EXC_DECIMALES) / EXC_DECIMALES;
+const excRedondear = redondearCentesimas;
 
 // Valida dimensiones: solo datos inválidos o fuera de los límites técnicos
 function validarDimensionesExcavacion(largo, ancho, profundidad) {
@@ -3706,6 +4701,7 @@ function leerDimensionesExcavacion() {
 }
 
 function setGroundHole(xMin, xMax, zMin, zMax) {
+  if (cimHayZanjas()) return cimRecomponerTerreno([xMin, xMax, zMin, zMax]);   // F6a: con zanjas el terreno se compone con fosa ∪ zanjas; sin zanjas esta función es la de F3, sin cambios
   clearGroundHole();
   const groundOriginal = scene.getMeshByName('ground');
   const zoneFillOriginal = scene.getMeshByName('zone_fill');
@@ -3758,9 +4754,11 @@ function setGroundHole(xMin, xMax, zMin, zMax) {
   zEast.material = fm; zEast.receiveShadows = true; zEast.isPickable = false;
 
   groundHoleSegments = [gNorth, gSouth, gWest, gEast, zNorth, zSouth, zWest, zEast];
+  aplicarTexturasExistentes();                                   // Presentación 20-nov · Bloque A: los segmentos del suelo también llevan tierra
 }
 
 function clearGroundHole() {
+  if (cimHayZanjas()) return cimRecomponerTerreno(null);                        // F6a: ídem (sin fosa); sin zanjas esta función es la de F3, sin cambios
   groundHoleSegments.forEach(m => {
     try { m.dispose(); } catch (e) { }
   });
@@ -3771,7 +4769,7 @@ function clearGroundHole() {
   if (zoneFillOriginal) zoneFillOriginal.isVisible = true;
 }
 
-function crearGeometriaExcavacion(largo, ancho, profundidad, conFeedback = true) {
+function crearGeometriaExcavacion(largo, ancho, profundidad, conFeedback = true, tipoSuelo = SUELO_POR_DEFECTO, porcentajeRetiro = PORCENTAJE_RETIRO_POR_DEFECTO) {
   eliminarGeometriaExcavacion(false);
 
   const W = ancho;
@@ -3888,7 +4886,8 @@ function crearGeometriaExcavacion(largo, ancho, profundidad, conFeedback = true)
   }
 
   // 7. Montículo de acopio de tierra extraída al costado
-  const vol = Math.round(L * W * D * 1000) / 1000;
+  // Delegado a calculos.js (Fase 1). Original: const vol = Math.round(L * W * D * 1000) / 1000;
+  const vol = calcularExcavacion(L, W, D).volumen;
   const pileRadius = Math.min(2.8, Math.max(1.2, Math.cbrt(vol) * 0.42));
   const pileHeight = Math.min(1.9, Math.max(0.6, Math.cbrt(vol) * 0.28));
   const pileX = Math.min(9.5 - pileRadius, W / 2 + 1.2 + pileRadius);
@@ -3904,6 +4903,7 @@ function crearGeometriaExcavacion(largo, ancho, profundidad, conFeedback = true)
   pile.material = MAT.excSoilPile;
   pile.receiveShadows = true;
   pile.parent = excavacionRootNode;
+  pile.setEnabled(conFeedback); // solo se ve al excavar (conFeedback = excavación hecha por el usuario); al restaurar un progreso nace oculto
   if (shadowGen) shadowGen.addShadowCaster(pile, false);
 
   excavacionData = {
@@ -3911,7 +4911,9 @@ function crearGeometriaExcavacion(largo, ancho, profundidad, conFeedback = true)
     ancho: W,
     profundidad: D,
     volumen: vol,
-    activa: true
+    activa: true,
+    tipo_suelo: sanearTipoSuelo(tipoSuelo),                      // F3
+    porcentaje_retiro: sanearPorcentajeRetiro(porcentajeRetiro)  // F3
   };
 
   const btnExc = document.getElementById('btnExcavacion');
@@ -3929,7 +4931,7 @@ function crearGeometriaExcavacion(largo, ancho, profundidad, conFeedback = true)
     setTip(`⛏️ Excavación completada · Volumen: <b>${vol.toFixed(1)} m³</b> · Tierra retirada apilada a un costado.`);
     try {
       registrar('excavacion_realizada', {
-        contexto: { largo: L, ancho: W, profundidad: D, volumen: vol }
+        contexto: { largo: L, ancho: W, profundidad: D, volumen: vol, ...contextoSueloExcavacion(excavacionData) } // F3: tipo_suelo, porcentaje_retiro, volumen_suelto, viajes
       });
     } catch (e) { }
   }
@@ -3971,12 +4973,14 @@ function openExcavacionModal() {
   const overlay = document.getElementById('excavacion-overlay');
   if (!overlay) return;
   overlay.classList.add('open');
+  montonTierraMostrar(true); // regresar a la etapa de excavación
 
   const largo = excavacionData ? excavacionData.largo : 12.0;
   const ancho = excavacionData ? excavacionData.ancho : 10.0;
   const prof = excavacionData ? excavacionData.profundidad : 1.5;
 
   setExcavacionInputValues(largo, ancho, prof);
+  excInicializarSuelo(); // F3: selector y slider parten de lo guardado (o del suelo por defecto); cerrar sin confirmar descarta los cambios
   excActualizarVista();
 
   const btnDel = document.getElementById('btn-eliminar-excavacion');
@@ -3989,7 +4993,9 @@ function closeExcavacionModal(e) {
   if (e && e.target !== e.currentTarget && e.target.tagName !== 'BUTTON') return;
   try { registrar('modal_cerrado', { contexto: { modal: 'excavacion' } }); } catch (e) { }
   const overlay = document.getElementById('excavacion-overlay');
+  const estabaAbierto = !!overlay && overlay.classList.contains('open'); // el clic en un botón también llega al fondo y vuelve a llamar aquí con el modal ya cerrado
   if (overlay) overlay.classList.remove('open');
+  if (estabaAbierto) montonTierraMostrar(false); // cerrar sin confirmar = salir de la etapa (confirmarExcavacion lo vuelve a mostrar)
 }
 
 function setExcavacionInputValues(largo, ancho, prof) {
@@ -4039,14 +5045,17 @@ function excActualizarVista() {
       errEl.innerHTML = errores.join('<br>');
     }
     if (evalBox) evalBox.style.display = 'none';
+    excResultadosSuelo(null); // F3
     return;
   }
 
   if (errEl) errEl.style.display = 'none';
   if (evalBox) evalBox.style.display = 'none';
 
-  const area = excRedondear(lVal * aVal);
-  const vol = Math.round(lVal * aVal * pVal * 1000) / 1000;
+  // Delegado a calculos.js (Fase 1). Original:
+  //   const area = excRedondear(lVal * aVal);
+  //   const vol = Math.round(lVal * aVal * pVal * 1000) / 1000;
+  const { area, volumen: vol } = calcularExcavacion(lVal, aVal, pVal);
 
   const statArea = document.getElementById('exc-stat-area');
   const statVol = document.getElementById('exc-stat-vol');
@@ -4056,6 +5065,7 @@ function excActualizarVista() {
   if (statDims) statDims.textContent = `${lVal.toFixed(2)} × ${aVal.toFixed(2)} × ${pVal.toFixed(2)} m`;
 
   renderExcavacionSVG(lVal, aVal, pVal);
+  excResultadosSuelo(vol); // F3
 }
 
 function renderExcavacionSVG(largo, ancho, profundidad) {
@@ -4151,8 +5161,9 @@ function confirmarExcavacion() {
     return;
   }
 
-  crearGeometriaExcavacion(lVal, aVal, pVal, true);
+  crearGeometriaExcavacion(lVal, aVal, pVal, true, leerSueloExcavacion(), leerRetiroExcavacion()); // F3: tipo de suelo y % a retirar
   closeExcavacionModal();
+  montonTierraMostrar(true); // recién excavado: el montón se ve hasta que se avance a otra etapa o función
 }
 
 function eliminarExcavacion() {
@@ -4161,6 +5172,2095 @@ function eliminarExcavacion() {
   eliminarGeometriaExcavacion(true);
   closeExcavacionModal();
 }
+
+// Montón de tierra extraída (malla exc_pile): solo representa gráficamente la excavación recién hecha. Se muestra al excavar y
+// mientras se está en la etapa de excavación, y se oculta (setEnabled(false)) al pasar a otra función. No borra ni cambia la
+// excavación: fosa, terreno, datos, volumen y progreso guardado siguen igual; eliminarGeometriaExcavacion lo destruye con el resto.
+function montonTierraMostrar(ver) {
+  if (!excavacionRootNode) return;
+  const pile = excavacionRootNode.getChildMeshes().find(m => m.name === 'exc_pile');
+  if (pile) pile.setEnabled(ver);
+}
+// Avanzar de etapa = usar otra función (Calcular Área, Crear Concreto, Construir, Programar, Plano o una pieza del catálogo).
+// Un botón bloqueado (disabled) no genera clic, así que un intento sobre una etapa bloqueada no cuenta como avanzar.
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('#btnMatematicas, #btnStorm, #btnWall, #btnProgramar, #btnPlano, #cat-list .cat-item:not(#cat-excavacion)');
+  if (b && !b.disabled && !b.classList.contains('cat-disabled')) montonTierraMostrar(false);
+});
+
+// ══════════════════════════════════════════════════════════════════════════════
+// ── F3 · EXCAVACIÓN: TIPO DE SUELO, % A RETIRAR Y VIAJES DE VOLQUETA ──────────
+// ══════════════════════════════════════════════════════════════════════════════
+// Amplía el modal de excavación; no toca la geometría (fosa, taludes, estacas, cinta, mira, montículo).
+// Fórmulas (calculos.js, datos de referencia.js A.1): suelto = banco × factor; a retirar = suelto × %;
+// viajes = Math.ceil(a retirar / 5 m³), con el ruido de coma flotante eliminado antes (criterio educativo de operación).
+// El tipo de suelo y el % se guardan en excavacionData (→ progreso.excavacion → terreno.excavacion) al confirmar
+// «Iniciar / Actualizar Excavación»; el modal recalcula en vivo y, al cerrarlo sin confirmar, lo no confirmado se descarta.
+const EXC_TEXTO_SIN_FACTOR = 'Sin factor de conversión banco→suelto; no aplica a excavación';
+
+// (function, no const: se usan desde crearGeometriaExcavacion, que puede ejecutarse durante la restauración)
+function sanearTipoSuelo(t) { return factorBancoSuelto(t) !== null ? t : SUELO_POR_DEFECTO; }
+function sanearPorcentajeRetiro(p) { return typeof p === 'number' && isFinite(p) && p >= 0 && p <= 1 ? p : PORCENTAJE_RETIRO_POR_DEFECTO; }
+
+function leerSueloExcavacion() {
+  return sanearTipoSuelo(document.getElementById('exc-suelo')?.value);
+}
+function leerRetiroExcavacion() {
+  const v = document.getElementById('exc-retiro-range')?.value;
+  if (v === undefined || String(v).trim() === '') return PORCENTAJE_RETIRO_POR_DEFECTO;
+  const n = Number(v);
+  return sanearPorcentajeRetiro(isFinite(n) ? n / 100 : NaN);
+}
+
+// Banco → suelto → a retirar → viajes para un tipo de suelo y un porcentaje; null si algún dato no es válido.
+function resultadosSueloExcavacion(volBanco, tipoSuelo, porcentajeRetiro) {
+  const suelto = volumenSuelto(volBanco, tipoSuelo);
+  if (suelto === null) return null;
+  const v = viajesVolqueta(suelto, undefined, porcentajeRetiro);
+  return v === null ? null : { banco: volBanco, suelto, factor: factorBancoSuelto(tipoSuelo), ...v };
+}
+
+// Campos que se añaden al contexto de la telemetría «excavacion_realizada».
+function contextoSueloExcavacion(datos) {
+  const r = resultadosSueloExcavacion(datos.volumen, datos.tipo_suelo, datos.porcentaje_retiro);
+  return {
+    tipo_suelo: datos.tipo_suelo,
+    porcentaje_retiro: datos.porcentaje_retiro,
+    volumen_suelto: r ? r.suelto : null,
+    viajes: r ? r.viajes : null,
+  };
+}
+
+// Llena el selector desde A.1 (una sola vez): 11 filas, 9 con factor y 2 deshabilitadas por no tenerlo.
+function poblarSelectorSuelo() {
+  const sel = document.getElementById('exc-suelo');
+  if (!sel || sel.options.length > 0) return;
+  for (const [id, fila] of Object.entries(A1_FACTORES_SUELO.filas)) {
+    const f = fila.factor_banco_suelto.valor;
+    const op = document.createElement('option');
+    op.value = id;
+    if (f === null) {
+      op.textContent = `${fila.nombre} — sin factor`;
+      op.disabled = true;
+      op.title = EXC_TEXTO_SIN_FACTOR;
+    } else {
+      op.textContent = `${fila.nombre} — ×${f.toFixed(2)}`;
+      op.title = `${fila.nombre}: 1 m³ en banco = ${f.toFixed(2)} m³ suelto`;
+    }
+    sel.appendChild(op);
+  }
+}
+
+// Al abrir el modal: el selector y el slider parten de lo guardado en la excavación activa, o de los valores por defecto.
+function excInicializarSuelo() {
+  poblarSelectorSuelo();
+  const sel = document.getElementById('exc-suelo');
+  const rng = document.getElementById('exc-retiro-range');
+  if (sel) sel.value = sanearTipoSuelo(excavacionData?.tipo_suelo);
+  if (rng) rng.value = String(Math.round(sanearPorcentajeRetiro(excavacionData?.porcentaje_retiro) * 100));
+}
+
+// Pinta (o esconde, con volBanco = null) el panel de resultados. Solo lectura de datos: no cambia la excavación.
+function excResultadosSuelo(volBanco) {
+  const box = document.getElementById('exc-resultados');
+  if (!box) return;
+  const pct = leerRetiroExcavacion();
+  const pctTxt = Math.round(pct * 100) + ' %';
+  const valSlider = document.getElementById('exc-retiro-val');
+  if (valSlider) valSlider.textContent = pctTxt;
+  const r = volBanco === null ? null : resultadosSueloExcavacion(volBanco, leerSueloExcavacion(), pct);
+  box.hidden = r === null;
+  if (r === null) return;
+
+  const cap = PARAMETROS.volqueta_m3.valor;
+  const fuenteA1 = A1_FACTORES_SUELO.fuente;
+  const fuente = `Manual de Materiales, ${fuenteA1.tabla} (p. ${fuenteA1.pagina_impresa}): factores de conversión banco→suelto`;
+  const palabra = r.viajes === 1 ? 'viaje' : 'viajes';
+  const poner = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+  poner('exc-res-cadena', `${r.banco.toFixed(2)} m³ (banco) → ${r.suelto.toFixed(2)} m³ (suelto) → ${r.viajes} ${palabra} de ${cap} m³`);
+  poner('exc-res-banco', `${r.banco.toFixed(2)} m³`);
+  poner('exc-res-factor', r.factor.toFixed(2));
+  poner('exc-res-suelto', `${r.suelto.toFixed(2)} m³`);
+  poner('exc-res-pct', pctTxt);
+  poner('exc-res-retirar', `${r.aRetirar.toFixed(2)} m³`);
+  poner('exc-res-cap', `${cap} m³`);
+  poner('exc-res-viajes', `${r.viajes} ${palabra} (${r.viajesSinRedondear.toFixed(2)} sin redondear)`);
+  poner('exc-res-fuente', `Fuente: ${fuente}. Capacidad de la volqueta: Manual de Materiales, ${PARAMETROS.volqueta_m3.fuente.tabla}.`);
+  for (const id of ['exc-res-cadena', 'exc-res-fuente']) { const el = document.getElementById(id); if (el) el.title = fuente; }
+}
+
+function excOnSueloChange() { excActualizarVista(); }
+function excOnRetiroChange() { excActualizarVista(); }
+
+// ── F4a · EDITOR 2D DEL PLANO (SVG) ──────────────────────────────────────────
+// Overlay modal con un <svg>: lote en metros, ejes, cotas, rejilla opcional y herramientas punto / línea / rectángulo.
+// Los datos viven en progreso.plano (campo aditivo; guardado.js no se toca). Las operaciones geométricas son funciones
+// puras de calculos.js. La cámara 3D no se toca: el overlay opaco absorbe puntero y rueda, y la compuerta de teclado
+// (capture, registrada al evaluar el módulo → antes que F2.2/F2.4c/F2.4d/setupGizmos) impide que el 3D reciba teclas.
+let planoGuardado = null;                                   // plano persistido (ya saneado) o null si nunca se guardó
+let prefRejilla = { visible: false, paso: PLANO_PASO_DEFECTO };
+let planoTrab = null;                                       // copia de trabajo mientras el editor está abierto
+let planoBase0 = '';                                        // huella de lo guardado al abrir / al pulsar Guardar
+let planoVista = { zoom: 1, cx: 0, cz: 0 };                 // no se guarda
+let planoHerr = 'select';
+let planoSel = null;                                        // id del elemento seleccionado
+let planoInicio = null;                                     // primer clic de una línea / rectángulo en curso
+let planoCursor = null;                                     // última posición del cursor (m, ya ajustada a la rejilla)
+let planoPan = null, planoArrastre = null;
+let planoEspacio = false, planoConfirma = false, planoTipTimer = 0;
+// F4b: habitaciones (array separado en planoTrab.habitaciones). planoSel sigue siendo SOLO el id numérico de un elemento de F4a.
+let planoSelHab = null;                                     // id ('h1', …) de la habitación seleccionada
+let planoArrastreHab = null;                                // { id, modo: 'mover' | 'esquina', esquina?, orig, w0 }
+let planoPlantillaPend = null;                              // clave de plantilla a la espera de «Reemplazar / Añadir»
+// F4c: vanos. Viven dentro de cada habitación (habitacion.vanos); planoSelVano = { hab:'h1', id:'v1' } es excluyente con planoSel y planoSelHab.
+let planoSelVano = null;
+let planoArrastreVano = null;                               // { hab, id, orig, pos0 } mientras se arrastra un vano a lo largo de su pared
+let planoVanoPrev = null;                                   // vano fantasma bajo el cursor con la herramienta Puerta / Ventana
+let planoBorrarPend = null;                                 // id de la habitación con vanos a la espera de «Borrar / Cancelar»
+const PLANO_REJILLA_MIN_PX = 4;                            // separación mínima en pantalla para dibujar la rejilla
+const PLANO_TOL_PX = 9;                                     // tolerancia de selección en píxeles
+const PLANO_HANDLE_PX = 10;                                 // F4b: lado dibujado del handle de esquina; zona de impacto = ±PLANO_HANDLE_PX
+const PLANO_AYUDA = {
+  select: 'Seleccionar: clic sobre un elemento o una habitación para elegirlo y arrastra para moverlo. Supr lo borra.',
+  punto: 'Punto: haz clic para colocarlo.',
+  linea: 'Línea: clic en el punto inicial y otro clic en el final. Esc cancela.',
+  rectangulo: 'Rectángulo: clic en una esquina y otro clic en la esquina opuesta. Esc cancela.',
+  habitacion: 'Habitación: clic en una esquina y otro clic en la esquina opuesta. Esc cancela.',
+  puerta: 'Puerta: con una habitación seleccionada, haz clic sobre una de sus paredes. Esc vuelve a Seleccionar.',
+  ventana: 'Ventana: con una habitación seleccionada, haz clic sobre una de sus paredes. Esc vuelve a Seleccionar.',
+};
+
+const planoEl = id => document.getElementById(id);
+const planoAbierto = () => planoEl('plano-overlay')?.classList.contains('open') === true;
+const planoSoloLectura = () => !!vistaAlumnoId;
+const planoHuella = p => JSON.stringify({ l: p.lote, e: p.elementos, h: p.habitaciones });
+const planoHayCambios = () => !!planoTrab && planoHuella(planoTrab) !== planoBase0;
+const planoSerial = () => sanearPlano({ ...planoTrab, rejilla: prefRejilla, materializado: matSnapshot });   // F4d: lo materializado es el de matSnapshot (aditivo)
+const planoEscribiendo = t => !!t && (t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' ||
+  (t.tagName === 'INPUT' && !['checkbox', 'radio', 'button'].includes(t.type)));
+
+function planoDims() {
+  const r = planoEl('plano-svg').getBoundingClientRect();
+  return { w: r.width || 800, h: r.height || 600, left: r.left, top: r.top };
+}
+function planoEscala() { return escalaBasePlano(planoTrab.lote, planoDims().w, planoDims().h); }
+function planoAPantalla(x, z) {
+  const d = planoDims();
+  return mundoAPantalla(planoVista, planoEscala(), d.w, d.h, x, z);
+}
+// Posición del puntero en el mundo (m). ajustar = aplicar la rejilla si está visible (D4: sin casilla extra).
+function planoMundo(e, ajustar) {
+  const d = planoDims();
+  const w = pantallaAMundo(planoVista, planoEscala(), d.w, d.h, e.clientX - d.left, e.clientY - d.top);
+  const lim = v => Math.max(-PLANO_MAX_COORDENADA, Math.min(PLANO_MAX_COORDENADA, v));
+  const paso = ajustar && prefRejilla.visible ? prefRejilla.paso : 0.001;
+  return { x: ajustarARejilla(lim(w.x), paso), z: ajustarARejilla(lim(w.z), paso) };
+}
+
+// ── F4b · habitaciones: dibujo ──
+// El nombre lo escribe el alumno: se escapa SIEMPRE antes de entrar en el innerHTML del SVG.
+const planoEscapar = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const planoHabSeleccionada = () => (planoTrab && planoSelHab ? planoTrab.habitaciones.find(h => h.id === planoSelHab) || null : null);
+const planoEsquinas = h => [['no', h.x, h.z + h.largo], ['ne', h.x + h.ancho, h.z + h.largo], ['so', h.x, h.z], ['se', h.x + h.ancho, h.z]];
+
+// Las habitaciones van DEBAJO de los elementos de F4a. Color (opción A): seleccionada = halo y handles celestes; solape = borde
+// y relleno ámbar. Los elementos de F4a conservan su ámbar de selección sin cambios.
+function planoRenderHabitaciones(P, s, f) {
+  const habs = planoTrab.habitaciones;
+  if (!habs.length) return '';
+  const solapes = solapesHabitaciones(habs);
+  const cotas = habs.length <= 12;                          // con muchas habitaciones solo se rotula la seleccionada
+  const handles = planoHerr === 'select' && !planoSoloLectura();
+  let g = '';
+  for (const h of habs) {
+    const sel = h.id === planoSelHab, sol = !!solapes[h.id];
+    const p = P(h.x, h.z + h.largo), w = f(h.ancho * s), hh = f(h.largo * s);
+    const c = P(h.x + h.ancho / 2, h.z + h.largo / 2);
+    g += `<g class="plano-hab${sel ? ' sel' : ''}${sol ? ' solape' : ''}" data-hab-id="${h.id}" data-tipo="habitacion"${sel ? ' data-sel="1"' : ''}${sol ? ' data-solape="1"' : ''}>`;
+    if (sel) g += `<rect class="hab-halo" x="${f(p.px - 4)}" y="${f(p.py - 4)}" width="${f(w + 8)}" height="${f(hh + 8)}"/>`;
+    const mascara = h.vanos && h.vanos.length ? planoMascaraHab(h, P, f) : null;                 // F4c: hueco de los vanos en la pared
+    if (mascara) g += mascara.defs;
+    g += `<rect class="hab-forma"${mascara ? ` mask="url(#${mascara.id})"` : ''} x="${f(p.px)}" y="${f(p.py)}" width="${w}" height="${hh}"/>`;
+    g += `<text class="plano-cota hab-nombre" data-hab-nombre="${h.id}" x="${f(c.px)}" y="${f(c.py - 2)}" text-anchor="middle">${planoEscapar(h.nombre)}</text>`;
+    g += `<text class="plano-cota hab-area" data-hab-area="${h.id}" x="${f(c.px)}" y="${f(c.py + 13)}" text-anchor="middle">${formatearArea(areaRectangulo(h.ancho, h.largo))}</text>`;
+    if (cotas || sel) {
+      const ta = P(h.x + h.ancho / 2, h.z + h.largo), tl = P(h.x + h.ancho, h.z + h.largo / 2);
+      g += `<text class="plano-cota" data-cota="${h.id}-ancho" x="${f(ta.px)}" y="${f(ta.py - 7)}" text-anchor="middle">${formatearCota(h.ancho)}</text>`;
+      g += `<text class="plano-cota" data-cota="${h.id}-largo" x="${f(tl.px + 8)}" y="${f(tl.py + 4)}">${formatearCota(h.largo)}</text>`;
+    }
+    if (sel && handles) {
+      for (const [k, x, z] of planoEsquinas(h)) {
+        const q = P(x, z), activo = planoArrastreHab && planoArrastreHab.id === h.id && planoArrastreHab.esquina === k;
+        g += `<rect class="plano-handle${activo ? ' activo' : ''}" data-handle="${k}" x="${f(q.px - PLANO_HANDLE_PX / 2)}" y="${f(q.py - PLANO_HANDLE_PX / 2)}" width="${PLANO_HANDLE_PX}" height="${PLANO_HANDLE_PX}"/>`;
+      }
+    }
+    g += '</g>';
+  }
+  return g;
+}
+
+// ── F4c · vanos: dibujo ──
+// Opción C: hueco real + color. El hueco recorta el borde de la habitación con una máscara SVG (el fondo del lienzo es un degradado,
+// así que no vale «pintar» del color del fondo); encima va el segmento de color (marrón = puerta, azul claro = ventana).
+const PLANO_VANO_HUECO_PX = 9;                                // grosor del recorte en la pared (más ancho que el borde)
+const PLANO_VANO_AVISO_PAD = 7, PLANO_VANO_HALO_PAD = 11;     // margen (px) de los contornos de aviso y de selección
+
+function planoMascaraHab(h, P, f) {
+  const id = `hm-${h.id}`;
+  let d = `<mask id="${id}" maskUnits="userSpaceOnUse" x="-20000" y="-20000" width="40000" height="40000">` +
+    '<rect x="-20000" y="-20000" width="40000" height="40000" fill="#fff"/>';
+  for (const v of h.vanos) {
+    const sg = segmentoVano(h, v);
+    if (!sg) continue;
+    const a = P(sg.x1, sg.z1), b = P(sg.x2, sg.z2);
+    d += `<line x1="${f(a.px)}" y1="${f(a.py)}" x2="${f(b.px)}" y2="${f(b.py)}" stroke="#000" stroke-width="${PLANO_VANO_HUECO_PX}"/>`;
+  }
+  return { id, defs: d + '</mask>' };
+}
+
+// Rectángulo (en píxeles) que rodea el segmento a-b con un margen: contorno de aviso o halo de selección.
+function planoContornoVano(a, b, pad, clase, f) {
+  const x = Math.min(a.px, b.px), y = Math.min(a.py, b.py), w = Math.abs(b.px - a.px), hh = Math.abs(b.py - a.py);
+  return `<rect class="${clase}" x="${f(x - pad)}" y="${f(y - pad)}" width="${f(w + 2 * pad)}" height="${f(hh + 2 * pad)}"/>`;
+}
+
+function planoRenderVanos(P, f) {
+  let g = '';
+  for (const h of planoTrab.habitaciones) {
+    if (!h.vanos || !h.vanos.length) continue;
+    const est = estadoVanos(h);
+    for (const v of h.vanos) {
+      const sg = segmentoVano(h, v);
+      if (!sg) continue;
+      const a = P(sg.x1, sg.z1), b = P(sg.x2, sg.z2), e = est[v.id];
+      const sel = !!planoSelVano && planoSelVano.hab === h.id && planoSelVano.id === v.id;
+      const sol = e.solapa.length > 0;
+      g += `<g class="plano-vano ${v.tipo}${sel ? ' sel' : ''}${e.fuera ? ' fuera' : ''}${sol ? ' solape' : ''}" data-vano-id="${v.id}" data-vano-hab="${h.id}" data-tipo="vano" data-vano-tipo="${v.tipo}"` +
+        `${sel ? ' data-sel="1"' : ''}${e.fuera ? ' data-fuera="1"' : ''}${sol ? ' data-solape="1"' : ''}>`;
+      g += `<line class="vano-color" x1="${f(a.px)}" y1="${f(a.py)}" x2="${f(b.px)}" y2="${f(b.py)}"/>`;
+      if (e.fuera || sol) g += planoContornoVano(a, b, PLANO_VANO_AVISO_PAD, 'vano-aviso', f);   // rojo (fuera de pared) gana al ámbar (solape)
+      if (sel) g += planoContornoVano(a, b, PLANO_VANO_HALO_PAD, 'vano-halo', f);
+      g += '</g>';
+    }
+  }
+  return g;
+}
+
+// Fantasma del vano que se colocaría con un clic (herramienta Puerta / Ventana con el cursor sobre una pared).
+function planoRenderPreviaVano(P, f) {
+  if ((planoHerr !== 'puerta' && planoHerr !== 'ventana') || !planoVanoPrev) return '';
+  const sg = segmentoVano(planoVanoPrev.hab, planoVanoPrev.vano);
+  if (!sg) return '';
+  const a = P(sg.x1, sg.z1), b = P(sg.x2, sg.z2);
+  return `<g class="plano-vano previa ${planoVanoPrev.vano.tipo}" data-vano-previa="1"><line class="vano-color" x1="${f(a.px)}" y1="${f(a.py)}" x2="${f(b.px)}" y2="${f(b.py)}"/></g>`;
+}
+
+// Fantasma de la habitación que se está dibujando (primer clic dado y cursor en movimiento), con «ancho × largo m».
+function planoRenderPreviaHab(P, f) {
+  if (planoHerr !== 'habitacion' || !planoInicio || !planoCursor) return '';
+  const r = normalizarRectangulo(planoInicio.x, planoInicio.z, planoCursor.x, planoCursor.z);
+  if (!r || !(r.ancho > 0) || !(r.largo > 0)) return '';
+  const a = P(r.x, r.z + r.largo), b = P(r.x + r.ancho, r.z), c = P(r.x + r.ancho / 2, r.z + r.largo / 2);
+  const ok = habitacionCreable(r.ancho, r.largo);
+  return `<g class="plano-hab previa${ok ? '' : ' invalida'}" data-hab-previa="1">` +
+    `<rect class="hab-forma" x="${f(a.px)}" y="${f(a.py)}" width="${f(b.px - a.px)}" height="${f(b.py - a.py)}"/>` +
+    `<text class="plano-cota" data-cota="hab-previa" x="${f(c.px)}" y="${f(c.py + 4)}" text-anchor="middle">${formatearCota(r.ancho).replace(' m', '')} × ${formatearCota(r.largo)}</text></g>`;
+}
+
+function planoRender() {
+  if (!planoAbierto() || !planoTrab) return;
+  const svg = planoEl('plano-svg');
+  const { w, h } = planoDims();
+  const base = escalaBasePlano(planoTrab.lote, w, h);
+  const s = base * planoVista.zoom;
+  const P = (x, z) => mundoAPantalla(planoVista, base, w, h, x, z);
+  const f = v => Math.round(v * 100) / 100;
+  const { ancho: LA, largo: LL } = planoTrab.lote;
+  const a = P(-LA / 2, LL / 2), b = P(LA / 2, -LL / 2);       // esquinas pantalla del lote (arriba-izq, abajo-der)
+  let out = '';
+
+  // rejilla: solo dentro del lote; se omite si quedaría demasiado densa (el imán sigue activo)
+  const paso = prefRejilla.paso;
+  const nota = planoEl('plano-rejilla-nota');
+  if (prefRejilla.visible && paso * s >= PLANO_REJILLA_MIN_PX) {
+    let d = '';
+    for (let x = Math.ceil(-LA / 2 / paso - 1e-9) * paso; x <= LA / 2 + 1e-9; x += paso) { const px = f(P(x, 0).px); d += `M${px} ${f(a.py)}V${f(b.py)}`; }
+    for (let z = Math.ceil(-LL / 2 / paso - 1e-9) * paso; z <= LL / 2 + 1e-9; z += paso) { const py = f(P(0, z).py); d += `M${f(a.px)} ${py}H${f(b.px)}`; }
+    out += `<path class="plano-rejilla" data-rejilla="1" d="${d}"/>`;
+  }
+  planoEl('plano-svg').dataset.rejillaDibujada = prefRejilla.visible && paso * s >= PLANO_REJILLA_MIN_PX ? '1' : '0';
+
+  // lote y sus cotas
+  out += `<rect class="plano-lote" data-lote="1" x="${f(a.px)}" y="${f(a.py)}" width="${f(b.px - a.px)}" height="${f(b.py - a.py)}"/>`;
+  out += `<text class="plano-cota lote" data-cota="lote-ancho" x="${f((a.px + b.px) / 2)}" y="${f(a.py - 8)}" text-anchor="middle">${formatearCota(LA)}</text>`;
+  out += `<text class="plano-cota lote" data-cota="lote-largo" x="${f(b.px + 8)}" y="${f((a.py + b.py) / 2 + 4)}">${formatearCota(LL)}</text>`;
+
+  // contorno de la excavación activa: referencia de SOLO LECTURA (no editable, no seleccionable, no se guarda)
+  if (excavacionData && excavacionData.activa) {
+    const c1 = P(-excavacionData.ancho / 2, excavacionData.largo / 2), c2 = P(excavacionData.ancho / 2, -excavacionData.largo / 2);
+    const rr = `x="${f(c1.px)}" y="${f(c1.py)}" width="${f(c2.px - c1.px)}" height="${f(c2.py - c1.py)}"`;
+    out += `<g data-contorno="excavacion"><title>Contorno de la excavación actual (solo lectura)</title>` +
+      `<rect class="plano-contorno" ${rr}/><rect class="plano-contorno-hit" ${rr}/></g>`;
+  }
+
+  // ejes X (este) y Z (norte) con origen "0,0"
+  const o = P(0, 0), xe = P(LA / 2 + 0.8, 0), xs = P(-LA / 2 - 0.4, 0), ze = P(0, LL / 2 + 0.8), zs = P(0, -LL / 2 - 0.4);
+  out += `<g data-ejes="1"><path class="plano-eje" d="M${f(xs.px)} ${f(o.py)}H${f(xe.px)}M${f(o.px)} ${f(zs.py)}V${f(ze.py)}"/>` +
+    `<path class="plano-flecha" d="M${f(xe.px)} ${f(o.py)}l-9 -4v8z"/><path class="plano-flecha" d="M${f(o.px)} ${f(ze.py)}l-4 9h8z"/>` +
+    `<text class="plano-cota eje" data-eje="x" x="${f(xe.px + 6)}" y="${f(o.py + 4)}">X (este)</text>` +
+    `<text class="plano-cota eje" data-eje="z" x="${f(o.px + 8)}" y="${f(ze.py + 4)}">Z (norte)</text>` +
+    `<text class="plano-cota eje" data-eje="origen" x="${f(o.px + 6)}" y="${f(o.py + 15)}">0,0</text></g>`;
+
+  // F4b: habitaciones (debajo de los elementos de F4a)
+  out += planoRenderHabitaciones(P, s, f);
+  out += planoRenderVanos(P, f);                             // F4c: vanos encima de las habitaciones y debajo de los elementos de F4a
+
+  // elementos
+  const cotas = planoTrab.elementos.length <= 120;           // con muchos elementos solo se rotula el seleccionado
+  const dibuja = (el, extra) => {
+    const t = el.tipo;
+    let g = `<g class="plano-el ${t === 'rectangulo' ? 'rect' : t}${el.id === planoSel ? ' sel' : ''}${extra || ''}" data-el-id="${el.id ?? ''}" data-tipo="${t}"${el.id === planoSel ? ' data-sel="1"' : ''}>`;
+    if (t === 'punto') { const p = P(el.x, el.z); g += `<circle class="forma" cx="${f(p.px)}" cy="${f(p.py)}" r="5"/>`; }
+    else if (t === 'linea') { const p = P(el.x1, el.z1), q = P(el.x2, el.z2); g += `<line class="forma" x1="${f(p.px)}" y1="${f(p.py)}" x2="${f(q.px)}" y2="${f(q.py)}"/>`; }
+    else { const p = P(el.x, el.z + el.largo); g += `<rect class="forma" data-rect="1" x="${f(p.px)}" y="${f(p.py)}" width="${f(el.ancho * s)}" height="${f(el.largo * s)}"/>`; }
+    if (cotas || el.id === planoSel || !el.id) {
+      cotasElemento(el).forEach((c, i) => {
+        const p = P(c.x, c.z);
+        const lado = t === 'punto' || (t === 'rectangulo' && i === 1);
+        g += `<text class="plano-cota" data-cota="${el.id ?? 'previa'}-${i}" x="${f(p.px + (lado ? 8 : 0))}" y="${f(p.py + (lado ? 4 : -7))}"${lado ? '' : ' text-anchor="middle"'}>${c.texto}</text>`;
+      });
+    }
+    return g + '</g>';
+  };
+  for (const el of planoTrab.elementos) out += dibuja(el, '');
+  const previa = planoElementoPrevio();
+  if (previa) out += dibuja(previa, ' fantasma');
+  out += planoRenderPreviaHab(P, f);                         // F4b
+  out += planoRenderPreviaVano(P, f);                        // F4c
+
+  svg.innerHTML = out;
+  svg.dataset.zoom = String(Math.round(planoVista.zoom * 1000) / 1000);
+  planoEl('plano-zoom-val').textContent = `${planoVista.zoom.toFixed(2)}×`;
+  if (nota) nota.hidden = !(prefRejilla.visible && paso * s < PLANO_REJILLA_MIN_PX);
+}
+
+// Elemento fantasma mientras se dibuja (primer clic dado y cursor en movimiento).
+function planoElementoPrevio() {
+  if (!planoInicio || !planoCursor) return null;
+  if (planoHerr === 'linea') {
+    return distancia(planoInicio.x, planoInicio.z, planoCursor.x, planoCursor.z) > 0
+      ? { tipo: 'linea', x1: planoInicio.x, z1: planoInicio.z, x2: planoCursor.x, z2: planoCursor.z } : null;
+  }
+  if (planoHerr === 'rectangulo') {
+    const r = normalizarRectangulo(planoInicio.x, planoInicio.z, planoCursor.x, planoCursor.z);
+    return r && r.ancho > 0 && r.largo > 0 ? { tipo: 'rectangulo', ...r } : null;
+  }
+  return null;
+}
+
+function planoActualizarUI() {
+  const lectura = planoSoloLectura();
+  document.querySelectorAll('#plano-overlay [data-herr]').forEach(b => {
+    const on = b.dataset.herr === planoHerr;
+    b.classList.toggle('activa', on);
+    b.setAttribute('aria-pressed', String(on));
+    b.disabled = lectura && b.dataset.herr !== 'select';
+  });
+  const svg = planoEl('plano-svg');
+  svg.classList.toggle('herr-dibujo', planoHerr !== 'select');
+  svg.dataset.herramienta = planoHerr;
+  planoEl('plano-borrar').disabled = lectura || (planoSel === null && planoSelHab === null && planoSelVano === null);
+  planoEl('plano-plantilla').disabled = lectura;                           // F4b
+  planoEl('plano-guardar').disabled = lectura;
+  planoEl('plano-lote-ancho').disabled = lectura;
+  planoEl('plano-lote-largo').disabled = lectura;
+  const sucio = planoHayCambios();
+  const d = planoEl('plano-dirty');
+  d.textContent = lectura ? 'Solo lectura' : sucio ? '● Cambios sin guardar' : '✓ Guardado';
+  d.classList.toggle('sucio', sucio && !lectura);
+  planoEl('plano-ayuda').textContent = planoInicio
+    ? (planoHerr === 'linea' ? 'Línea: haz clic en el punto final. Esc cancela.'
+      : planoHerr === 'habitacion' ? 'Habitación: haz clic en la esquina opuesta. Esc cancela.'
+        : 'Rectángulo: haz clic en la esquina opuesta. Esc cancela.')
+    : (lectura ? 'Vista de solo lectura. Zoom con la rueda; mueve el plano con el botón central o Espacio + arrastrar.' : PLANO_AYUDA[planoHerr]);
+  planoPanelActualizar();                                                  // F4b / F4c
+  matActualizarUI();                                                       // F4d
+}
+
+function planoSincronizarControles() {
+  planoEl('plano-lote-ancho').value = planoTrab.lote.ancho;
+  planoEl('plano-lote-largo').value = planoTrab.lote.largo;
+  planoEl('plano-rejilla-visible').checked = prefRejilla.visible;
+  planoEl('plano-rejilla-paso').value = String(prefRejilla.paso);
+  planoEl('plano-rejilla-paso').disabled = !prefRejilla.visible;
+}
+
+function planoRefrescar() { planoActualizarUI(); planoRender(); }
+
+function planoElegirHerramienta(h) {
+  if (planoSoloLectura() && h !== 'select') return;
+  planoHerr = h;
+  planoInicio = null;
+  planoVanoPrev = null;                                                    // F4c: el fantasma del vano solo existe con Puerta / Ventana
+  planoRefrescar();
+}
+
+function planoMostrarTip(texto) {
+  const tip = planoEl('plano-tip');
+  tip.textContent = texto;
+  tip.hidden = false;
+  clearTimeout(planoTipTimer);
+  planoTipTimer = setTimeout(() => { tip.hidden = true; }, 3500);
+}
+
+function planoBorrarSeleccion() {
+  if (planoSoloLectura()) return;
+  const vs = planoVanoSeleccionado();
+  if (vs) {                                                                // F4c: un vano se borra sin confirmación (y sin deshacer)
+    planoTrab.habitaciones = planoTrab.habitaciones.map(h => {
+      if (h.id !== vs.hab.id) return h;
+      const { vanos, ...resto } = h;
+      const quedan = vanos.filter(v => v.id !== vs.vano.id);
+      return quedan.length ? { ...resto, vanos: quedan } : resto;          // sin vanos la clave desaparece (igual que al guardar)
+    });
+    planoSelVano = null;
+    planoArrastreVano = null;
+    planoRefrescar();
+    return;
+  }
+  if (planoSel === null && planoSelHab !== null) {                         // F4b: habitación seleccionada
+    const hb = planoHabSeleccionada();
+    if (hb && hb.vanos && hb.vanos.length) { planoBorrarPedir(hb); return; }   // F4c: con vanos se pide confirmación
+    planoBorrarHabitacion(planoSelHab);
+    return;
+  }
+  if (planoSel === null) return;
+  planoTrab.elementos = planoTrab.elementos.filter(e => e.id !== planoSel);
+  planoSel = null;
+  planoArrastre = null;
+  planoRefrescar();
+}
+
+function planoBorrarHabitacion(id) {
+  planoTrab.habitaciones = planoTrab.habitaciones.filter(h => h.id !== id);
+  planoSelHab = null;
+  planoArrastreHab = null;
+  planoRefrescar();
+}
+
+// ── F4c · vanos: selección, alta, edición y borrado de la habitación con vanos ──
+const planoHabDeVano = () => (planoTrab && planoSelVano ? planoTrab.habitaciones.find(h => h.id === planoSelVano.hab) || null : null);
+function planoVanoSeleccionado() {
+  const hab = planoHabDeVano();
+  const vano = hab && hab.vanos ? hab.vanos.find(v => v.id === planoSelVano.id) : null;
+  return hab && vano ? { hab, vano } : null;
+}
+// Habitación a la que se añadirán los vanos: la seleccionada o, si hay un vano seleccionado, la suya.
+const planoHabObjetivo = () => planoHabSeleccionada() || planoHabDeVano();
+
+// Vano que se crearía con un clic en `libre` (m): { hab, vano } o { error: 'sinhab' | 'lejos' | 'nocabe', hab?, lado? }.
+function planoCalcularVano(tipo, libre) {
+  const hab = planoHabObjetivo();
+  if (!hab) return { error: 'sinhab' };
+  const tol = PLANO_TOL_PX / (planoEscala() * planoVista.zoom);
+  const pared = paredMasCercana(hab, libre.x, libre.z, tol);
+  if (!pared) return { error: 'lejos', hab };
+  const nuevo = vanoNuevo(hab, tipo, pared.lado, pared.pos, prefRejilla.visible ? prefRejilla.paso : 0);
+  return nuevo ? { hab, vano: nuevo } : { error: 'nocabe', hab, lado: pared.lado };
+}
+
+function planoCrearVano(tipo, libre) {
+  const r = planoCalcularVano(tipo, libre);
+  if (r.error === 'sinhab') { planoMostrarTip('Selecciona una habitación y haz clic sobre una de sus paredes.'); return; }
+  if (r.error === 'lejos') { planoMostrarTip('Haz clic sobre una de las paredes de la habitación seleccionada.'); return; }
+  if (r.error === 'nocabe') { planoMostrarTip(`No cabe: la pared ${r.lado} mide ${formatearCota(longitudPared(r.hab, r.lado))}.`); return; }
+  if ((r.hab.vanos || []).length >= VANO_MAX_POR_HAB) { planoMostrarTip(`Máximo ${VANO_MAX_POR_HAB} vanos por habitación.`); return; }
+  if (totalVanos(planoTrab.habitaciones) >= VANO_MAX_GLOBAL) { planoMostrarTip(`Máximo ${VANO_MAX_GLOBAL} vanos en el plano.`); return; }
+  const id = siguienteIdVano(r.hab.vanos || []);
+  planoTrab.habitaciones = planoTrab.habitaciones.map(h => (h.id === r.hab.id ? { ...h, vanos: [...(h.vanos || []), { id, ...r.vano }] } : h));
+  planoSelVano = { hab: r.hab.id, id };                    // el nuevo vano queda seleccionado y la herramienta sigue activa
+  planoSelHab = null; planoSel = null;
+  planoVanoPrev = null;
+}
+
+// Aplica un campo del panel del vano (al «change»). Un valor inválido, o que ya no cabe en la pared, se ignora y se restaura.
+function planoVanoEditar(campo) {
+  const vs = planoVanoSeleccionado();
+  if (!vs || planoSoloLectura()) return;
+  const { hab, vano } = vs;
+  const el = planoEl(`plano-vano-${campo}`);
+  let cambio = null;
+  if (campo === 'tipo' || campo === 'lado') {
+    if ((campo === 'tipo' ? VANO_TIPOS : VANO_LADOS).includes(el.value)) cambio = { [campo]: el.value };
+  } else {
+    const t = el.value.trim(), n = Number(t);
+    const [min, max] = campo === 'ancho' ? [VANO_ANCHO_MIN, VANO_ANCHO_MAX] : campo === 'alto' ? [VANO_ALTO_MIN, VANO_ALTO_MAX] : [0, VANO_OFFSET_MAX];
+    if (t !== '' && Number.isFinite(n) && n >= min && n <= max) cambio = { [campo]: Math.round(n * 1000) / 1000 };
+    else planoMostrarTip(`El ${campo} debe estar entre ${min} y ${max} m.`);
+  }
+  let nuevo = cambio ? { ...vano, ...cambio } : null;
+  if (nuevo && (campo === 'ancho' || campo === 'offset' || campo === 'lado') && !vanoCabeEnPared(nuevo, hab)) {
+    planoMostrarTip(`No cabe en la pared ${nuevo.lado} (mide ${formatearCota(longitudPared(hab, nuevo.lado))}).`);
+    nuevo = null;
+  }
+  if (nuevo) planoTrab.habitaciones = planoTrab.habitaciones.map(h => (h.id === hab.id ? { ...h, vanos: h.vanos.map(v => (v.id === vano.id ? nuevo : v)) } : h));
+  planoRefrescar();
+  planoPanelActualizar(true);
+}
+
+// Borrar una habitación que tiene vanos: diálogo «Borrar / Cancelar».
+function planoBorrarPedir(h) {
+  const n = h.vanos.length;
+  planoBorrarPend = h.id;
+  planoEl('plano-vano-conf-txt').textContent = `Esta habitación tiene ${n} ${n === 1 ? 'vano' : 'vanos'}. ¿Borrar también?`;
+  planoEl('plano-vano-conf').hidden = false;
+  planoEl('plano-vano-conf-cancelar').focus({ preventScroll: true });
+}
+
+function planoBorrarResolver(confirmar) {
+  const id = planoBorrarPend;
+  planoBorrarPend = null;
+  planoEl('plano-vano-conf').hidden = true;
+  planoEl('plano-overlay').focus({ preventScroll: true });
+  if (confirmar && id && planoTrab) planoBorrarHabitacion(id);
+}
+
+function planoAnadir(el) {
+  if (planoTrab.elementos.length >= PLANO_MAX_ELEMENTOS) { planoMostrarTip(`Máximo ${PLANO_MAX_ELEMENTOS} elementos en el plano.`); return false; }
+  planoTrab.elementos.push({ id: planoTrab.contador++, ...el });
+  return true;
+}
+
+// ── F4b · habitaciones: alta, panel, handles y plantillas ──
+function planoAnadirHab(r) {
+  if (planoTrab.habitaciones.length >= HAB_MAX) { planoMostrarTip(`Máximo ${HAB_MAX} habitaciones en el plano.`); return false; }
+  const id = siguienteIdHabitacion(planoTrab.habitaciones);
+  planoTrab.habitaciones.push({ id, tipo: 'habitacion', x: r.x, z: r.z, ancho: r.ancho, largo: r.largo, nombre: nombreHabitacionDefecto(Number(id.slice(1))) });
+  planoSelHab = id;                                        // la nueva queda seleccionada: el panel muestra sus datos
+  planoSel = null; planoSelVano = null;
+  return true;
+}
+
+// Panel flotante: visible solo con la herramienta Habitación activa o con una habitación seleccionada (así F4a queda intacto).
+// Los campos no se pisan mientras el alumno escribe en ellos, salvo con «forzar» (tras aplicar o restaurar un valor).
+function planoPanelActualizar(forzar = false) {
+  const panel = planoEl('plano-panel');
+  if (!panel) return;
+  const h = planoHabSeleccionada();
+  const vs = planoAbierto() && planoTrab ? planoVanoSeleccionado() : null;           // F4c
+  const visible = planoAbierto() && !!planoTrab && (planoHerr === 'habitacion' || !!h || !!vs);
+  panel.hidden = !visible;
+  if (!visible) return;
+  const lectura = planoSoloLectura();
+  planoEl('plano-panel-vacio').hidden = !!h || !!vs;
+  planoEl('plano-panel-campos').hidden = !h;
+  planoEl('plano-panel-vano').hidden = !vs;
+  if (vs) planoPanelVano(vs, forzar, lectura);
+  if (!h) return;
+  for (const [k, v] of [['nombre', h.nombre], ['ancho', h.ancho], ['largo', h.largo]]) {
+    const el = planoEl(`plano-hab-${k}`);
+    if (forzar || document.activeElement !== el) el.value = v;
+    el.disabled = lectura;
+  }
+  const area = areaRectangulo(h.ancho, h.largo), per = perimetroRectangulo(h.ancho, h.largo);
+  const a = planoEl('plano-hab-area'), p = planoEl('plano-hab-perimetro');
+  a.textContent = formatearArea(area); a.dataset.valor = String(area);
+  p.textContent = formatearCota(per); p.dataset.valor = String(per);
+  const sol = solapesHabitaciones(planoTrab.habitaciones)[h.id];
+  const aviso = planoEl('plano-hab-solape');
+  aviso.hidden = !sol;
+  if (sol) aviso.textContent = `Se solapa con ${sol.map(id => planoTrab.habitaciones.find(x => x.id === id)?.nombre ?? id).join(', ')}`;
+  const fuera = Object.entries(estadoVanos(h)).filter(([, e]) => e.fuera).map(([id]) => nombreVano(h.vanos.find(v => v.id === id)));   // F4c
+  const avVanos = planoEl('plano-hab-vanos');
+  avVanos.hidden = fuera.length === 0;
+  if (fuera.length) avVanos.textContent = `${fuera.length === 1 ? 'Un vano no cabe' : `${fuera.length} vanos no caben`} en su pared: ${fuera.join(', ')}`;
+  planoEl('plano-hab-borrar').disabled = lectura;
+}
+
+// F4c: sección del panel con los datos del vano seleccionado (tipo, ancho, alto, offset, lado) y sus avisos.
+function planoPanelVano({ hab, vano }, forzar, lectura) {
+  planoEl('plano-vano-titulo').textContent = `${nombreVano(vano)} · ${hab.nombre}`;
+  for (const k of ['tipo', 'ancho', 'alto', 'offset', 'lado']) {
+    const el = planoEl(`plano-vano-${k}`);
+    if (forzar || document.activeElement !== el) el.value = vano[k];
+    el.disabled = lectura;
+  }
+  const e = estadoVanos(hab)[vano.id];
+  const av = planoEl('plano-vano-aviso');
+  const msgs = [];
+  if (e.fuera) msgs.push(`Fuera de pared: la pared ${vano.lado} mide ${formatearCota(longitudPared(hab, vano.lado))}`);
+  if (e.solapa.length) msgs.push(`Se solapa con ${e.solapa.map(id => nombreVano(hab.vanos.find(v => v.id === id))).join(', ')}`);
+  av.hidden = msgs.length === 0;
+  av.textContent = msgs.join(' · ');
+  planoEl('plano-vano-borrar').disabled = lectura;
+}
+
+// Aplica un campo del panel (se llama al «change»: Enter o al salir del campo). Un valor inválido se ignora y se restaura.
+function planoHabEditar(campo) {
+  const h = planoHabSeleccionada();
+  if (!h || planoSoloLectura()) return;
+  const el = planoEl(`plano-hab-${campo}`);
+  let cambio = null;
+  if (campo === 'nombre') {
+    const v = el.value.trim().slice(0, HAB_NOMBRE_MAX).trim();
+    if (v) cambio = { nombre: v }; else planoMostrarTip('El nombre no puede quedar vacío.');
+  } else {
+    const t = el.value.trim(), n = Number(t);
+    if (t !== '' && Number.isFinite(n) && n >= HAB_LADO_MIN && n <= HAB_LADO_MAX) cambio = { [campo]: Math.round(n * 1000) / 1000 };
+    else planoMostrarTip(`El ${campo} debe estar entre ${HAB_LADO_MIN} y ${HAB_LADO_MAX} m.`);
+  }
+  if (cambio) planoTrab.habitaciones = planoTrab.habitaciones.map(x => (x.id === h.id ? { ...x, ...cambio } : x));
+  planoRefrescar();
+  planoPanelActualizar(true);
+}
+
+// Esquina ('no' | 'ne' | 'so' | 'se') cuyo handle está bajo el puntero, solo para la habitación seleccionada con la herramienta V.
+function planoHandleBajo(e) {
+  const h = planoHabSeleccionada();
+  if (!h || planoHerr !== 'select' || planoSoloLectura()) return null;
+  const d = planoDims(), mx = e.clientX - d.left, my = e.clientY - d.top;
+  for (const [k, x, z] of planoEsquinas(h)) {
+    const q = planoAPantalla(x, z);
+    if (Math.abs(mx - q.px) <= PLANO_HANDLE_PX && Math.abs(my - q.py) <= PLANO_HANDLE_PX) return k;
+  }
+  return null;
+}
+
+function planoInsertarPlantilla(nuevas, modo) {
+  const lista = modo === 'anadir' ? planoTrab.habitaciones.slice() : [];
+  if (lista.length + nuevas.length > HAB_MAX) { planoMostrarTip(`Máximo ${HAB_MAX} habitaciones en el plano.`); return false; }
+  for (const n of nuevas) lista.push({ id: siguienteIdHabitacion(lista), ...n });
+  planoTrab.habitaciones = lista;
+  planoSelHab = null; planoArrastreHab = null; planoSelVano = null; planoArrastreVano = null;   // F4c
+  planoRefrescar();
+  return true;
+}
+
+// Se elige una plantilla: si no cabe en el lote se avisa y no se aplica; si ya hay habitaciones, se pregunta Reemplazar / Añadir.
+function planoPlantillaElegida(clave) {
+  planoEl('plano-plantilla').value = '';                   // vuelve al texto «Plantillas…»
+  if (!clave || planoSoloLectura() || !planoTrab) return;
+  const p = Object.prototype.hasOwnProperty.call(PLANTILLAS_HABITACIONES, clave) ? PLANTILLAS_HABITACIONES[clave] : null;
+  if (!p) return;
+  const nuevas = generarPlantilla(clave, planoTrab.lote);
+  if (!nuevas) { planoMostrarTip(`«${p.etiqueta}» no cabe en el lote (necesita ${p.ancho} × ${p.largo} m). Agranda el lote para usarla.`); return; }
+  if (planoTrab.habitaciones.length > 0) {
+    planoPlantillaPend = clave;
+    const nv = totalVanos(planoTrab.habitaciones);                         // F4c (D7): avisa de los vanos que se perderían al reemplazar
+    planoEl('plano-plantilla-txt').textContent = `Ya hay habitaciones en el plano. ¿Qué hago con «${p.etiqueta}»?` + (nv > 0 ? ` (se borrarán también ${nv} ${nv === 1 ? 'vano' : 'vanos'})` : '');
+    planoEl('plano-plantilla-conf').hidden = false;
+    planoEl('plano-plantilla-reemplazar').focus({ preventScroll: true });
+    return;
+  }
+  planoInsertarPlantilla(nuevas, 'reemplazar');
+}
+
+function planoPlantillaResolver(modo) {                    // modo: 'reemplazar' | 'anadir' | null (cancelar)
+  const clave = planoPlantillaPend;
+  planoPlantillaPend = null;
+  planoEl('plano-plantilla-conf').hidden = true;
+  planoEl('plano-overlay').focus({ preventScroll: true });
+  if (!modo || !clave || !planoTrab) return;
+  const nuevas = generarPlantilla(clave, planoTrab.lote);
+  if (nuevas) planoInsertarPlantilla(nuevas, modo);
+}
+
+// ── puntero ──
+function planoPointerDown(e) {
+  const svg = planoEl('plano-svg');
+  if (e.button === 1 || (e.button === 0 && planoEspacio)) {            // pan: botón central o Espacio + arrastrar
+    e.preventDefault();
+    planoPan = { x: e.clientX, y: e.clientY, cx: planoVista.cx, cz: planoVista.cz };
+    svg.classList.add('panning');
+    svg.setPointerCapture?.(e.pointerId);
+    return;
+  }
+  if (e.button !== 0 || planoSoloLectura() && planoHerr !== 'select') return;
+  const libre = planoMundo(e, false), p = planoMundo(e, true);
+  if (planoHerr === 'select') {
+    const esq = planoHandleBajo(e);                                      // F4b: primero los handles de la habitación seleccionada
+    if (esq) {
+      planoArrastre = null;
+      planoArrastreHab = { id: planoSelHab, modo: 'esquina', esquina: esq, orig: planoHabSeleccionada(), w0: libre };
+      svg.setPointerCapture?.(e.pointerId);
+      planoCursor = p;
+      planoRefrescar();
+      return;
+    }
+    const tol = PLANO_TOL_PX / (planoEscala() * planoVista.zoom);
+    const vh = vanoEnHabitaciones(planoTrab.habitaciones, libre.x, libre.z, tol);   // F4c: los vanos van antes que los elementos y las habitaciones
+    if (vh) {
+      planoSelVano = { hab: vh.hab.id, id: vh.vano.id };
+      planoSel = null; planoSelHab = null; planoArrastre = null; planoArrastreHab = null;
+      planoArrastreVano = planoSoloLectura() ? null : { hab: vh.hab.id, id: vh.vano.id, orig: vh.vano, pos0: posicionEnPared(vh.hab, vh.vano.lado, libre.x, libre.z) };
+      if (planoArrastreVano) svg.setPointerCapture?.(e.pointerId);
+      planoCursor = p;
+      planoRefrescar();
+      return;
+    }
+    planoSelVano = null; planoArrastreVano = null;
+    const el = elementoEn(planoTrab.elementos, libre.x, libre.z, tol);
+    planoSel = el ? el.id : null;
+    planoArrastre = el && !planoSoloLectura() ? { id: el.id, orig: el, w0: libre } : null;
+    if (planoArrastre) svg.setPointerCapture?.(e.pointerId);
+    // F4b: sin elemento de F4a bajo el puntero se prueba con las habitaciones (se agarran por todo su cuerpo)
+    const hb = el ? null : habitacionEn(planoTrab.habitaciones, libre.x, libre.z, tol);
+    planoSelHab = hb ? hb.id : null;
+    planoArrastreHab = hb && !planoSoloLectura() ? { id: hb.id, modo: 'mover', orig: hb, w0: libre } : null;
+    if (planoArrastreHab) svg.setPointerCapture?.(e.pointerId);
+  } else if (planoHerr === 'puerta' || planoHerr === 'ventana') {         // F4c: un clic sobre una pared de la habitación seleccionada
+    planoCrearVano(planoHerr, libre);
+  } else if (planoHerr === 'punto') {
+    planoAnadir({ tipo: 'punto', x: p.x, z: p.z });
+  } else if (!planoInicio) {
+    planoInicio = p;
+  } else if (planoHerr === 'linea') {
+    if (distancia(planoInicio.x, planoInicio.z, p.x, p.z) > 0 &&
+      planoAnadir({ tipo: 'linea', x1: planoInicio.x, z1: planoInicio.z, x2: p.x, z2: p.z })) planoInicio = null;
+  } else if (planoHerr === 'habitacion') {                               // F4b: dos clics; si es muy pequeña no se crea
+    const r = normalizarRectangulo(planoInicio.x, planoInicio.z, p.x, p.z);
+    if (!habitacionCreable(r.ancho, r.largo)) {
+      planoMostrarTip(`No se crea: cada lado debe medir entre ${HAB_LADO_MIN} y ${HAB_LADO_MAX} m y el área debe superar 0.01 m².`);
+    } else if (planoAnadirHab(r)) planoInicio = null;
+  } else {
+    const r = normalizarRectangulo(planoInicio.x, planoInicio.z, p.x, p.z);
+    if (r.ancho > 0 && r.largo > 0 && planoAnadir({ tipo: 'rectangulo', ...r })) planoInicio = null;
+  }
+  planoCursor = p;
+  planoRefrescar();
+}
+
+function planoPointerMove(e) {
+  if (!planoTrab) return;
+  if (planoPan) {
+    const s = planoEscala() * planoVista.zoom;
+    const lim = v => Math.max(-PLANO_MAX_COORDENADA, Math.min(PLANO_MAX_COORDENADA, v));
+    planoVista = { ...planoVista, cx: lim(planoPan.cx - (e.clientX - planoPan.x) / s), cz: lim(planoPan.cz + (e.clientY - planoPan.y) / s) };
+    planoRender();
+    return;
+  }
+  const p = planoMundo(e, true);
+  planoCursor = p;
+  planoEl('plano-cursor').textContent = `x: ${p.x.toFixed(2)} m · z: ${p.z.toFixed(2)} m`;
+  if (planoArrastreVano) {                                               // F4c: arrastrar un vano a lo largo de su pared (cambia solo el offset)
+    const a = planoArrastreVano, hab = planoTrab.habitaciones.find(h => h.id === a.hab);
+    const libre = planoMundo(e, false);
+    const pos = hab ? posicionEnPared(hab, a.orig.lado, libre.x, libre.z) : null;
+    const off = pos === null || a.pos0 === null ? null : desplazarVano(hab, a.orig, pos - a.pos0, prefRejilla.visible ? prefRejilla.paso : 0);
+    if (off !== null) {
+      planoTrab.habitaciones = planoTrab.habitaciones.map(h => (h.id === a.hab ? { ...h, vanos: h.vanos.map(v => (v.id === a.id ? { ...v, offset: off } : v)) } : h));
+    }
+    planoRefrescar();
+  } else if (planoArrastre) {
+    const libre = planoMundo(e, false), orig = planoArrastre.orig, anc = anclaElemento(orig);
+    let dx = libre.x - planoArrastre.w0.x, dz = libre.z - planoArrastre.w0.z;
+    if (prefRejilla.visible) { dx = ajustarARejilla(anc.x + dx, prefRejilla.paso) - anc.x; dz = ajustarARejilla(anc.z + dz, prefRejilla.paso) - anc.z; }
+    const movido = moverElemento(orig, dx, dz);
+    if (sanearPlano({ elementos: [movido] }).elementos.length === 1) {             // nunca sacar un elemento del rango válido
+      planoTrab.elementos = planoTrab.elementos.map(x => (x.id === planoArrastre.id ? movido : x));
+    }
+    planoRefrescar();
+  } else if (planoArrastreHab) {                                         // F4b: mover el cuerpo o redimensionar desde una esquina
+    const a = planoArrastreHab, orig = a.orig;
+    let nueva = null;
+    if (a.modo === 'mover') {
+      const libre = planoMundo(e, false);
+      let dx = libre.x - a.w0.x, dz = libre.z - a.w0.z;
+      if (prefRejilla.visible) { dx = ajustarARejilla(orig.x + dx, prefRejilla.paso) - orig.x; dz = ajustarARejilla(orig.z + dz, prefRejilla.paso) - orig.z; }
+      nueva = moverElemento(orig, dx, dz);
+    } else {
+      nueva = redimensionarDesdeEsquina(orig, a.esquina, p.x, p.z);    // p ya viene ajustada a la rejilla si está visible
+    }
+    if (nueva && sanearHabitaciones([nueva]).length === 1) {             // nunca sacarla del rango válido
+      planoTrab.habitaciones = planoTrab.habitaciones.map(h => (h.id === a.id ? nueva : h));
+    }
+    planoRefrescar();
+  } else if (planoInicio) {
+    planoRender();
+  } else if (planoHerr === 'puerta' || planoHerr === 'ventana') {        // F4c: fantasma del vano bajo el cursor
+    const r = planoCalcularVano(planoHerr, planoMundo(e, false));
+    planoVanoPrev = r.vano ? { hab: r.hab, vano: r.vano } : null;
+    planoRender();
+  }
+}
+
+function planoPointerUp(e) {
+  if (planoPan) { planoPan = null; planoEl('plano-svg').classList.remove('panning'); }
+  if (planoArrastre) { planoArrastre = null; planoRefrescar(); }
+  if (planoArrastreHab) { planoArrastreHab = null; planoRefrescar(); }   // F4b
+  if (planoArrastreVano) { planoArrastreVano = null; planoRefrescar(); } // F4c
+  planoEl('plano-svg').releasePointerCapture?.(e.pointerId);
+}
+
+function planoWheel(e) {
+  e.preventDefault();
+  const d = planoDims();
+  const factor = Math.max(0.5, Math.min(2, Math.exp(-e.deltaY * 0.0015)));
+  const z = zoomEnPunto(planoVista, factor, e.clientX - d.left - d.w / 2, e.clientY - d.top - d.h / 2, planoEscala());
+  const lim = v => Math.max(-PLANO_MAX_COORDENADA, Math.min(PLANO_MAX_COORDENADA, v));
+  planoVista = { zoom: z.zoom, cx: lim(z.cx), cz: lim(z.cz) };
+  planoRender();
+}
+
+function planoEncuadrar() { planoVista = { zoom: 1, cx: 0, cz: 0 }; planoRender(); }
+
+// ── abrir / guardar / cerrar ──
+function openPlanoEditor() {
+  const ov = planoEl('plano-overlay');
+  if (!ov || ov.classList.contains('open')) return;
+  if (document.querySelector('[id$="-overlay"].open')) return;           // otro modal abierto: no se apila
+  try { registrar('modal_abierto', { contexto: { modal: 'plano' } }); } catch (e) { }
+  planoTrab = sanearPlano(planoGuardado || planoVacio());                // copia profunda; sin plano guardado → lote 10×10 vacío (C4)
+  planoTrab.rejilla = { ...prefRejilla };
+  planoBase0 = planoHuella(planoTrab);
+  planoHerr = 'select'; planoSel = null; planoInicio = null; planoCursor = null;
+  planoPan = null; planoArrastre = null; planoEspacio = false; planoConfirma = false;
+  planoSelHab = null; planoArrastreHab = null; planoPlantillaPend = null;   // F4b
+  planoSelVano = null; planoArrastreVano = null; planoVanoPrev = null; planoBorrarPend = null;   // F4c
+  planoEl('plano-plantilla-conf').hidden = true;
+  planoEl('plano-vano-conf').hidden = true;
+  matAlAbrirEditor();                                                       // F4d: aviso (una vez por sesión) si hay paredes materializadas
+  planoVista = { zoom: 1, cx: 0, cz: 0 };
+  planoEl('plano-confirma').hidden = true;
+  planoEl('plano-tip').hidden = true;
+  planoEl('plano-cursor').textContent = '';
+  ov.classList.add('open');
+  planoSincronizarControles();
+  planoRefrescar();
+  ov.focus({ preventScroll: true });
+}
+
+function planoGuardarAhora() {
+  if (planoSoloLectura() || !planoTrab) return;
+  planoGuardado = planoSerial();
+  planoBase0 = planoHuella(planoTrab);
+  marcarSucio();
+  planoActualizarUI();
+}
+
+function planoCerrarYa({ guardar = false } = {}) {
+  if (guardar) planoGuardarAhora();
+  // la rejilla es una preferencia de vista: se conserva en el plano ya guardado (si existe) aunque no haya cambios de dibujo
+  if (!planoSoloLectura() && planoGuardado && JSON.stringify(planoGuardado.rejilla) !== JSON.stringify(prefRejilla)) {
+    planoGuardado = { ...planoGuardado, rejilla: { ...prefRejilla } };
+    marcarSucio();
+  }
+  try { registrar('modal_cerrado', { contexto: { modal: 'plano' } }); } catch (e) { }
+  planoEl('plano-overlay').classList.remove('open');
+  planoEl('plano-confirma').hidden = true;
+  planoConfirma = false; planoInicio = null; planoPan = null; planoArrastre = null; planoEspacio = false; planoTrab = null;
+  planoSelHab = null; planoArrastreHab = null; planoPlantillaPend = null;   // F4b
+  planoSelVano = null; planoArrastreVano = null; planoVanoPrev = null; planoBorrarPend = null;   // F4c
+  planoEl('plano-plantilla-conf').hidden = true;
+  planoEl('plano-vano-conf').hidden = true;
+  matAlCerrarEditor();                                                      // F4d
+  planoPanelActualizar();                                                   // oculta el panel (planoTrab ya es null)
+  planoEl('btnPlano')?.focus({ preventScroll: true });
+}
+
+function closePlanoEditor() {
+  if (!planoAbierto()) return;
+  if (planoHayCambios() && !planoSoloLectura()) {                        // C5: con cambios sin guardar se pide confirmación
+    planoConfirma = true;
+    planoEl('plano-confirma').hidden = false;
+    planoEl('plano-conf-guardar').focus({ preventScroll: true });
+    return;
+  }
+  planoCerrarYa();
+}
+
+function planoConfirmaSeguir() {
+  planoConfirma = false;
+  planoEl('plano-confirma').hidden = true;
+  planoEl('plano-overlay').focus({ preventScroll: true });
+}
+
+function planoAlCambiarLote() {
+  const a = Number(planoEl('plano-lote-ancho').value), l = Number(planoEl('plano-lote-largo').value);
+  const ok = v => Number.isFinite(v) && v >= PLANO_LOTE_MIN && v <= PLANO_LOTE_MAX;
+  if (ok(a) && ok(l) && planoEl('plano-lote-ancho').value.trim() !== '' && planoEl('plano-lote-largo').value.trim() !== '') {
+    planoTrab.lote = sanearPlano({ lote: { ancho: a, largo: l } }).lote;
+    planoVista = { zoom: 1, cx: 0, cz: 0 };
+  } else {
+    planoMostrarTip(`El lote debe medir entre ${PLANO_LOTE_MIN} y ${PLANO_LOTE_MAX} m por lado.`);
+  }
+  planoSincronizarControles();
+  planoRefrescar();
+}
+
+// ── teclado ──
+// COMPUERTA: se registra al evaluar el módulo (antes de init()), en captura y solo para keydown. Con el editor cerrado
+// no hace nada (R sigue rotando en 3D). Con el editor abierto ninguna tecla llega al 3D ni a F2.2/F2.4c/F2.4d; keyup no se toca.
+function planoCompuerta(e) {
+  if (!planoAbierto()) return;
+  e.stopImmediatePropagation();
+  planoTecla(e);
+}
+function planoTecla(e) {
+  if (matPend) { if (e.code === 'Escape' && !e.repeat) matResolver(false); return; }   // F4d: diálogo de materializar / desmaterializar
+  if (planoBorrarPend) { if (e.code === 'Escape' && !e.repeat) planoBorrarResolver(false); return; }   // F4c: diálogo de borrar habitación con vanos
+  if (planoPlantillaPend) { if (e.code === 'Escape' && !e.repeat) planoPlantillaResolver(null); return; }   // F4b: diálogo de plantilla
+  if (planoConfirma) { if (e.code === 'Escape' && !e.repeat) planoConfirmaSeguir(); return; }
+  if (planoEscribiendo(e.target)) {
+    if (e.code === 'Enter' || e.code === 'Escape') { e.target.blur(); e.preventDefault(); }
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  switch (e.code) {
+    case 'KeyV': e.preventDefault(); planoElegirHerramienta('select'); break;
+    case 'KeyP': e.preventDefault(); planoElegirHerramienta('punto'); break;
+    case 'KeyL': e.preventDefault(); planoElegirHerramienta('linea'); break;
+    case 'KeyB': e.preventDefault(); planoElegirHerramienta('rectangulo'); break;
+    case 'KeyH': e.preventDefault(); planoElegirHerramienta('habitacion'); break;     // F4b
+    case 'KeyD': e.preventDefault(); planoElegirHerramienta('puerta'); break;         // F4c
+    case 'KeyN': e.preventDefault(); planoElegirHerramienta('ventana'); break;        // F4c
+    case 'KeyR': planoMostrarTip('R rota en 3D. Para rectángulo usa B'); break;   // R queda reservada a la rotación 3D
+    case 'Delete': case 'Backspace': e.preventDefault(); planoBorrarSeleccion(); break;
+    case 'Space': e.preventDefault(); planoEspacio = true; break;
+    case 'Escape':
+      if (e.repeat) break;
+      if (planoInicio) { planoInicio = null; planoRefrescar(); }
+      else if (planoHerr === 'puerta' || planoHerr === 'ventana') planoElegirHerramienta('select');   // F4c (D4): vuelve a V conservando la selección; el 2.º Esc cierra
+      else closePlanoEditor();
+      break;
+    default: break;
+  }
+}
+window.addEventListener('keydown', planoCompuerta, true);
+window.addEventListener('keyup', e => { if (e.code === 'Space') planoEspacio = false; });
+window.addEventListener('blur', () => { planoEspacio = false; });
+
+function configurarPlano() {
+  const svg = planoEl('plano-svg');
+  if (!svg) return;
+  svg.addEventListener('pointerdown', planoPointerDown);
+  svg.addEventListener('pointermove', planoPointerMove);
+  svg.addEventListener('pointerup', planoPointerUp);
+  svg.addEventListener('pointercancel', planoPointerUp);
+  svg.addEventListener('wheel', planoWheel, { passive: false });
+  svg.addEventListener('contextmenu', e => e.preventDefault());
+  svg.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
+  document.querySelectorAll('#plano-overlay [data-herr]').forEach(b => b.addEventListener('click', () => planoElegirHerramienta(b.dataset.herr)));
+  planoEl('plano-borrar').addEventListener('click', planoBorrarSeleccion);
+  planoEl('plano-guardar').addEventListener('click', planoGuardarAhora);
+  planoEl('plano-cerrar').addEventListener('click', closePlanoEditor);
+  planoEl('plano-encuadrar').addEventListener('click', planoEncuadrar);
+  planoEl('plano-conf-guardar').addEventListener('click', () => planoCerrarYa({ guardar: true }));
+  planoEl('plano-conf-descartar').addEventListener('click', () => planoCerrarYa());
+  planoEl('plano-conf-seguir').addEventListener('click', planoConfirmaSeguir);
+  planoEl('plano-rejilla-visible').addEventListener('change', e => {
+    prefRejilla = { ...prefRejilla, visible: e.target.checked };
+    planoSincronizarControles(); planoRender();
+  });
+  planoEl('plano-rejilla-paso').addEventListener('change', e => {
+    const paso = Number(e.target.value);
+    prefRejilla = { ...prefRejilla, paso: PLANO_PASOS_REJILLA.includes(paso) ? paso : PLANO_PASO_DEFECTO };
+    planoSincronizarControles(); planoRender();
+  });
+  planoEl('plano-lote-ancho').addEventListener('change', planoAlCambiarLote);
+  planoEl('plano-lote-largo').addEventListener('change', planoAlCambiarLote);
+  // F4b: panel de la habitación, plantillas y su diálogo (el botón «Habitación» ya queda enlazado por [data-herr])
+  for (const k of ['nombre', 'ancho', 'largo']) planoEl(`plano-hab-${k}`).addEventListener('change', () => planoHabEditar(k));
+  planoEl('plano-hab-borrar').addEventListener('click', planoBorrarSeleccion);
+  planoEl('plano-plantilla').addEventListener('change', e => planoPlantillaElegida(e.target.value));
+  planoEl('plano-plantilla-reemplazar').addEventListener('click', () => planoPlantillaResolver('reemplazar'));
+  planoEl('plano-plantilla-anadir').addEventListener('click', () => planoPlantillaResolver('anadir'));
+  planoEl('plano-plantilla-cancelar').addEventListener('click', () => planoPlantillaResolver(null));
+  // F4c: panel del vano y diálogo de borrar una habitación con vanos (los botones Puerta / Ventana ya quedan enlazados por [data-herr])
+  for (const k of ['tipo', 'ancho', 'alto', 'offset', 'lado']) planoEl(`plano-vano-${k}`).addEventListener('change', () => planoVanoEditar(k));
+  planoEl('plano-vano-borrar').addEventListener('click', planoBorrarSeleccion);
+  planoEl('plano-vano-conf-borrar').addEventListener('click', () => planoBorrarResolver(true));
+  planoEl('plano-vano-conf-cancelar').addEventListener('click', () => planoBorrarResolver(false));
+  if (window.ResizeObserver) new ResizeObserver(() => planoRender()).observe(planoEl('plano-lienzo'));
+  const nota = document.createElement('span');
+  nota.id = 'plano-rejilla-nota'; nota.hidden = true; nota.className = 'plano-etq';
+  nota.textContent = 'Rejilla demasiado densa para dibujarla (el imán sigue activo): acerca el zoom.';
+  planoEl('plano-pie').insertBefore(nota, planoEl('plano-cursor'));
+  configurarMaterializacion();                                              // F4d
+}
+
+// ── F4d · MATERIALIZACIÓN DEL PLANO EN 3D ───────────────────────────────────
+// El botón «Materializar plano» del editor convierte las habitaciones (y sus vanos) en paredes 3D con huecos reales, SIN CSG: cada pared
+// es un conjunto de cajas sólidas alrededor de los huecos (generarParedConHuecos, calculos.js) fundidas en UNA malla por pared
+// (Mesh.MergeMeshes). Todas cuelgan de UN objeto agregado «paredes_plano» en objList. Los datos viven solo en progreso.plano.materializado
+// (snapshot compacto, aditivo; guardado.js no se toca: serializarObjeto no guarda userData, así que el objeto agregado NO va en
+// estado.objetos y se regenera desde el snapshot al cargar). El objeto agregado:
+//   · no cuenta para Programar (countWalls y validateHouse solo miran wall_*) y no es una pieza del catálogo;
+//   · no colisiona con las piezas ni es apoyo (no está en COLLISION_TYPES / TIPOS_APOYO_AVISO / TIPOS_SOPORTE_NACIMIENTO);
+//   · SÍ bloquea la cámara (TIPOS_SOLIDOS_CAMARA); Rayos X la deja pasar;
+//   · no se selecciona, mueve, gira, clona ni borra pieza a pieza (selectObject lo ignora): se gestiona desde el editor (Materializar /
+//     Desmaterializar). Sus mallas no son «pickables»: un clic sobre una pared generada atraviesa hasta lo que haya detrás.
+const PARED_PLANO_TIPO = 'paredes_plano';
+const PARED_PLANO_ETIQUETA = 'Paredes del plano';
+const PARED_PLANO_EMOJI = '🧱';
+const PARED_PLANO_COLOR = '#B0B0B0';                                  // P4: gris claro neutro (materiales realistas: F12)
+const MAT_LIMITE_BYTES = 90 * 1024;                                    // P5: el servidor rechaza cuerpos de más de 100 KB (express.json()); se rechaza antes de llegar
+const MAT_OPCIONES = Object.freeze({ altura: PARED_ALTURA_DEFECTO, grosor: PARED_GROSOR_DEFECTO, alfeizar: PARED_ALFEIZAR_DEFECTO });   // P3: sin interfaz en F4d
+const MAT_TEXTO_REMAT = 'Ya hay paredes materializadas. ¿Rematerializar? (se borrarán las generadas)';
+const MAT_NOTA_REMAT = 'Si rematerializas, las paredes generadas se regenerarán. Las piezas 3D manuales no se tocan, pero las que estén dentro de paredes generadas pueden quedar flotando.';
+let matSnapshot = null;                                                // snapshot compacto de lo materializado (es lo que se guarda) o null
+let matObjeto = null;                                                  // entrada de objList del objeto agregado, o null
+let matResumen = null;                                                 // { paredes, rectangulos, vanos, recortados, sinHueco } de lo generado
+let matPend = null;                                                    // 'remat' | 'desmat' mientras el diálogo de confirmación está abierto
+let matAvisoVisto = false;                                             // el aviso de edición se muestra una sola vez por sesión (no se guarda)
+let matUltimaMs = null;                                                // duración de la última construcción de mallas 3D (medida para las pruebas)
+let matUltimaTotalMs = null;                                           // duración total del último «Materializar» (paredes + tamaño + mallas + guardado local), en ms
+
+function matMaterial() {
+  if (!MAT.paredesPlano) {
+    const m = new PBRMaterial('paredes_plano', scene);
+    m.albedoColor = Color3.FromHexString(PARED_PLANO_COLOR);
+    m.roughness = 0.85; m.metallic = 0;
+    MAT.paredesPlano = m;
+  }
+  return MAT.paredesPlano;
+}
+
+// Construye el objeto agregado (sin añadirlo a objList). Una malla fundida por pared; si algo falla se libera todo lo creado y se relanza.
+function matConstruirObjeto(paredes) {
+  const id = objIdCounter++;
+  const root = new TransformNode('obj_' + id + '_' + PARED_PLANO_TIPO, scene);
+  root.userData = { id, type: PARED_PLANO_TIPO, label: PARED_PLANO_ETIQUETA, emoji: PARED_PLANO_EMOJI };
+  const material = matMaterial();
+  try {
+    for (const p of paredes) {
+      const horizontal = p.orientacion === 'h';
+      const cajas = generarParedConHuecos(p).map((r, j) => {
+        const caja = MeshBuilder.CreateBox(`pared_plano_${p.id}_caja_${j}`, {
+          width: horizontal ? r.u1 - r.u0 : p.grosor, height: r.y1 - r.y0, depth: horizontal ? p.grosor : r.u1 - r.u0,
+        }, scene);
+        caja.position.set(horizontal ? p.x1 + (r.u0 + r.u1) / 2 : p.x1, (r.y0 + r.y1) / 2, horizontal ? p.z1 : p.z1 + (r.u0 + r.u1) / 2);
+        return caja;
+      });
+      if (!cajas.length) continue;
+      const malla = cajas.length === 1 ? cajas[0] : Mesh.MergeMeshes(cajas, true, true);   // true, true: libera las cajas; índices de 32 bits
+      if (!malla) throw new Error('MergeMeshes no devolvió ninguna malla');
+      malla.name = `pared_plano_${p.id.slice(1)}`;                       // p3 → pared_plano_3
+      malla.metadata = { paredPlano: p.id, habitaciones: p.habitaciones.slice() };
+      malla.parent = root;
+      malla.material = material;
+      malla.isPickable = false;                                          // un clic sobre la pared atraviesa hasta lo que haya detrás
+      malla.receiveShadows = true;
+      malla.checkCollisions = true;                                      // cámara (sincronizarColisionesCamara lo mantiene)
+      if (shadowGen) shadowGen.addShadowCaster(malla, false);
+    }
+  } catch (err) {
+    root.getChildMeshes().forEach(m => { try { if (shadowGen) shadowGen.removeShadowCaster(m); } catch (_) { } m.dispose(); });
+    root.dispose();
+    throw err;
+  }
+  return { id, type: PARED_PLANO_TIPO, label: PARED_PLANO_ETIQUETA, emoji: PARED_PLANO_EMOJI, node: root };
+}
+
+function matBorrarObjeto() {
+  if (!matObjeto) return;
+  const o = matObjeto;
+  o.node.getChildMeshes().forEach(m => { try { if (shadowGen) shadowGen.removeShadowCaster(m); } catch (_) { } m.dispose(); });
+  o.node.dispose();
+  objList = objList.filter(x => x !== o);
+  matObjeto = null; matResumen = null;
+}
+
+// Mantiene planoGuardado alineado con matSnapshot (la copia que se guarda se construye siempre desde matSnapshot, pero así lo que ve el editor al abrir coincide).
+function matSincronizarGuardado() {
+  if (!planoGuardado) return;
+  const { materializado, ...resto } = planoGuardado;
+  planoGuardado = matSnapshot ? { ...resto, materializado: matSnapshot } : resto;
+}
+
+// Tamaño (bytes) del cuerpo del PUT que se enviaría con ese plano y ese snapshot: {proyecto_id, slot, estado, progreso}; el progreso viaja dos veces.
+function matBytesGuardado(plano, mat) {
+  const snap = snapshotActual({ plano, mat });
+  return new TextEncoder().encode(JSON.stringify({ proyecto_id: 2147483647, slot: 1, estado: snap.estado, progreso: snap.progreso })).length;
+}
+
+// Carga: regenera las paredes desde el snapshot guardado. Una casa sin el campo no genera nada. Si el 3D falla se conserva el snapshot (no se pierde al guardar).
+function matRestaurar(entrada) {
+  const limpio = sanearMaterializado(entrada);
+  if (!limpio) return;
+  matSnapshot = limpio;
+  try {
+    const { habitaciones, opciones } = expandirMaterializado(limpio);
+    const paredes = generarParedes3D(habitaciones, opciones);
+    const t0 = performance.now();
+    matObjeto = matConstruirObjeto(paredes);
+    matUltimaMs = performance.now() - t0;
+    matResumen = resumirMaterializacion(habitaciones, paredes);
+    objList.push(matObjeto);
+    updateObjListUI();
+    aplicarTexturasExistentes();                                          // Presentación 20-nov · Bloque A
+  } catch (err) {
+    matObjeto = null; matResumen = null;
+    console.warn('No se pudieron regenerar las paredes del plano:', err);
+  }
+}
+
+const matTextoResumen = r => `${r.paredes} ${r.paredes === 1 ? 'pared generada' : 'paredes generadas'}, ${r.vanos} ${r.vanos === 1 ? 'vano' : 'vanos'}`;
+
+function matActualizarUI() {
+  const b = planoEl('plano-materializar');
+  if (!b) return;
+  const lectura = planoSoloLectura();
+  b.disabled = lectura;
+  planoEl('plano-desmaterializar').disabled = lectura || !matObjeto;
+  const est = planoEl('plano-mat-estado');
+  est.textContent = matObjeto && matResumen ? matTextoResumen(matResumen) + matExtras(matResumen) : '';
+  cubiertaActualizarUI();                                                 // Presentación 20-nov · Bloque B
+  replanteoActualizarUI();                                                // F5
+  cimActualizarUI();                                                      // F6a
+}
+
+function matExtras(r) {
+  const x = [];
+  if (r.recortados) x.push(`${r.recortados} ${r.recortados === 1 ? 'vano recortado' : 'vanos recortados'} por la pared`);
+  if (r.sinHueco) x.push(`${r.sinHueco} ${r.sinHueco === 1 ? 'vano fuera de las paredes (sin hueco)' : 'vanos fuera de las paredes (sin hueco)'}`);
+  return x.length ? ' · ' + x.join(' · ') : '';
+}
+
+function matAlAbrirEditor() {
+  matPend = null;
+  planoEl('plano-mat-conf').hidden = true;
+  const mostrar = !!matObjeto && !matAvisoVisto && !planoSoloLectura();
+  planoEl('plano-mat-aviso').hidden = !mostrar;
+  if (mostrar) matAvisoVisto = true;
+}
+
+function matAlCerrarEditor() {
+  matPend = null;
+  planoEl('plano-mat-conf').hidden = true;
+  planoEl('plano-mat-aviso').hidden = true;
+}
+
+function matPedir(modo) {
+  matPend = modo;
+  const rem = modo === 'remat';
+  planoEl('plano-mat-conf-txt').textContent = rem ? MAT_TEXTO_REMAT : `Se borrarán ${matResumen ? matResumen.paredes : 0} paredes generadas. Las piezas manuales no se tocan.`;
+  const nota = planoEl('plano-mat-conf-nota');
+  nota.textContent = rem ? MAT_NOTA_REMAT : '';
+  nota.hidden = !rem;
+  planoEl('plano-mat-conf-ok').textContent = rem ? 'Rematerializar' : 'Desmaterializar';
+  planoEl('plano-mat-conf').hidden = false;
+  planoEl('plano-mat-conf-cancelar').focus({ preventScroll: true });
+}
+
+function matResolver(confirmar) {
+  const modo = matPend;
+  matPend = null;
+  planoEl('plano-mat-conf').hidden = true;
+  planoEl('plano-overlay').focus({ preventScroll: true });
+  if (!confirmar || !planoTrab) return;
+  if (modo === 'remat') matEjecutar();
+  else if (modo === 'desmat') matDesmaterializar();
+}
+
+function materializarPlano() {
+  if (planoSoloLectura() || !planoTrab || matPend) return;
+  let habs;
+  try { habs = sanearHabitaciones(planoTrab.habitaciones); } catch (_) { habs = []; }
+  if (!habs.length) { planoMostrarTip('El plano no tiene habitaciones: dibuja al menos una para materializarlo. No se generó ninguna pared.'); return; }
+  if (matObjeto) { matPedir('remat'); return; }
+  matEjecutar();
+}
+
+function matEjecutar() {
+  let nuevo = null;
+  const tIni = performance.now();
+  try {
+    const habs = sanearHabitaciones(planoTrab.habitaciones);
+    if (!habs.length) { planoMostrarTip('El plano no tiene habitaciones: dibuja al menos una para materializarlo. No se generó ninguna pared.'); return; }
+    const paredes = generarParedes3D(habs, MAT_OPCIONES);
+    const resumen = resumirMaterializacion(habs, paredes);
+    const mat = compactarMaterializado(habs, MAT_OPCIONES);
+    const bytes = matBytesGuardado(sanearPlano({ ...planoTrab, rejilla: prefRejilla, materializado: mat }), mat);
+    if (bytes > MAT_LIMITE_BYTES) {
+      planoMostrarTip(`El plano con paredes ocuparía ${(bytes / 1024).toFixed(1)} KB al guardarse y el límite es ${MAT_LIMITE_BYTES / 1024} KB: no se materializó. Reduce habitaciones o vanos.`);
+      return;
+    }
+    const t0 = performance.now();
+    nuevo = matConstruirObjeto(paredes);                                // si falla, lo anterior queda como estaba
+    matUltimaMs = performance.now() - t0;
+    matBorrarObjeto();
+    matObjeto = nuevo; nuevo = null;
+    matSnapshot = mat; matResumen = resumen;
+    objList.push(matObjeto);
+    planoGuardarAhora();                                                // el plano y su materialización se guardan juntos (coherentes)
+    updateObjListUI();
+    matActualizarUI();
+    matUltimaTotalMs = performance.now() - tIni;
+    aplicarTexturasExistentes();                                        // Presentación 20-nov · Bloque A (fuera de la medición de F4d)
+    extrasPlanoAlMaterializar(habs);                                    // Presentación 20-nov: cubierta (si había) y pisos se ajustan a las paredes nuevas
+    const avisos = [];
+    if (resumen.rectangulos > PARED_RECT_AVISO) avisos.push(`Hay ${resumen.rectangulos} rectángulos de pared: el 3D puede ir más lento.`);
+    planoMostrarTip(matTextoResumen(resumen) + matExtras(resumen) + (avisos.length ? ' · ' + avisos.join(' ') : ''));
+  } catch (err) {
+    console.warn('No se pudo materializar el plano:', err);
+    if (nuevo) { nuevo.node.getChildMeshes().forEach(m => { try { if (shadowGen) shadowGen.removeShadowCaster(m); } catch (_) { } m.dispose(); }); nuevo.node.dispose(); }
+    planoMostrarTip('No se pudo materializar el plano. No se generó ninguna pared.');
+  }
+}
+
+function desmaterializarPlano() {
+  if (planoSoloLectura() || !planoTrab || matPend) return;
+  if (!matObjeto) { planoMostrarTip('No hay paredes materializadas.'); return; }
+  matPedir('desmat');
+}
+
+function matDesmaterializar() {
+  matBorrarObjeto();
+  matSnapshot = null;
+  extrasPlanoAlDesmaterializar();                                          // Presentación 20-nov: sin paredes no hay cubierta ni pisos
+  matSincronizarGuardado();
+  marcarSucio();
+  updateObjListUI();
+  matActualizarUI();
+  planoMostrarTip('Paredes generadas borradas. Las piezas manuales no se tocaron.');
+}
+
+function configurarMaterializacion() {
+  planoEl('plano-materializar').addEventListener('click', materializarPlano);
+  planoEl('plano-desmaterializar').addEventListener('click', desmaterializarPlano);
+  planoEl('plano-cubierta').addEventListener('click', cubiertaPulsada);          // Presentación 20-nov · Bloque B
+  planoEl('plano-mat-conf-ok').addEventListener('click', () => matResolver(true));
+  planoEl('plano-mat-conf-cancelar').addEventListener('click', () => matResolver(false));
+  planoEl('plano-mat-aviso-cerrar').addEventListener('click', () => { planoEl('plano-mat-aviso').hidden = true; });
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// PRESENTACIÓN 20-NOV · Bloque A · Texturas procedurales
+// Ladrillo en las paredes materializadas (F4d) y tierra en el suelo (F3). Solo cambia el aspecto: las texturas no se guardan
+// (se regeneran al cargar) y no se tocan geometría, colisiones ni datos. Si algo falla, queda el material liso de antes.
+// ══════════════════════════════════════════════════════════════════════════════
+const TEX_METROS_PARED = 2;                                            // el ladrillo mide lo mismo en cualquier pared (2 m por repetición de la textura)
+const TEX_METROS_SUELO = 3;
+let texLadrillo = null, texTierra = null;
+
+function aplicarTexturasExistentes() {
+  try {
+    if (!scene) return;
+    if (matObjeto) {                                                   // paredes del plano → ladrillo
+      texLadrillo = texLadrillo || crearTexturaLadrillo(scene);
+      matObjeto.node.getChildMeshes().forEach(m => aplicarTextura(m, texLadrillo, { metrosPorTile: TEX_METROS_PARED }));
+    }
+    if (MAT.ground) {                                                  // suelo (el original y los segmentos de la excavación F3) → tierra
+      if (!texTierra) { texTierra = crearTexturaTierra(scene); MAT.ground.albedoColor = new Color3(1, 1, 1); }
+      scene.meshes.filter(m => m.name === 'ground' || m.name.startsWith('ground_seg_'))
+        .forEach(m => aplicarTextura(m, texTierra, { metrosPorTile: TEX_METROS_SUELO }));
+    }
+  } catch (err) {
+    console.warn('No se pudieron aplicar las texturas:', err);
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// PRESENTACIÓN 20-NOV · Bloque B · Cubierta a dos aguas
+// Botón «Añadir cubierta» del editor del plano: techo de dos faldones (pendiente 27 %, A.9) sobre las habitaciones materializadas.
+// Es una superposición fuera de objList (no se selecciona, no colisiona, no entra en Programar ni en el panel de piezas); sus datos
+// viven en progreso.plano.cubierta (aditivo: la clave solo existe si hay cubierta) y se regenera al cargar la casa.
+// ══════════════════════════════════════════════════════════════════════════════
+let cubiertaDatos = null;                                              // { bbox: {minX, maxX, minZ, maxZ} } (lo que se guarda) o null
+let cubiertaObjeto = null;                                             // objeto agregado de cubierta_lite.js o null
+let texTecho = null;
+
+function cubiertaBorrar() {
+  if (!cubiertaObjeto) return;
+  const o = cubiertaObjeto;
+  cubiertaObjeto = null;
+  o.meshes.forEach(m => { try { if (shadowGen) shadowGen.removeShadowCaster(m); } catch (_) { } m.dispose(); });
+  o.nodo.dispose();
+}
+
+// (Re)construye la cubierta desde cubiertaDatos. Si falla, no queda nada a medias.
+function cubiertaConstruir() {
+  cubiertaBorrar();
+  if (!cubiertaDatos || !scene) return;
+  texTecho = texTecho || crearTexturaTecho(scene);
+  texLadrillo = texLadrillo || crearTexturaLadrillo(scene);
+  const altura = matSnapshot && Number.isFinite(matSnapshot.altura) ? matSnapshot.altura : PARED_ALTURA_DEFECTO;
+  cubiertaObjeto = crearCubierta(scene, cubiertaDatos.bbox, texTecho, { texturaFronton: texLadrillo, alturaPared: altura });
+  cubiertaObjeto.meshes.forEach(m => { if (shadowGen) shadowGen.addShadowCaster(m, false); });
+}
+
+function cubiertaActualizarUI() {
+  const b = planoEl('plano-cubierta');
+  if (!b) return;
+  b.disabled = planoSoloLectura();
+  b.textContent = cubiertaObjeto ? '🏠 Quitar cubierta' : '🏠 Añadir cubierta';
+}
+
+function cubiertaPulsada() {
+  if (planoSoloLectura() || !planoTrab || matPend) return;
+  if (cubiertaObjeto) {                                                // segunda pulsación: la quita
+    cubiertaBorrar(); cubiertaDatos = null;
+    marcarSucio(); cubiertaActualizarUI();
+    planoMostrarTip('Cubierta quitada.');
+    return;
+  }
+  let bbox = null;
+  try { if (matObjeto && matSnapshot) bbox = calcularBoundingBoxHabitaciones(expandirMaterializado(matSnapshot).habitaciones); } catch (_) { bbox = null; }
+  if (!bbox) { planoMostrarTip('No hay habitaciones. Materializa primero.'); return; }
+  cubiertaDatos = { bbox };
+  try {
+    cubiertaConstruir();
+  } catch (err) {
+    console.warn('No se pudo crear la cubierta:', err);
+    cubiertaBorrar(); cubiertaDatos = null;
+    planoMostrarTip('No se pudo crear la cubierta.');
+    return;
+  }
+  marcarSucio(); cubiertaActualizarUI();
+  planoMostrarTip(`Cubierta a dos aguas: pendiente ${Math.round(cubiertaObjeto.pendiente * 100)} % (A.9), cumbrera a ${cubiertaObjeto.alturaCumbrera.toFixed(2)} m.`);
+}
+
+// Valida lo guardado en progreso.plano.cubierta: devuelve { bbox } o null (nunca lanza).
+function cubiertaSanear(entrada) {
+  try {
+    const b = entrada && entrada.bbox;
+    if (!b || ![b.minX, b.maxX, b.minZ, b.maxZ].every(n => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= 100)) return null;
+    if (!(b.maxX > b.minX) || !(b.maxZ > b.minZ)) return null;
+    return { bbox: { minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ } };
+  } catch (_) { return null; }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// PRESENTACIÓN 20-NOV · Bloque D · Pisos por habitación
+// Al materializar, cada habitación recibe un piso (plano a 1 cm sobre el suelo) con la textura que le toca por su nombre:
+// baño/cocina → cerámica · sala/comedor/dormitorio/habitación → madera · otro → concreto. Superposición fuera de objList (sin
+// selección, sin colisión). No se guarda aparte: se regenera de lo materializado + los nombres del plano (sanearPlano no conoce claves nuevas).
+// ══════════════════════════════════════════════════════════════════════════════
+const PISO_Y = 0.01;
+const PISO_METROS = { madera: 2, ceramica: 3, concreto: 4 };            // metros del mundo por repetición de la textura (cerámica de 0.375 m, tablón de 0.25 m)
+let pisosObjeto = null;                                                // { nodo, meshes, tipos } o null
+let texPiso = {};                                                      // texturas creadas (se reutilizan)
+let matPiso = {};                                                      // materiales por tipo de piso
+
+function pisosBorrar() {
+  if (!pisosObjeto) return;
+  const o = pisosObjeto;
+  pisosObjeto = null;
+  o.meshes.forEach(m => m.dispose());
+  o.nodo.dispose();
+}
+
+function pisoMaterial(tipo) {
+  if (!matPiso[tipo]) {
+    const fabrica = { madera: crearTexturaMadera, ceramica: crearTexturaCeramica, concreto: crearTexturaConcreto }[tipo];
+    texPiso[tipo] = texPiso[tipo] || fabrica(scene);
+    const m = new PBRMaterial('piso_' + tipo, scene);
+    m.albedoColor = new Color3(1, 1, 1);
+    m.roughness = tipo === 'ceramica' ? 0.3 : tipo === 'madera' ? 0.6 : 0.92; m.metallic = 0;
+    m.albedoTexture = texPiso[tipo];
+    matPiso[tipo] = m;
+  }
+  return matPiso[tipo];
+}
+
+// habitaciones: [{ id, x, z, ancho, largo, nombre }]. Reemplaza los pisos que hubiera. Si algo falla no queda nada a medias.
+function pisosConstruir(habitaciones) {
+  pisosBorrar();
+  if (!scene || !Array.isArray(habitaciones) || !habitaciones.length) return;
+  const nodo = new TransformNode('pisos_plano', scene);
+  nodo.metadata = { generadoPorPlano: true, tipo: 'piso' };
+  nodo.userData = { generadoPorPlano: true, tipo: 'piso' };
+  const meshes = [], tipos = {};
+  try {
+    for (const h of habitaciones) {
+      const tipo = texturaPisoPorNombre(h.nombre);
+      const m = MeshBuilder.CreateGround(`piso_hab_${h.id}`, { width: h.ancho, height: h.largo, subdivisions: 1 }, scene);
+      m.parent = nodo;
+      m.position.set(h.x + h.ancho / 2, PISO_Y, h.z + h.largo / 2);
+      m.material = pisoMaterial(tipo);
+      m.isPickable = false; m.checkCollisions = false; m.receiveShadows = true;
+      m.metadata = { generadoPorPlano: true, tipo: 'piso', habitacion: h.id, textura: tipo };
+      m.computeWorldMatrix(true);
+      proyectarUVMundo(m, PISO_METROS[tipo]);
+      meshes.push(m);
+      tipos[h.id] = tipo;
+    }
+  } catch (err) {
+    meshes.forEach(m => m.dispose());
+    nodo.dispose();
+    throw err;
+  }
+  pisosObjeto = { nodo, meshes, tipos };
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// PRESENTACIÓN 20-NOV · Bloque C · Puertas y ventanas en 3D (opcional)
+// Marco de 4 barras en cada hueco de F4d; la puerta lleva una hoja de 4 cm y la ventana un vidrio azul claro semitransparente.
+// Se posicionan con los mismos huecos que ya cortaron las paredes (generarParedes3D: lado, offset, ancho y alto del vano). Superposición
+// fuera de objList (sin selección, sin colisión), fundida en 3 mallas (marcos, hojas, vidrios); se regenera como los pisos.
+// ══════════════════════════════════════════════════════════════════════════════
+const VANO3D_BARRA = 0.06;                                             // m, ancho de cada barra del marco
+const VANO3D_HOJA = 0.04;                                              // m, grosor de la hoja de la puerta
+let vanos3DObjeto = null;                                              // { nodo, meshes, total } o null
+let matVano3D = null;
+
+function vanos3DBorrar() {
+  if (!vanos3DObjeto) return;
+  const o = vanos3DObjeto;
+  vanos3DObjeto = null;
+  o.meshes.forEach(m => m.dispose());
+  o.nodo.dispose();
+}
+
+function vano3DMateriales() {
+  if (!matVano3D) {
+    const pbr = (nombre, color, rough, metal = 0) => {
+      const m = new PBRMaterial(nombre, scene);
+      m.albedoColor = new Color3(...color); m.roughness = rough; m.metallic = metal; return m;
+    };
+    const vidrio = pbr('vano_vidrio', [0.62, 0.82, 0.97], 0.08);
+    vidrio.alpha = 0.3; vidrio.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHABLEND; vidrio.backFaceCulling = false;
+    matVano3D = { marco: pbr('vano_marco', [0.42, 0.26, 0.12], 0.65), hoja: pbr('vano_hoja', [0.33, 0.19, 0.08], 0.6), vidrio };
+  }
+  return matVano3D;
+}
+
+// paredes: lo que devuelve generarParedes3D (cada pared con sus huecos). Reemplaza lo que hubiera.
+function crearPuertasVentanas3D(paredes) {
+  vanos3DBorrar();
+  if (!scene || !Array.isArray(paredes)) return;
+  const grupos = { marco: [], hoja: [], vidrio: [] };
+  const vistos = new Set();
+  let total = 0, n = 0;
+  try {
+    for (const p of paredes) {
+      const horizontal = p.orientacion === 'h';
+      const d = p.grosor + 0.02;                                       // el marco sobresale 1 cm por cada cara de la pared
+      for (const h of p.huecos || []) {
+        const clave = [p.id, h.tipo, h.u0, h.u1, h.y0, h.y1].join('|');
+        if (vistos.has(clave)) continue;                               // la misma pared compartida puede traer el vano repetido
+        vistos.add(clave);
+        const ancho = h.u1 - h.u0, alto = h.y1 - h.y0;
+        if (!(ancho > 2 * VANO3D_BARRA + 0.02) || !(alto > 2 * VANO3D_BARRA)) continue;   // hueco demasiado pequeño para llevar marco
+        const uc = (h.u0 + h.u1) / 2, b = VANO3D_BARRA;
+        const caja = (grupo, a, y, h2, u, prof) => {                   // a: largo a lo largo de la pared; prof: grosor atravesando la pared
+          const m = MeshBuilder.CreateBox(`vano3d_${n++}`, { width: horizontal ? a : prof, height: h2, depth: horizontal ? prof : a }, scene);
+          m.position.set(horizontal ? p.x1 + u : p.x1, y, horizontal ? p.z1 : p.z1 + u);
+          grupos[grupo].push(m);
+        };
+        const umbral = h.tipo === 'puerta' ? 0.03 : b;                 // la puerta lleva un umbral bajo en vez de una barra inferior alta
+        caja('marco', b, h.y0 + alto / 2, alto, uc - ancho / 2 + b / 2, d);        // jamba izquierda
+        caja('marco', b, h.y0 + alto / 2, alto, uc + ancho / 2 - b / 2, d);        // jamba derecha
+        caja('marco', ancho - 2 * b, h.y1 - b / 2, b, uc, d);                       // dintel
+        caja('marco', ancho - 2 * b, h.y0 + umbral / 2, umbral, uc, d);             // umbral / antepecho
+        if (h.tipo === 'puerta') caja('hoja', ancho - 2 * b, h.y0 + umbral + (alto - umbral - b) / 2, alto - umbral - b, uc, VANO3D_HOJA);
+        else caja('vidrio', ancho - 2 * b, h.y0 + umbral + (alto - umbral - b) / 2, alto - umbral - b, uc, 0.01);
+        total++;
+      }
+    }
+    const nodo = new TransformNode('vanos_plano', scene);
+    nodo.metadata = { generadoPorPlano: true, tipo: 'vanos' };
+    nodo.userData = { generadoPorPlano: true, tipo: 'vanos' };
+    const mats = vano3DMateriales(), meshes = [];
+    try {
+      for (const g of ['marco', 'hoja', 'vidrio']) {
+        if (!grupos[g].length) continue;
+        const caja0 = grupos[g];
+        const m = caja0.length === 1 ? caja0[0] : Mesh.MergeMeshes(caja0, true, true);
+        if (!m) throw new Error('MergeMeshes no devolvió ninguna malla');
+        grupos[g] = [];
+        m.name = 'vanos_3d_' + g;
+        m.parent = nodo; m.material = mats[g];
+        m.isPickable = false; m.checkCollisions = false; m.receiveShadows = true;
+        m.metadata = { generadoPorPlano: true, tipo: 'vanos', grupo: g };
+        meshes.push(m);
+      }
+    } catch (err) {
+      meshes.forEach(m => m.dispose()); nodo.dispose(); throw err;
+    }
+    vanos3DObjeto = { nodo, meshes, total };
+  } catch (err) {
+    Object.values(grupos).flat().forEach(m => { try { m.dispose(); } catch (_) { } });
+    throw err;
+  }
+}
+
+function extrasPlanoLimpiar() {
+  cubiertaBorrar(); cubiertaDatos = null;
+  pisosBorrar();
+  vanos3DBorrar();
+}
+
+// Carga: regenera lo que el alumno añadió encima de las paredes. Sin paredes materializadas no se genera nada.
+function restaurarExtrasPlano(planoCrudo) {
+  try {
+    extrasPlanoLimpiar();
+    if (!matObjeto || !matSnapshot || !planoCrudo) return;
+    const c = cubiertaSanear(planoCrudo.cubierta);
+    if (c) { cubiertaDatos = c; cubiertaConstruir(); }
+  } catch (err) {
+    cubiertaBorrar(); cubiertaDatos = null;
+    console.warn('No se pudo regenerar la cubierta:', err);
+  }
+  try {                                                                // pisos: se derivan de lo materializado y de los nombres del plano (no se guardan aparte)
+    if (!matObjeto || !matSnapshot) return;
+    const nombres = new Map((planoGuardado ? planoGuardado.habitaciones : []).map(h => [h.id, h.nombre]));
+    pisosConstruir(expandirMaterializado(matSnapshot).habitaciones.map(h => ({ ...h, nombre: nombres.get(h.id) ?? h.nombre })));
+  } catch (err) {
+    pisosBorrar();
+    console.warn('No se pudieron regenerar los pisos:', err);
+  }
+  try {                                                                // puertas y ventanas 3D: mismos huecos que cortaron las paredes
+    if (!matObjeto || !matSnapshot) return;
+    const { habitaciones, opciones } = expandirMaterializado(matSnapshot);
+    crearPuertasVentanas3D(generarParedes3D(habitaciones, opciones));
+  } catch (err) {
+    vanos3DBorrar();
+    console.warn('No se pudieron regenerar las puertas y ventanas 3D:', err);
+  }
+}
+
+// Tras (re)materializar: la cubierta que ya hubiera se ajusta a las habitaciones nuevas.
+function extrasPlanoAlMaterializar(habs) {
+  try {
+    if (cubiertaDatos) {
+      const bbox = calcularBoundingBoxHabitaciones(habs);
+      if (bbox) { cubiertaDatos = { bbox }; cubiertaConstruir(); } else { cubiertaBorrar(); cubiertaDatos = null; }
+    }
+  } catch (err) {
+    cubiertaBorrar(); cubiertaDatos = null;
+    console.warn('No se pudo ajustar la cubierta:', err);
+  }
+  try { pisosConstruir(habs); } catch (err) { pisosBorrar(); console.warn('No se pudieron crear los pisos:', err); }
+  try { crearPuertasVentanas3D(generarParedes3D(habs, MAT_OPCIONES)); } catch (err) { vanos3DBorrar(); console.warn('No se pudieron crear las puertas y ventanas 3D:', err); }
+  if (cubiertaDatos) marcarSucio();                                    // el rectángulo de la cubierta pudo cambiar: se guarda con el siguiente autoguardado
+  cubiertaActualizarUI();
+}
+
+function extrasPlanoAlDesmaterializar() {
+  extrasPlanoLimpiar();
+  cubiertaActualizarUI();
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// F5 · REPLANTEO BÁSICO
+// 5a: estacas en las esquinas únicas de las habitaciones del plano GUARDADO y ejes numerados (1, 2, 3… oeste→este; A, B, C… sur→norte).
+// 5b: tabla de medidas por habitación (4 lados, 2 diagonales, escuadra 3-4-5): medido, calculado, E, T = D·ER y veredicto (E > T → repetir).
+// La lógica es pura (replanteo.js); aquí solo viven la superposición 3D y el panel. La superposición está FUERA de objList (no se selecciona,
+// no colisiona, no entra en Programar ni en el panel de piezas) y sus mallas llevan los prefijos estaca_ / eje_. Los datos viven en
+// progreso.replanteo (aditivo, nivel de progreso: la clave solo existe si el alumno replanteó) y se regeneran al cargar. No necesita materializar.
+// ══════════════════════════════════════════════════════════════════════════════
+const REP_ALTURA_POSTE = 0.6;
+let repEstacas = [];                                                   // estacas {id, x, z, dx, dz} en mm; vacío = «Sin replanteo»
+let repOculto = false;                                                 // C2: ver / ocultar (se guarda)
+let repNodo = null;                                                    // TransformNode 'replanteo_plano' con las mallas estaca_* y eje_*
+let repMallas = new Map();                                             // id de estaca → { poste, cabeza, etq }
+let repHabSel = null;                                                  // habitación cuyas medidas muestra el panel (no se guarda)
+let repAviso = '';                                                     // C1: último aviso al validar una desviación (no se guarda)
+let repFirmaLista = '', repFirmaHabs = '';                             // evitan reconstruir el DOM (y perder el foco) en cada refresco
+let repMatPoste = null, repMatCabeza = null;
+
+const repHabitaciones = () => (planoGuardado && Array.isArray(planoGuardado.habitaciones) ? planoGuardado.habitaciones : []);
+const repEstado = () => estadoReplanteo(repEstacas, repHabitaciones());
+const repEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function repEtiqueta3D(nombre, texto, ancho, alto, fondo) {
+  const dt = new DynamicTexture('rep_dt_' + nombre, { width: 128, height: 64 }, scene, false);
+  const ctx = dt.getContext();
+  ctx.clearRect(0, 0, 128, 64);
+  ctx.fillStyle = fondo; ctx.fillRect(2, 2, 124, 60);
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 34px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(texto, 64, 34);
+  dt.hasAlpha = true; dt.update();
+  const mat = new StandardMaterial('rep_mat_' + nombre, scene);
+  mat.diffuseTexture = dt; mat.emissiveColor = Color3.White(); mat.disableLighting = true; mat.backFaceCulling = false; mat.useAlphaFromDiffuseTexture = true;
+  const m = MeshBuilder.CreatePlane(nombre, { width: ancho, height: alto }, scene);
+  m.material = mat; m.billboardMode = Mesh.BILLBOARDMODE_ALL; m.isPickable = false; m.checkCollisions = false;
+  m.parent = repNodo;
+  return m;
+}
+
+function repPosicionar(e) {
+  const m = repMallas.get(e.id);
+  if (!m) return;
+  const p = posicionEstaca(e);
+  m.poste.position.set(p.x, REP_ALTURA_POSTE / 2, p.z);
+  m.cabeza.position.set(p.x, REP_ALTURA_POSTE + 0.05, p.z);
+  m.etq.position.set(p.x, REP_ALTURA_POSTE + 0.4, p.z);
+}
+
+function repBorrar3D() {
+  if (!repNodo) return;
+  repNodo.getChildMeshes(false).forEach(m => {
+    const mat = m.material;
+    m.dispose(false, false);
+    if (mat && mat.name.startsWith('rep_mat_')) { try { mat.diffuseTexture?.dispose(); } catch (_) { } mat.dispose(); }
+  });
+  repNodo.dispose();
+  repNodo = null; repMallas = new Map();
+}
+
+// (Re)construye la superposición desde repEstacas. Si falla no queda nada a medias.
+function repConstruir3D() {
+  repBorrar3D();
+  if (!repEstacas.length || !scene) return;
+  repMatPoste = repMatPoste || Object.assign(new StandardMaterial('rep_poste', scene), { diffuseColor: Color3.FromHexString('#C9A66B') });
+  repMatCabeza = repMatCabeza || Object.assign(new StandardMaterial('rep_cabeza', scene), { diffuseColor: Color3.FromHexString('#E53935'), emissiveColor: Color3.FromHexString('#4A0D0B') });
+  repNodo = new TransformNode('replanteo_plano', scene);
+  try {
+    for (const e of repEstacas) {
+      const poste = MeshBuilder.CreateCylinder(`estaca_${e.id}_poste`, { diameter: 0.06, height: REP_ALTURA_POSTE, tessellation: 10 }, scene);
+      const cabeza = MeshBuilder.CreateCylinder(`estaca_${e.id}_cabeza`, { diameter: 0.1, height: 0.1, tessellation: 10 }, scene);
+      poste.material = repMatPoste; cabeza.material = repMatCabeza;
+      const etq = repEtiqueta3D(`estaca_${e.id}_etq`, e.id, 0.55, 0.28, 'rgba(8,16,40,.85)');
+      for (const m of [poste, cabeza, etq]) { m.parent = repNodo; m.isPickable = false; m.checkCollisions = false; m.renderingGroupId = 1; }   // grupo 1: las estacas se ven aunque las paredes materializadas las rodeen
+      repMallas.set(e.id, { poste, cabeza, etq });
+      repPosicionar(e);
+    }
+    const ejes = ejesDe(repEstacas), xs = ejes.columnas.map(v => v / 1000), zs = ejes.filas.map(v => v / 1000);
+    const x0 = xs[0] - 1, x1 = xs[xs.length - 1] + 1, z0 = zs[0] - 1, z1 = zs[zs.length - 1] + 1;
+    const lineas = [...xs.map(x => [new Vector3(x, 0.04, z0), new Vector3(x, 0.04, z1)]), ...zs.map(z => [new Vector3(x0, 0.04, z), new Vector3(x1, 0.04, z)])];
+    const ls = MeshBuilder.CreateLineSystem('eje_lineas', { lines: lineas }, scene);
+    ls.color = new Color3(0.3, 0.85, 1); ls.isPickable = false; ls.parent = repNodo;
+    if (xs.length + zs.length <= 60) {
+      xs.forEach((x, i) => { repEtiqueta3D(`eje_col_${i + 1}`, String(i + 1), 0.4, 0.2, 'rgba(14,90,130,.9)').position.set(x, 0.25, z0 - 0.25); });
+      zs.forEach((z, i) => { repEtiqueta3D(`eje_fila_${letraFila(i)}`, letraFila(i), 0.4, 0.2, 'rgba(14,90,130,.9)').position.set(x0 - 0.25, 0.25, z); });
+    }
+  } catch (err) { repBorrar3D(); throw err; }
+  repNodo.setEnabled(!repOculto);
+}
+
+const repNum = n => n.toFixed(4);
+function repTablaMedidas(m) {
+  const fila = x => `<tr class="${x.ok ? 'ok' : 'repetir'}" title="${repEsc(TEXTO_FORMULA_T)}"><th scope="row">${repEsc(x.nombre)}</th><td>${repNum(x.medido)}</td><td>${repNum(x.calculado)}</td>` +
+    `<td>${repNum(x.E)}</td><td>${repNum(x.T)}</td><td>${x.ok ? '✓ Se acepta' : '✗ Repetir la medición'}</td></tr>`;
+  const grupo = t => `<tr class="grupo"><th colspan="6" scope="colgroup">${t}</th></tr>`;
+  const esc = m.escuadras.map(x => (x.aplicable ? fila(x) : `<tr class="na"><th scope="row">${repEsc(x.nombre)}</th><td colspan="5">No aplicable: no caben ${x.orientacion === 'a' ? '3 m en x y 4 m en z' : '4 m en x y 3 m en z'}</td></tr>`));
+  return `<table><thead><tr><th>Medida</th><th>Medido (m)</th><th>Calculado (m)</th><th>E (m)</th><th>T (m)</th><th>Veredicto</th></tr></thead><tbody>` +
+    grupo('Lados') + m.lados.map(fila).join('') + grupo('Diagonales') + m.diagonales.map(fila).join('') + grupo('Escuadra 3-4-5') + esc.join('') + '</tbody></table>';
+}
+
+function repRenderPanel(estado, lectura) {
+  const est = planoEl('replanteo-estado-txt');
+  est.textContent = TEXTOS_ESTADO[estado]; est.dataset.estado = estado;
+  const av = planoEl('replanteo-aviso');
+  av.textContent = repAviso; av.hidden = !repAviso;
+  const firma = repEstacas.map(e => `${e.id}:${e.x},${e.z}`).join('|') + (lectura ? '#L' : '');
+  if (firma !== repFirmaLista) {                                       // la lista de estacas (con sus campos de texto) solo se rehace si cambió el conjunto
+    repFirmaLista = firma;
+    planoEl('replanteo-estacas').innerHTML = repEstacas.map(e => `<div class="rep-fila"><b>${e.id}</b><span>${(e.x / 1000).toFixed(2)} ; ${(e.z / 1000).toFixed(2)} m</span>` +
+      ['dx', 'dz'].map(k => `<label>${k} <input type="text" inputmode="numeric" class="rep-dev" data-estaca="${e.id}" data-eje="${k}" value="${e[k]}" autocomplete="off" ` +
+        `aria-label="Desviación ${k} de la estaca ${e.id} (mm)" ${lectura ? 'disabled' : ''}> mm</label>`).join('') + '</div>').join('');
+  }
+  const habs = repHabitaciones(), sel = planoEl('replanteo-hab');
+  const fh = habs.map(h => h.id + h.nombre).join('|');
+  if (fh !== repFirmaHabs) { repFirmaHabs = fh; sel.innerHTML = habs.map(h => `<option value="${repEsc(h.id)}">${repEsc(h.nombre)}</option>`).join(''); }
+  if (!habs.some(h => h.id === repHabSel)) repHabSel = habs.length ? habs[0].id : null;
+  sel.value = repHabSel ?? '';
+  const cont = planoEl('replanteo-medidas'), resumen = planoEl('replanteo-resumen');
+  const h = habs.find(x => x.id === repHabSel), m = estado === ESTADO_VIGENTE && h ? medidasHabitacion(h, repEstacas) : null;
+  if (!m) { cont.innerHTML = ''; resumen.textContent = estado === ESTADO_VIGENTE ? '' : TEXTOS_ESTADO[estado]; return; }
+  const r = resumenMedidas(m);
+  resumen.textContent = r.repetir ? `${r.repetir} de ${r.total} medidas superan la tolerancia: repite la medición.` : `Las ${r.total} medidas están dentro de la tolerancia.`;
+  cont.innerHTML = repTablaMedidas(m);
+}
+
+function replanteoActualizarUI() {
+  const b = planoEl('plano-replantear');
+  if (!b) return;
+  const lectura = planoSoloLectura(), hay = repEstacas.length > 0, estado = repEstado();
+  b.disabled = lectura;
+  b.textContent = hay ? '📐 Volver a replantear' : '📐 Replantear';
+  const v = planoEl('plano-replanteo-ver');
+  v.disabled = !hay; v.textContent = repOculto ? '👁 Ver replanteo' : '🙈 Ocultar replanteo';
+  const e = planoEl('plano-replanteo-estado');
+  e.textContent = TEXTOS_ESTADO[estado]; e.dataset.estado = estado;
+  planoEl('replanteo-panel').hidden = !hay;
+  if (hay) repRenderPanel(estado, lectura);
+}
+
+function replantear() {
+  if (planoSoloLectura()) return;
+  if (planoHayCambios()) { planoMostrarTip('Guarda el plano antes de replantear: hay cambios sin guardar.'); return; }
+  const previas = repEstacas, oculto = repOculto;
+  const nuevas = crearEstacas(repHabitaciones(), previas);
+  if (!nuevas.length) { planoMostrarTip('El plano guardado no tiene habitaciones: dibuja y guarda al menos una para replantear.'); return; }
+  try {
+    repEstacas = nuevas; repOculto = false;
+    if (matBytesGuardado(planoGuardado, matSnapshot) > MAT_LIMITE_BYTES) throw new Error('límite de tamaño');
+    repConstruir3D();
+  } catch (err) {
+    repEstacas = previas; repOculto = oculto;
+    try { repConstruir3D(); } catch (_) { repBorrar3D(); }
+    planoMostrarTip('No se pudo replantear: el guardado superaría el límite de tamaño o falló el 3D.');
+    return;
+  }
+  repFirmaLista = ''; repAviso = '';
+  marcarSucio(); replanteoActualizarUI();
+  const ej = ejesDe(nuevas);
+  planoMostrarTip(`Replanteo: ${nuevas.length} ${nuevas.length === 1 ? 'estaca' : 'estacas'}, ejes 1–${ej.columnas.length} y A–${letraFila(ej.filas.length - 1)}. Cierra el editor para verlas en 3D.`);
+}
+
+function repAlternar() {                                               // C2
+  if (!repEstacas.length) return;
+  repOculto = !repOculto;
+  if (repNodo) repNodo.setEnabled(!repOculto);
+  if (!planoSoloLectura()) marcarSucio();
+  replanteoActualizarUI();
+}
+
+function repAplicarDesviacion(input) {                                 // C1
+  if (planoSoloLectura()) return;
+  const e = repEstacas.find(s => s.id === input.dataset.estaca), k = input.dataset.eje === 'dz' ? 'dz' : 'dx';
+  if (!e) return;
+  const r = validarDesviacion(input.value);
+  if (!r.valido) {
+    repAviso = `Estaca ${e.id}: ${r.aviso}`; input.value = String(e[k]);                   // no se aplica: se restaura el valor anterior
+  } else {
+    repAviso = r.ajustado ? `Estaca ${e.id}: ${r.aviso}` : '';
+    input.value = String(r.valor);
+    if (r.valor !== e[k]) { e[k] = r.valor; repPosicionar(e); marcarSucio(); }
+  }
+  replanteoActualizarUI();
+}
+
+function replanteoLimpiar() {
+  repBorrar3D();
+  repEstacas = []; repOculto = false; repAviso = ''; repHabSel = null; repFirmaLista = ''; repFirmaHabs = '';
+}
+
+// Carga: valida lo guardado (nunca lanza) y regenera la superposición. Si el 3D falla se conservan los datos.
+function restaurarReplanteo(entrada) {
+  replanteoLimpiar();
+  const s = sanearReplanteo(entrada);
+  if (s) {
+    repEstacas = s.estacas; repOculto = s.oculto;
+    try { repConstruir3D(); } catch (err) { repBorrar3D(); console.warn('No se pudo regenerar el replanteo:', err); }
+  }
+  replanteoActualizarUI();
+}
+
+function configurarReplanteo() {
+  if (!planoEl('plano-replantear')) return;
+  planoEl('plano-replantear').addEventListener('click', replantear);
+  planoEl('plano-replanteo-ver').addEventListener('click', repAlternar);
+  planoEl('replanteo-estacas').addEventListener('change', ev => { if (ev.target.classList?.contains('rep-dev')) repAplicarDesviacion(ev.target); });
+  planoEl('replanteo-hab').addEventListener('change', ev => { repHabSel = ev.target.value; replanteoActualizarUI(); });
+  planoEl('replanteo-nota').textContent = `${TEXTO_FORMULA_T}. D = distancia calculada de proyecto. ${TEXTO_CRITERIO} ${TEXTO_345}`;
+}
+configurarReplanteo();
+
+// ══════════════════════════════════════════════════════════════════════════════
+// F6a · ZANJAS DE CIMENTACIÓN
+// Una zanja bajo cada pared del plano GUARDADO (las mismas paredes que F4d: la pared compartida es una sola zanja), de 250 mm (1 piso) o 300 mm
+// (2 pisos) de ancho (NSR-10, Tabla E.2.2-1) y 0.54 m de profundidad por defecto (editable). Los huecos son REALES: el terreno se recompone como el
+// complemento de (fosa de F3 ∪ zanjas), no se dibuja nada encima. La lógica (unión de zanjas, volumen sin doble conteo, geometría, avisos, estado,
+// guardado) es pura y vive en cimentacion.js; aquí solo viven el 3D y el panel.
+// Convivencia con F3: setGroundHole / clearGroundHole llevan una guarda al principio. Sin zanjas no hacen nada distinto de F3; con zanjas, delegan
+// en cimRecomponerTerreno. F3 no pasa la profundidad de la fosa a setGroundHole, así que la recomposición completa (terreno + paredes y fondo de
+// las zanjas, que dependen de esa profundidad) se hace en un microtask, cuando F3 ya terminó de crear su fosa y excavacionData está al día.
+// Los datos viven en progreso.cimentacion (aditivo: la clave solo existe si hay zanjas) y se regeneran al cargar. La superposición está FUERA de objList
+// (no se selecciona, no colisiona, no entra en Programar ni en el panel de piezas); sus mallas son zanja_floor y zanja_wall bajo el nodo zanjas_root,
+// y el terreno recompuesto son ground_seg_z y zone_seg_z. No necesita materializar. El 3D reutiliza los materiales de la excavación (MAT.excFloor / excWall).
+// ══════════════════════════════════════════════════════════════════════════════
+let cimZ = null;                                                       // modelo de las zanjas (cimentacion.js) o null = «Sin zanjas»
+let cimHabiaGuardado = false;                                          // hubo zanjas guardadas o restauradas en esta sesión: al rellenarlas se envía null para borrarlas del servidor
+let cimSuspendido = false;                                             // el 3D falló: se conservan los datos (y el guardado) pero F3 vuelve a mandar sobre el terreno
+let cimNodo = null;                                                    // TransformNode 'zanjas_root' con zanja_floor y zanja_wall
+let cimMallasTerreno = [];                                             // ground_seg_z y zone_seg_z (también están en groundHoleSegments: así clearGroundHole de F3 las elimina)
+let cimPendiente = false;                                              // hay una recomposición completa programada (microtask)
+let cimCache = { clave: '', z: null, excavado: false, resumen: null, avisos: [] };
+let cimFirmaPanel = '';                                                // evita reconstruir el DOM del panel en cada refresco
+
+const cimHayZanjas = () => cimZ !== null && !cimSuspendido;           // lo consultan las guardas de setGroundHole / clearGroundHole
+const cimHabitaciones = () => (planoGuardado && Array.isArray(planoGuardado.habitaciones) ? planoGuardado.habitaciones : []);
+const cimEstado = () => estadoCimentacion(cimZ, cimHabitaciones());
+const cimFosa = () => fosaDesde(excavacionData);
+const cimRects = z => rectangulosZanja(paredesZanja(z.habitaciones), z.ancho);
+const cimN = (n, d = 2) => n.toFixed(d).replace('.', ',');
+
+// Malla de cuadriláteros: quads = [{ p: [4 puntos [x, y, z] en m], n: [nx, ny, nz] }]. El orden de los índices se elige para que la cara frontal
+// mire hacia n (Babylon, mano izquierda: cara frontal si cross(p1−p0, p2−p0)·n < 0). Las UV son planas por la normal dominante (el suelo las
+// reescribe luego con proyectarUVMundo). Sin colisiones ni selección.
+function cimMalla(nombre, quads, material) {
+  if (!quads.length) return null;
+  const pos = [], nor = [], uv = [], idx = [];
+  for (const { p, n } of quads) {
+    const o = pos.length / 3;
+    for (const v of p) {
+      pos.push(v[0], v[1], v[2]); nor.push(n[0], n[1], n[2]);
+      if (Math.abs(n[1]) > 0.5) uv.push(v[0], v[2]); else if (Math.abs(n[0]) > 0.5) uv.push(v[2], v[1]); else uv.push(v[0], v[1]);
+    }
+    const a = [p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]], b = [p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]];
+    const c = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    if (c[0] * n[0] + c[1] * n[1] + c[2] * n[2] < 0) idx.push(o, o + 1, o + 2, o, o + 2, o + 3); else idx.push(o, o + 2, o + 1, o, o + 3, o + 2);
+  }
+  const m = new Mesh(nombre, scene);
+  const vd = new VertexData();
+  vd.positions = pos; vd.normals = nor; vd.uvs = uv; vd.indices = idx;
+  vd.applyToMesh(m);
+  m.material = material; m.isPickable = false; m.checkCollisions = false;
+  return m;
+}
+const cimCuadro = (r, yM) => ({ p: [[r.x0 / 1000, yM, r.z0 / 1000], [r.x0 / 1000, yM, r.z1 / 1000], [r.x1 / 1000, yM, r.z1 / 1000], [r.x1 / 1000, yM, r.z0 / 1000]], n: [0, 1, 0] });
+const cimMuro = m => {
+  const c = m.c / 1000, a0 = m.a0 / 1000, a1 = m.a1 / 1000, y0 = m.y0 / 1000, y1 = m.y1 / 1000;
+  return m.eje === 'x'
+    ? { p: [[c, y0, a0], [c, y1, a0], [c, y1, a1], [c, y0, a1]], n: [m.n, 0, 0] }
+    : { p: [[a0, y0, c], [a0, y1, c], [a1, y1, c], [a1, y0, c]], n: [0, 0, m.n] };
+};
+
+function cimBorrar3D() {
+  if (!cimNodo) return;
+  cimNodo.getChildMeshes(false).forEach(m => { try { m.dispose(); } catch (_) { } });
+  cimNodo.dispose();
+  cimNodo = null;
+}
+
+// Fondo y paredes de las zanjas (solo lo que baja respecto de la fosa de F3, si la hay). Si una zanja más honda que la fosa la cruza, el piso sólido
+// de F3 (exc_floor) taparía la zanja: se oculta y el piso de la fosa lo dibuja cimentacion.js con las zanjas recortadas (pisoFosa).
+function cimZanjas3D(fosa) {
+  cimBorrar3D();
+  const ef = scene ? scene.getMeshByName('exc_floor') : null;
+  if (!cimZ || !scene) { if (ef) ef.isVisible = true; return; }
+  const geo = geometriaZanjas(recortarRectangulos(cimRects(cimZ), CIM_TERRENO_MM), cimZ.prof, fosa);
+  cimNodo = new TransformNode('zanjas_root', scene);
+  try {
+    const suelo = cimMalla('zanja_floor', [...geo.suelos, ...geo.pisoFosa].map(r => cimCuadro(r, r.y / 1000)), MAT.excFloor);
+    if (suelo) { suelo.receiveShadows = true; suelo.parent = cimNodo; }
+    const muros = cimMalla('zanja_wall', geo.muros.map(cimMuro), MAT.excWall);
+    if (muros) muros.parent = cimNodo;
+  } catch (err) { cimBorrar3D(); throw err; }
+  if (ef) ef.isVisible = !geo.fosaPerforada;
+}
+
+// Terreno = cuadrado − (fosa ∪ zanjas), en ground (±13 m) y zone_fill (±10 m): una malla por capa. fosa: { x0, x1, z0, z1 } en mm o null.
+// Hace lo mismo que clearGroundHole + setGroundHole de F3 (oculta los originales, sustituye los segmentos), sin pasar por sus guardas.
+function cimTerreno(fosa) {
+  if (!scene || !cimZ) return;
+  const huecos = cimRects(cimZ);
+  if (fosa) huecos.push({ x0: fosa.x0, x1: fosa.x1, z0: fosa.z0, z1: fosa.z1 });
+  groundHoleSegments.forEach(m => { try { m.dispose(); } catch (_) { } });
+  groundHoleSegments = []; cimMallasTerreno = [];
+  const ground = scene.getMeshByName('ground'), zonaOriginal = scene.getMeshByName('zone_fill');
+  if (ground) ground.isVisible = false;
+  if (zonaOriginal) zonaOriginal.isVisible = false;
+  const g = cimMalla('ground_seg_z', complementoTerreno(huecos, CIM_TERRENO_MM).map(r => cimCuadro(r, 0)), MAT.ground);
+  const z = cimMalla('zone_seg_z', complementoTerreno(huecos, CIM_ZONA_MM).map(r => cimCuadro(r, 0.001)), zonaOriginal?.material || MAT.ground);
+  for (const m of [g, z]) if (m) { m.receiveShadows = true; cimMallasTerreno.push(m); }
+  groundHoleSegments = [...cimMallasTerreno];
+  aplicarTexturasExistentes();                                         // los segmentos del suelo también llevan tierra (ground_seg_ …)
+}
+
+// Recomposición completa leyendo la fosa de F3 de excavacionData. El 3D va primero (puede fallar): el terreno no se abre si no hay fondo que ver.
+function cimRecomponer() {
+  const fosa = cimFosa();
+  cimZanjas3D(fosa);
+  cimTerreno(fosa);
+}
+
+function cimProgramarRecomposicion() {
+  if (cimPendiente) return;
+  cimPendiente = true;
+  queueMicrotask(() => {
+    cimPendiente = false;
+    if (!cimHayZanjas()) return;
+    try { cimRecomponer(); } catch (err) { cimSuspender(err); }
+  });
+}
+
+// Destino de las dos guardas de F3. fosa = [xMin, xMax, zMin, zMax] en m (lo que recibe setGroundHole) o null (clearGroundHole).
+function cimRecomponerTerreno(fosa) {
+  if (!scene) return;
+  try {
+    cimTerreno(Array.isArray(fosa)
+      ? { x0: Math.round(fosa[0] * 1000), x1: Math.round(fosa[1] * 1000), z0: Math.round(fosa[2] * 1000), z1: Math.round(fosa[3] * 1000) } : null);
+  } catch (err) { cimSuspender(err); return; }
+  cimProgramarRecomposicion();                                         // las paredes y el fondo dependen de la profundidad de la fosa, que F3 aún no ha fijado
+}
+
+// Devuelve el terreno y la fosa de F3 a su estado sin zanjas (con las guardas inactivas: cimZ null o suspendido).
+function cimDesmontar() {
+  cimBorrar3D();
+  if (!scene) return;
+  const ef = scene.getMeshByName('exc_floor');
+  if (ef) ef.isVisible = true;
+  clearGroundHole();                                                   // F3: elimina las mallas del terreno de las zanjas y vuelve a mostrar el original
+  cimMallasTerreno = [];
+  const e = excavacionData;
+  if (fosaDesde(e)) setGroundHole(-e.ancho / 2, e.ancho / 2, -e.largo / 2, e.largo / 2);   // como lo hace crearGeometriaExcavacion (centrada en el origen)
+}
+
+// El 3D falló: se conservan los datos (el guardado no los pierde) y F3 recupera el terreno.
+function cimSuspender(err) {
+  console.warn('No se pudo dibujar las zanjas (los datos se conservan):', err);
+  cimSuspendido = true;
+  try { cimDesmontar(); } catch (_) { cimBorrar3D(); }
+}
+
+function cimQuitar() {                                                 // sin marcarSucio
+  const hubo = cimZ !== null || cimNodo !== null || cimMallasTerreno.length > 0;
+  cimZ = null; cimSuspendido = false;
+  if (hubo) cimDesmontar();
+}
+
+function cimLimpiar() {                                                // al cargar: nada de lo anterior sobrevive
+  cimQuitar();
+  cimHabiaGuardado = false; cimFirmaPanel = ''; cimCache = { clave: '', z: null, excavado: false, resumen: null, avisos: [] };
+}
+
+// ── Panel y botones ───────────────────────────────────────────────────────────
+function cimPoblarSuelo() {                                            // 11 filas de A.1: 9 con factor y 2 deshabilitadas por no tenerlo (igual que el modal de F3)
+  const sel = planoEl('cim-suelo');
+  if (!sel || sel.options.length > 0) return;
+  for (const [id, fila] of Object.entries(A1_FACTORES_SUELO.filas)) {
+    const f = fila.factor_banco_suelto.valor, op = document.createElement('option');
+    op.value = id;
+    if (f === null) { op.textContent = `${fila.nombre} — sin factor`; op.disabled = true; op.title = EXC_TEXTO_SIN_FACTOR; }
+    else { op.textContent = `${fila.nombre} — ×${f.toFixed(2)}`; op.title = `${fila.nombre}: 1 m³ en banco = ${f.toFixed(2)} m³ suelto`; }
+    sel.appendChild(op);
+  }
+  sel.value = SUELO_POR_DEFECTO;
+}
+
+function cimLeer() {                                                   // opciones escritas en el panel; prof = resultado de validarProfundidad
+  const prof = validarProfundidad(planoEl('cim-prof').value), retiro = Number(planoEl('cim-retiro').value);
+  return { prof, op: { pisos: Number(planoEl('cim-pisos').value), prof: prof.mm, suelo: planoEl('cim-suelo').value, retiro: Number.isFinite(retiro) ? retiro / 100 : undefined } };
+}
+
+function cimSincronizarForm(z) {                                       // tras cargar: el panel muestra lo que se excavó
+  planoEl('cim-pisos').value = String(z.pisos);
+  planoEl('cim-prof').value = String(z.prof / 1000);
+  planoEl('cim-suelo').value = z.suelo;
+  planoEl('cim-retiro').value = String(Math.round(z.retiro * 100));
+  planoEl('cim-retiro-val').textContent = `${Math.round(z.retiro * 100)} %`;
+}
+
+// Resultados y avisos de lo excavado o, si aún no hay zanjas, de una vista previa con el plano guardado y las opciones del panel (memoizado).
+function cimCalculos() {
+  const excavado = cimZ !== null, fosa = cimFosa(), rep = repEstado();
+  const z = excavado ? cimZ : crearZanjas(cimHabitaciones(), cimLeer().op);
+  const clave = JSON.stringify([excavado, z ? serializarCimentacion(z) : null, fosa, rep]);
+  if (clave !== cimCache.clave) {
+    cimCache = { clave, z, excavado, resumen: z ? resumenZanjas(z, fosa) : null, avisos: z ? avisosZanjas(z, { estadoReplanteo: rep }) : [] };
+  }
+  return cimCache;
+}
+
+function cimRenderPanel(estado, lectura) {
+  const est = planoEl('cim-estado-txt');
+  est.textContent = TEXTOS_ESTADO_CIM[estado]; est.dataset.estado = estado;
+  for (const id of ['cim-pisos', 'cim-prof', 'cim-suelo', 'cim-retiro']) planoEl(id).disabled = lectura;
+  planoEl('cim-retiro-val').textContent = `${planoEl('cim-retiro').value} %`;
+  const pv = validarProfundidad(planoEl('cim-prof').value), aviso = planoEl('cim-aviso-prof');
+  aviso.textContent = pv.valido ? '' : pv.aviso; aviso.hidden = pv.valido;
+  const c = cimCalculos(), r = c.resumen;
+  let modo = r === null ? 'Guarda un plano con habitaciones para calcular las zanjas.' : c.excavado ? 'Zanjas excavadas' : 'Vista previa (aún sin excavar)';
+  if (c.excavado && !lectura) {
+    const f = cimLeer().op, z = c.z;
+    if (f.pisos !== z.pisos || f.prof !== z.prof || f.suelo !== z.suelo || Math.abs((f.retiro ?? z.retiro) - z.retiro) > 1e-9) modo += ' · los cambios del panel se aplican con «Volver a excavar»';
+  }
+  const fila = (k, etq, txt, valor = '') => `<dt>${etq}</dt><dd data-k="${k}"${valor === '' ? '' : ` data-valor="${valor}"`}>${txt}</dd>`;
+  const filas = r === null ? '' : [
+    fila('zanjas', 'Zanjas (una por pared)', String(r.zanjas), r.zanjas),
+    fila('longitud', 'Longitud de los ejes', `${cimN(r.longitudM, 2)} m`, r.longitudM),
+    fila('seccion', 'Sección (ancho × profundidad)', `${cimN(r.anchoM)} × ${cimN(r.profM)} m`),
+    fila('area', 'Área en planta', `${cimN(r.areaM2)} m²`, r.areaM2),
+    fila('volumen', 'Volumen en banco', `${cimN(r.volumen)} m³`, r.volumen),
+    r.volumenEnFosa > 0 ? fila('enfosa', 'Ya excavado por la fosa de F3', `${cimN(r.volumenEnFosa)} m³`, r.volumenEnFosa) : '',
+    fila('factor', 'Factor banco→suelto (A.1)', cimN(r.factor), r.factor),
+    fila('suelto', 'Volumen suelto', `${cimN(r.suelto)} m³`, r.suelto),
+    fila('aretirar', `A retirar (${Math.round(c.z.retiro * 100)} %)`, `${cimN(r.viajes.aRetirar)} m³`, r.viajes.aRetirar),
+    fila('viajes', `Viajes de volqueta (${PARAMETROS.volqueta_m3.valor} m³)`, `${r.viajes.viajes} (${cimN(r.viajes.viajesSinRedondear)} sin redondear)`, r.viajes.viajes),
+  ].join('');
+  const avisos = c.avisos.map(a => `<li data-codigo="${a.codigo}">${repEsc(a.texto)}</li>`).join('');
+  const firma = `${modo}|${filas}|${avisos}`;
+  if (firma === cimFirmaPanel) return;
+  cimFirmaPanel = firma;
+  planoEl('cim-modo').textContent = modo;
+  planoEl('cim-resultados').innerHTML = filas;
+  planoEl('cim-avisos').innerHTML = avisos;
+}
+
+function cimActualizarUI() {
+  const b = planoEl('plano-zanjas');
+  if (!b) return;
+  const lectura = planoSoloLectura(), hay = cimZ !== null, estado = cimEstado();
+  b.disabled = lectura;
+  b.textContent = hay ? '🕳️ Volver a excavar' : '🕳️ Excavar zanjas';
+  const rell = planoEl('plano-zanjas-rellenar');
+  rell.hidden = !hay; rell.disabled = lectura || !hay;
+  const e = planoEl('plano-zanjas-estado');
+  e.textContent = TEXTOS_ESTADO_CIM[estado]; e.dataset.estado = estado;
+  cimRenderPanel(estado, lectura);
+}
+
+function cimExcavar() {
+  if (planoSoloLectura()) return;
+  if (planoHayCambios()) { planoMostrarTip('Guarda el plano antes de excavar las zanjas: hay cambios sin guardar.'); return; }
+  const { prof, op } = cimLeer();
+  if (!prof.valido) { planoMostrarTip(prof.aviso); cimActualizarUI(); return; }
+  const z = crearZanjas(cimHabitaciones(), op);
+  if (!z) { planoMostrarTip('El plano guardado no tiene habitaciones: dibuja y guarda al menos una para excavar zanjas.'); return; }
+  const previa = cimZ, suspendida = cimSuspendido;
+  try {
+    cimZ = z; cimSuspendido = false;
+    if (matBytesGuardado(planoGuardado, matSnapshot) > MAT_LIMITE_BYTES) throw new Error('límite de tamaño');
+    cimRecomponer();
+  } catch (err) {
+    cimZ = previa; cimSuspendido = suspendida;
+    try { if (cimHayZanjas()) cimRecomponer(); else cimDesmontar(); } catch (_) { cimBorrar3D(); }
+    planoMostrarTip('No se pudieron excavar las zanjas: el guardado superaría el límite de tamaño o falló el 3D.');
+    cimActualizarUI();
+    return;
+  }
+  cimHabiaGuardado = true;
+  marcarSucio(); cimMostrarPanel(true); cimActualizarUI();
+  const r = resumenZanjas(z, cimFosa());
+  planoMostrarTip(`Zanjas: ${r.zanjas} ${r.zanjas === 1 ? 'zanja' : 'zanjas'}, ${cimN(r.volumen)} m³ en banco. Cierra el editor para verlas en 3D.`);
+}
+
+// El panel está oculto por defecto (cerrado no debe cubrir ni un píxel del lienzo): se abre con «⚙ Zanjas» y al excavar.
+function cimMostrarPanel(ver) {
+  const panel = planoEl('cimentacion-panel'), btn = planoEl('plano-zanjas-panel');
+  if (!panel) return;
+  panel.hidden = !ver;
+  if (btn) btn.setAttribute('aria-expanded', String(ver));
+  if (ver) cimActualizarUI();
+}
+
+function cimRellenar() {
+  if (planoSoloLectura() || cimZ === null) return;
+  cimQuitar();
+  marcarSucio(); cimActualizarUI();
+  planoMostrarTip('Zanjas rellenadas: el terreno volvió a su estado anterior.');
+}
+
+// Carga: valida lo guardado (nunca lanza) y regenera las zanjas. Si el 3D falla se conservan los datos. Lo inválido se descarta entero.
+function restaurarCimentacion(entrada) {
+  const z = sanearCimentacion(entrada);
+  if (z) {
+    cimZ = z; cimHabiaGuardado = true;
+    try { cimRecomponer(); } catch (err) { cimSuspender(err); }
+    try { cimSincronizarForm(z); } catch (_) { }
+  } else if (entrada !== undefined && entrada !== null) {
+    console.warn('progreso.cimentacion no es válido: se ignora.');
+  }
+  cimActualizarUI();
+}
+
+function configurarCimentacion() {
+  if (!planoEl('plano-zanjas')) return;
+  cimPoblarSuelo();
+  planoEl('plano-zanjas').addEventListener('click', cimExcavar);
+  planoEl('plano-zanjas-rellenar').addEventListener('click', cimRellenar);
+  planoEl('plano-zanjas-panel').addEventListener('click', () => cimMostrarPanel(planoEl('cimentacion-panel').hidden));
+  const alCambiar = () => cimActualizarUI();
+  planoEl('cim-pisos').addEventListener('change', alCambiar);
+  planoEl('cim-suelo').addEventListener('change', alCambiar);
+  planoEl('cim-prof').addEventListener('input', alCambiar);
+  planoEl('cim-retiro').addEventListener('input', alCambiar);
+  const panel = planoEl('cimentacion-panel');                          // los avisos dependen también del replanteo (F5): el panel se refresca al abrirlo, al pasar el ratón o al enfocarlo
+  panel.addEventListener('pointerenter', alCambiar);
+  panel.addEventListener('focusin', alCambiar);
+  panel.querySelector('details').addEventListener('toggle', alCambiar);
+  const fa1 = A1_FACTORES_SUELO.fuente;
+  planoEl('cim-nota').textContent = `${TEXTO_FUENTE_ANCHO} ${TEXTO_FUENTE_PROF} Suelo: Manual de Materiales, ${fa1.tabla} (p. ${fa1.pagina_impresa}). ` +
+    'El volumen sale de la unión de las zanjas: las esquinas y las paredes compartidas no se cuentan dos veces, y si hay fosa de F3 solo cuenta lo que queda por debajo de su fondo. ' +
+    `${TEXTO_NO_VALIDADO}`;
+}
+configurarCimentacion();
 
 // expone las funciones al scope global para que el HTML pueda llamarlas
 window.deleteConcreto = deleteConcreto;
@@ -4179,11 +7279,12 @@ Object.assign(window, {
   updateOpeningCounters,
   roofSelectShape, roofSelectMat, roofAutoFit, roofUpdate, buildRoof,
   openExcavacionModal, closeExcavacionModal, excActualizarVista,
-  excOnInputChange, excOnSliderChange,
+  excOnInputChange, excOnSliderChange, excOnSueloChange, excOnRetiroChange,
   confirmarExcavacion, eliminarExcavacion,
+  openPlanoEditor, closePlanoEditor,
 });
 
-function snapshotActual() {
+function snapshotActual(simulado = null) {   // F4d: `simulado` ({ plano, mat }) solo lo usa la salvaguarda de tamaño al materializar
   const progreso = {
     buildPhase,
     concretoUnlocked,
@@ -4197,11 +7298,211 @@ function snapshotActual() {
       ancho: excavacionData.ancho,
       profundidad: excavacionData.profundidad,
       volumen: excavacionData.volumen,
-      activa: excavacionData.activa
+      activa: excavacionData.activa,
+      tipo_suelo: excavacionData.tipo_suelo,                 // F3 (aditivo)
+      porcentaje_retiro: excavacionData.porcentaje_retiro    // F3 (aditivo)
     } : null
   };
-  const estado = serializarEscena({ objList, objIdCounter, progreso });
+  // F4a (aditivo): solo existe si el alumno guardó un plano; las casas antiguas siguen sin la clave
+  const planoBase = simulado ? simulado.plano : planoGuardado;
+  const matBase = simulado ? simulado.mat : matSnapshot;
+  if (planoBase) {
+    progreso.plano = { ...planoBase, rejilla: { ...prefRejilla } };
+    delete progreso.plano.materializado;                                   // F4d (aditivo): la clave solo existe si hay paredes materializadas
+    if (matBase) progreso.plano.materializado = matBase;
+    if (cubiertaDatos) progreso.plano.cubierta = { bbox: { ...cubiertaDatos.bbox } };   // Presentación 20-nov (aditivo): solo existe si el alumno añadió cubierta
+  }
+  if (repEstacas.length) progreso.replanteo = serializarReplanteo(repEstacas, repOculto);   // F5 (aditivo): solo existe si el alumno replanteó
+  // F6a (aditivo): solo existe si hay zanjas. Si las había guardadas (o restauradas) y se rellenaron, se envía null: el servidor fusiona el
+  // progreso por claves de primer nivel y nunca borra una clave por omisión (igual que `excavacion`).
+  if (cimZ) progreso.cimentacion = serializarCimentacion(cimZ);
+  else if (cimHabiaGuardado) progreso.cimentacion = null;
+  // F4d: el objeto agregado «paredes_plano» no va en estado.objetos (serializarObjeto no guarda userData): se regenera desde progreso.plano.materializado
+  const estado = serializarEscena({ objList: objList.filter(o => o.type !== 'paredes_plano'), objIdCounter, progreso });
   return { estado, progreso };
+}
+
+// Gancho de SOLO LECTURA para las pruebas automatizadas (Playwright).
+// Solo existe si la URL incluye ?steamTest=1; sin ese parámetro no se crea y no altera nada.
+if (new URLSearchParams(location.search).get('steamTest') === '1') {
+  window.__steamTest = {
+    snapshot: () => snapshotActual(),
+    resumenEscena: () => ({
+      objetos: objList.map(o => ({ id: o.id, type: o.type })),
+      mallas: scene ? scene.meshes.map(m => ({ name: m.name, visible: m.isVisible, enabled: m.isEnabled() })) : [],
+      excavacion: excavacionData ? { ...excavacionData } : null,
+      puertas: puertas_colocadas,
+      ventanas: ventanas_colocadas,
+      paredes: countWalls()
+    }),
+    // F1 · cámara (solo pruebas). Lectura del estado de la cámara y utilidades de proyección.
+    camara: () => ({
+      alpha: camera.alpha, beta: camera.beta, radius: camera.radius,
+      target: { x: camera.target.x, y: camera.target.y, z: camera.target.z },
+      posicion: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+      colision: camera.checkCollisions, rayosX: rayosXActivo,
+      radioMinimo: camera.lowerRadiusLimit, betaMaximo: camera.upperBetaLimit,
+      enMovimiento: Math.abs(camera.inertialAlphaOffset) + Math.abs(camera.inertialBetaOffset) +
+        Math.abs(camera.inertialRadiusOffset) + Math.abs(camera.inertialPanningX) + Math.abs(camera.inertialPanningY) > 1e-4,
+    }),
+    // ÚNICA escritura del gancho: coloca la cámara para preparar un caso de prueba (solo con ?steamTest=1).
+    fijarCamara: ({ alpha, beta, radius, target }) => {
+      camera.inertialAlphaOffset = 0; camera.inertialBetaOffset = 0; camera.inertialRadiusOffset = 0;
+      camera.inertialPanningX = 0; camera.inertialPanningY = 0;
+      if (target) camera.setTarget(new Vector3(target.x, target.y, target.z));
+      if (alpha !== undefined) camera.alpha = alpha;
+      if (beta !== undefined) camera.beta = beta;
+      if (radius !== undefined) camera.radius = radius;
+    },
+    seleccionado: () => selectedMesh?.userData?.id ?? null,
+    // F2.2 · aviso de colocación (solo lectura): estado transitorio de la pieza seleccionada y lo que muestra la interfaz.
+    avisoColocacion: () => {
+      const el = id => document.getElementById(id);
+      const hex = m => { const e = m && (highlightLayer?._thinEffectLayer?._meshes ?? highlightLayer?._meshes)?.[m.uniqueId]; return e?.color ? e.color.toHexString().toUpperCase() : null; };
+      const panel = el('aviso-panel'), alerta = el('aviso-alerta');
+      return {
+        estado: selectedMesh?.userData?.estadoColocacion ?? null,
+        panel: panel ? {
+          visible: panel.classList.contains('visible'), estado: panel.dataset.estado || '',
+          pieza: el('aviso-pieza')?.textContent, dy: el('aviso-dy')?.textContent, contacto: el('aviso-contacto')?.textContent,
+          colorBorde: getComputedStyle(panel).borderLeftColor,
+        } : null,
+        alerta: alerta ? {
+          visible: alerta.classList.contains('visible'),
+          filas: Array.from(alerta.querySelectorAll('.aviso-chip')).map(c => ({ estado: c.dataset.estado, texto: c.textContent, color: getComputedStyle(c).borderLeftColor })),
+        } : null,
+        outlineActual: hex(selectedMesh?.getChildMeshes()[0]),
+        plano: avisoPlano ? { visible: avisoPlano.isEnabled(), y: avisoPlano.position.y, ancho: avisoPlano.scaling.x, fondo: avisoPlano.scaling.z } : null,
+        hover: avisoHover?.userData?.id ?? null,
+        hoverColor: hex(avisoHover?.getChildMeshes()[0]),
+        historial: avisoHistorial.map(h => ({ id: h.id, avisos: h.avisos, dy: h.dy })),
+        sonido: avisoSonidoActivo,
+      };
+    },
+    limitesObjeto: id => {
+      const o = objList.find(x => x.id === id);
+      if (!o) return null;
+      const b = o.node.getHierarchyBoundingVectors(true);
+      return { min: { x: b.min.x, y: b.min.y, z: b.min.z }, max: { x: b.max.x, y: b.max.y, z: b.max.z } };
+    },
+    // F4a · editor de plano (solo lectura): estado del editor y conversión mundo→pantalla para dirigir el ratón en las pruebas.
+    plano: () => ({
+      abierto: planoAbierto(), herramienta: planoHerr, seleccion: planoSel, inicio: planoInicio, confirma: planoConfirma,
+      vista: { ...planoVista }, cambios: planoHayCambios(), rejilla: { ...prefRejilla },
+      trabajo: planoTrab ? JSON.parse(JSON.stringify({ lote: planoTrab.lote, elementos: planoTrab.elementos, contador: planoTrab.contador })) : null,
+      guardado: planoGuardado ? JSON.parse(JSON.stringify(planoGuardado)) : null,
+      // F4b (aditivo): habitaciones con área y perímetro calculados, selección, solapes y diálogo de plantilla
+      habitaciones: planoTrab ? JSON.parse(JSON.stringify(planoTrab.habitaciones.map(h =>
+        ({ ...h, area: areaRectangulo(h.ancho, h.largo), perimetro: perimetroRectangulo(h.ancho, h.largo) })))) : null,
+      seleccionHab: planoSelHab,
+      solapes: planoTrab ? solapesHabitaciones(planoTrab.habitaciones) : null,
+      plantillaPendiente: planoPlantillaPend,
+      // F4c (aditivo): vano seleccionado, lista plana de vanos con su segmento y avisos calculados, y diálogo de borrado pendiente
+      seleccionVano: planoSelVano ? { ...planoSelVano } : null,
+      vanos: planoTrab ? planoTrab.habitaciones.flatMap(h => {
+        const est = estadoVanos(h);
+        return (h.vanos || []).map(v => ({ hab: h.id, ...v, ...segmentoVano(h, v), fuera: est[v.id].fuera, solapa: est[v.id].solapa.slice() }));
+      }) : null,
+      borrarPendiente: planoBorrarPend,
+    }),
+    // F4d (solo lectura): estado de la materialización, mallas generadas y línea de visión desde la cámara.
+    materializacion: () => ({
+      activo: !!matObjeto, pendiente: matPend, resumen: matResumen ? { ...matResumen } : null, ms: matUltimaMs, msTotal: matUltimaTotalMs,
+      snapshot: matSnapshot ? JSON.parse(JSON.stringify(matSnapshot)) : null,
+      objeto: matObjeto ? { id: matObjeto.id, type: matObjeto.type, label: matObjeto.label, nombre: matObjeto.node.name } : null,
+      texto: planoEl('plano-mat-estado')?.textContent ?? '',
+      aviso: { visible: !!planoEl('plano-mat-aviso') && !planoEl('plano-mat-aviso').hidden, texto: planoEl('plano-mat-aviso-txt')?.textContent ?? '' },
+      dialogo: { visible: !!planoEl('plano-mat-conf') && !planoEl('plano-mat-conf').hidden, texto: planoEl('plano-mat-conf-txt')?.textContent ?? '', nota: planoEl('plano-mat-conf-nota')?.hidden ? '' : planoEl('plano-mat-conf-nota')?.textContent ?? '', boton: planoEl('plano-mat-conf-ok')?.textContent ?? '' },
+      botones: { materializar: !planoEl('plano-materializar')?.disabled, desmaterializar: !planoEl('plano-desmaterializar')?.disabled },
+      material: MAT.paredesPlano ? MAT.paredesPlano.albedoColor.toHexString().toUpperCase() : null,
+      mallas: matObjeto ? matObjeto.node.getChildMeshes().map(m => {
+        m.computeWorldMatrix(true);
+        const bb = m.getBoundingInfo().boundingBox;
+        return {
+          name: m.name, pared: m.metadata?.paredPlano ?? null, habitaciones: m.metadata?.habitaciones ?? null, vertices: m.getTotalVertices(), indices: m.getTotalIndices(),
+          pickable: m.isPickable, colision: m.checkCollisions, material: m.material?.name ?? null,
+          min: { x: bb.minimumWorld.x, y: bb.minimumWorld.y, z: bb.minimumWorld.z }, max: { x: bb.maximumWorld.x, y: bb.maximumWorld.y, z: bb.maximumWorld.z },
+        };
+      }) : [],
+      solidosCamara: TIPOS_SOLIDOS_CAMARA.slice(),
+    }),
+    // Paredes generadas que cortan el segmento (desde → punto (x, y, z)); sin `desde`, desde la cámara: permite comprobar que desde arriba se ve el interior.
+    lineaVisual: (x, y, z, desde) => {
+      if (!matObjeto) return [];
+      const o = desde ? new Vector3(desde.x, desde.y, desde.z) : camera.position.clone(), d = new Vector3(x, y, z).subtract(o), dist = d.length();
+      const rayo = new Ray(o, d.normalize(), dist);
+      return matObjeto.node.getChildMeshes().filter(m => { m.computeWorldMatrix(true); return rayo.intersectsMesh(m, false).hit; }).map(m => m.name);
+    },
+    planoAPantalla: (x, z) => {
+      const p = planoAPantalla(x, z), d = planoDims();
+      return { x: d.left + p.px, y: d.top + p.py };
+    },
+    // Coordenadas CSS en pantalla de un punto 3D (para dirigir el ratón en las pruebas).
+    aPantalla: (x, y, z) => {
+      const w = engine.getRenderWidth(), h = engine.getRenderHeight();
+      const p = Vector3.Project(new Vector3(x, y, z), Matrix.Identity(), scene.getTransformMatrix(),
+        camera.viewport.toGlobal(w, h));
+      const r = canvas.getBoundingClientRect();
+      return { x: r.left + p.x * r.width / w, y: r.top + p.y * r.height / h };
+    },
+    // Centro en pantalla de la flecha del gizmo de posición para el eje dado ('x' | 'y' | 'z').
+    gizmoEnPantalla: eje => {
+      const g = gizmoMgr?.gizmos?.positionGizmo?.[eje + 'Gizmo'];
+      const malla = g?._rootMesh;
+      if (!malla) return null;
+      const b = malla.getHierarchyBoundingVectors(true);
+      const c = b.min.add(b.max).scale(0.5);
+      return window.__steamTest.aPantalla(c.x, c.y, c.z);
+    },
+  };
+}
+
+
+// F5 (solo lectura, solo con ?steamTest=1): estado del replanteo y de su superposición 3D, para las pruebas automatizadas.
+if (window.__steamTest) {
+  window.__steamTest.replanteo = () => ({
+    estacas: repEstacas.map(e => ({ ...e })), oculto: repOculto, estado: repEstado(), aviso: repAviso, activo: !!repNodo, visible: !!repNodo && repNodo.isEnabled(),
+    mallas: repNodo ? repNodo.getChildMeshes(false).map(m => ({ name: m.name, pickable: m.isPickable, colision: m.checkCollisions, x: m.position.x, y: m.position.y, z: m.position.z })) : [],
+    enObjList: objList.some(o => /replanteo|estaca_|eje_/.test(o.type + ' ' + (o.node?.name ?? ''))),
+  });
+}
+
+// F6a (solo lectura, solo con ?steamTest=1): estado de las zanjas y de su geometría REAL (áreas medidas sobre los vértices), para las pruebas automatizadas.
+if (window.__steamTest) {
+  const areaMalla = m => {
+    if (!m || m.isDisposed()) return 0;
+    const p = m.getVerticesData('position'), ix = m.getIndices();
+    if (!p || !ix) return 0;
+    let a = 0;
+    for (let i = 0; i < ix.length; i += 3) {
+      const [i0, i1, i2] = [ix[i] * 3, ix[i + 1] * 3, ix[i + 2] * 3];
+      const u = [p[i1] - p[i0], p[i1 + 1] - p[i0 + 1], p[i1 + 2] - p[i0 + 2]], v = [p[i2] - p[i0], p[i2 + 1] - p[i0 + 1], p[i2 + 2] - p[i0 + 2]];
+      a += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2;
+    }
+    return a;
+  };
+  window.__steamTest.cimentacion = () => {
+    const fosa = cimFosa(), ef = scene ? scene.getMeshByName('exc_floor') : null, calc = cimCalculos();
+    return {
+      activo: cimZ !== null, suspendido: cimSuspendido, habiaGuardado: cimHabiaGuardado, estado: cimEstado(),
+      opciones: cimZ ? { pisos: cimZ.pisos, ancho: cimZ.ancho, prof: cimZ.prof, suelo: cimZ.suelo, retiro: cimZ.retiro } : null,
+      habitaciones: cimZ ? cimZ.habitaciones.length : 0,
+      resumen: cimZ ? resumenZanjas(cimZ, fosa) : null,
+      vistaPrevia: !cimZ && calc.resumen ? calc.resumen : null,
+      avisos: calc.avisos.map(a => a.codigo),
+      nodo: !!cimNodo, enObjList: objList.some(o => /zanja|cimentacion/.test(o.type + ' ' + (o.node?.name ?? ''))),
+      mallas: cimNodo ? cimNodo.getChildMeshes(false).map(m => ({ name: m.name, pickable: m.isPickable, colision: m.checkCollisions, visible: m.isVisible, areaM2: areaMalla(m) })) : [],
+      terreno: groundHoleSegments.map(m => ({ name: m.name, areaM2: areaMalla(m), colision: m.checkCollisions, pickable: m.isPickable })),
+      originales: { ground: scene.getMeshByName('ground')?.isVisible ?? null, zone: scene.getMeshByName('zone_fill')?.isVisible ?? null },
+      excFloor: ef ? { visible: ef.isVisible } : null,
+      fosa: fosa ? { ...fosa } : null,
+    };
+  };
+  // Primer punto del terreno / de las zanjas que encuentra un rayo vertical hacia abajo en (x, z) metros: { nombre, y } o null.
+  window.__steamTest.cimRayo = (x, z) => {
+    const hit = scene.pickWithRay(new Ray(new Vector3(x, 8, z), new Vector3(0, -1, 0), 40), m => m.isVisible && m.isEnabled() && /^(ground|zone_|zanja_|exc_floor$|exc_w_)/.test(m.name));   // solo geometría sólida (no las líneas decorativas de F3)
+    return hit && hit.hit ? { nombre: hit.pickedMesh.name, y: hit.pickedPoint.y } : null;
+  };
 }
 
 async function restaurarProgreso() {
@@ -4209,6 +7510,10 @@ async function restaurarProgreso() {
   if (!data || !data.estado) return data;
 
   const { estado, progreso } = data;
+  matSnapshot = null; matObjeto = null; matResumen = null;                 // F4d: se recalculan desde progreso.plano.materializado (si existe)
+  extrasPlanoLimpiar();                                                    // Presentación 20-nov: cubierta (y pisos) se regeneran desde lo guardado
+  replanteoLimpiar();                                                      // F5: las estacas se regeneran desde progreso.replanteo (si existe)
+  cimLimpiar();                                                            // F6a: las zanjas se regeneran desde progreso.cimentacion (si existe)
 
   if (progreso) {
     if (typeof progreso.buildPhase === 'number') buildPhase = progreso.buildPhase;
@@ -4221,6 +7526,13 @@ async function restaurarProgreso() {
       try { renderProgWorkspace(); renderPseudocode(); } catch (e) { }
     }
     if (progreso.focoState) focoState = progreso.focoState;
+    if (progreso.plano && typeof progreso.plano === 'object' && !Array.isArray(progreso.plano)) { // F4a: tolerante a JSON corrupto
+      planoGuardado = sanearPlano(progreso.plano);
+      prefRejilla = { ...planoGuardado.rejilla };
+      if (planoGuardado.materializado) matRestaurar(planoGuardado.materializado);   // F4d: regenera las paredes (una casa sin ese campo no genera nada)
+      restaurarExtrasPlano(progreso.plano);                                       // Presentación 20-nov: se lee del progreso sin sanear (sanearPlano descarta lo que no conoce)
+    }
+    restaurarReplanteo(progreso.replanteo);                                   // F5: se lee del progreso (nivel superior)
 
     const faseGuardada = buildPhase;
     if (faseGuardada >= 1 || matematicasValidadas) unlockPhase1();
@@ -4234,9 +7546,12 @@ async function restaurarProgreso() {
         progreso.excavacion.largo,
         progreso.excavacion.ancho,
         progreso.excavacion.profundidad,
-        false
+        false,
+        progreso.excavacion.tipo_suelo,       // F3: si falta o no es válido, crearGeometriaExcavacion aplica el suelo por defecto
+        progreso.excavacion.porcentaje_retiro // F3: si falta o no es válido, 100 %
       );
     }
+    restaurarCimentacion(progreso.cimentacion);                               // F6a: después de la excavación de F3 (la fosa y las zanjas se componen juntas)
   }
 
   if (estado.contador) {
@@ -4278,8 +7593,8 @@ async function restaurarProgreso() {
       if (shadowGen) shadowGen.addShadowCaster(slab, false);
       slab.parent = root;
       clampToZone(root);
-      root.userData = { id: o.id, type: 'concreto_slab_20', label: 'Concreto 20×20', emoji: '🪨', isMainSlab: true };
-      objList.push({ id: o.id, type: 'concreto_slab_20', label: 'Concreto 20×20', emoji: '🪨', node: root });
+      root.userData = { id: o.id, type: 'concreto_slab_20', label: `${LABELS.concreto} 20×20`, emoji: EMOJIS.concreto, isMainSlab: true };
+      objList.push({ id: o.id, type: 'concreto_slab_20', label: `${LABELS.concreto} 20×20`, emoji: EMOJIS.concreto, node: root });
 
       const btnStormCreate = document.getElementById('btnStorm');
       if (btnStormCreate) {
@@ -4325,9 +7640,9 @@ async function restaurarProgreso() {
         }
       }
 
-      const label = `Vitropiso ${w}×${d}`;
-      root.userData = { id: o.id, type: 'floor_vitropiso', label, emoji: '🔷', color: hex };
-      objList.push({ id: o.id, type: 'floor_vitropiso', label, emoji: '🔷', node: root, area: newArea, w, d });
+      const label = `${LABELS.vitropiso} ${w}×${d}`;
+      root.userData = { id: o.id, type: 'floor_vitropiso', label, emoji: EMOJIS.vitropiso, color: hex };
+      objList.push({ id: o.id, type: 'floor_vitropiso', label, emoji: EMOJIS.vitropiso, node: root, area: newArea, w, d });
     } else if (o.type === 'wall_block' || o.type === 'wall_madera' || o.type === 'wall_lamina') {
       const matType = o.type === 'wall_block' ? 'block' : (o.type === 'wall_madera' ? 'madera' : 'lamina');
       const mode = o.wallMode || 'simple';
@@ -4393,9 +7708,9 @@ async function restaurarProgreso() {
       }
 
       const modeTag = mode === 'puerta' ? ' + 🚪 Puerta' : mode === 'ventana' ? ` + 🪟 ${ventCount} Ventana(s)` : '';
-      const matName = matType === 'block' ? 'Block' : (matType === 'madera' ? 'Madera' : 'Lámina');
+      const matName = LABELS[matType];
       const label = `Pared ${matName} ${w}×${h}${modeTag}`;
-      const emoji = matType === 'block' ? '🧱' : (matType === 'madera' ? '🪵' : '🛡️');
+      const emoji = EMOJIS[matType];
       root.userData = { id: o.id, type: o.type, label, emoji, wallMode: mode, w, h };
       if (o.color) root.userData.color = o.color;
       objList.push({ id: o.id, type: o.type, label, emoji, node: root, w, d: h });
@@ -4515,16 +7830,21 @@ const init = () => {
   camera = new ArcRotateCamera('cam', -Math.PI / 2, 0.95, 30, new Vector3(0, 0, 0), scene);
   setCameraRef(camera);
   iniciarSesion();
-  camera.lowerRadiusLimit = 5; camera.upperRadiusLimit = 60;
-  camera.upperBetaLimit = Math.PI / 2.05; camera.lowerBetaLimit = 0.18;
+  // F1 · cámara libre. Respaldo de la configuración anterior:
+  //   camera.lowerRadiusLimit = 5; camera.upperBetaLimit = Math.PI / 2.05;
+  //   camera.attachControl(canvas, true);
+  //   camera.inputs.remove(camera.inputs.attached.pointers);   // sin ratón: solo flechas y rueda
+  camera.lowerRadiusLimit = CAMARA_F1.radioMinimo; camera.upperRadiusLimit = 60;
+  camera.upperBetaLimit = CAMARA_F1.betaMaximo; camera.lowerBetaLimit = 0.18;
   camera.wheelDeltaPercentage = 0.008;
-  camera.attachControl(canvas, true);
+  // noPreventDefault, Ctrl + clic izquierdo también desplaza, botón central desplaza
+  camera.attachControl(true, true, CAMARA_F1.botonDesplazar);
 
   camera.inputs.remove(camera.inputs.attached.keyboard);
   camera.inputs.remove(camera.inputs.attached.mousewheel);
-  camera.inputs.remove(camera.inputs.attached.pointers);
   camera.inputs.add(new ArcRotateCameraMouseWheelInput());
   camera.wheelDeltaPercentage = 0.008;
+  configurarCamaraLibre();
 
   P(18, 'Luces…');
   sunLight = new DirectionalLight('sun', new Vector3(-1, -2.2, -0.8), scene);
@@ -4548,7 +7868,7 @@ const init = () => {
   restaurarProgreso().then((data) => {
     const pid = parseInt(new URLSearchParams(location.search).get('proyecto') || 1, 10);
     iniciarAutoguardado(snapshotActual, { proyecto_id: pid });
-
+    
     if (vistaAlumnoId) {
       // Activar modo solo lectura y sincronización
       document.getElementById('topbar').style.pointerEvents = 'none';
@@ -4562,26 +7882,27 @@ const init = () => {
       } else {
         document.getElementById('tip').innerHTML = "<b>Modo solo lectura:</b> Viendo el progreso del alumno.<br>Esta vista se actualizará automáticamente cuando el alumno guarde cambios.";
       }
-
+      
       iniciarSyncMaestro(data ? data.actualizado_en : null);
-
+      
       document.addEventListener('guardado:actualizado_externo', async () => {
-        if (gizmoMgr) {
-          gizmoMgr.attachToMesh(null);
-        }
-        selectedMesh = null;
-        objList.forEach(o => { if (o.node) o.node.dispose(); });
-        objList = [];
-        objIdCounter = 1;
-        const res = await restaurarProgreso();
-
-        if (!res) {
-          document.getElementById('tip').innerHTML = "<b>Modo solo lectura:</b> El alumno todavía no ha guardado ningún progreso.";
-        } else {
-          document.getElementById('tip').innerHTML = "<b>Modo solo lectura:</b> Viendo el progreso del alumno.<br>Esta vista se actualizará automáticamente cuando el alumno guarde cambios.";
-        }
-
-        if (res) iniciarSyncMaestro(res.actualizado_en); // actualizar timestamp
+         if (gizmoMgr) {
+             gizmoMgr.attachToMesh(null);
+         }
+         selectedMesh = null;
+         limpiarAvisoColocacion(); // F2.2
+         objList.forEach(o => { if(o.node) o.node.dispose(); });
+         objList = [];
+         objIdCounter = 1;
+         const res = await restaurarProgreso();
+         
+         if (!res) {
+           document.getElementById('tip').innerHTML = "<b>Modo solo lectura:</b> El alumno todavía no ha guardado ningún progreso.";
+         } else {
+           document.getElementById('tip').innerHTML = "<b>Modo solo lectura:</b> Viendo el progreso del alumno.<br>Esta vista se actualizará automáticamente cuando el alumno guarde cambios.";
+         }
+         
+         if (res) iniciarSyncMaestro(res.actualizado_en); // actualizar timestamp
       });
     }
   });
@@ -4594,7 +7915,7 @@ const init = () => {
   highlightLayer.outerGlow = true;
   highlightLayer.blurHorizontalSize = 0.5; highlightLayer.blurVerticalSize = 0.5;
 
-  P(86, 'Picking…'); setupPicking(); setupBlockContextMenu();
+  P(86, 'Picking…'); setupPicking(); setupBlockContextMenu(); configurarAvisosColocacion(); configurarPlano();
 
   P(94, 'Post-proceso…');
   const pp = new DefaultRenderingPipeline('pp', true, scene, [camera]);
@@ -4621,7 +7942,7 @@ const init = () => {
   window.addEventListener('resize', () => { engine.resize(); });
 
   scene.registerAfterRender(() => {
-    objList.forEach(o => clampToZone(o.node));
+    objList.forEach(o => { if (o.type !== 'paredes_plano') clampToZone(o.node); });   // F4d: las paredes del plano no se encajan en la zona de construcción
     if (selectedMesh) {
       document.getElementById('xinfo').textContent =
         `${selectedMesh.userData?.emoji || ''} ${selectedMesh.userData?.label || ''}` +
@@ -4632,8 +7953,14 @@ const init = () => {
     }
   });
 
-  setInterval(() => { if (buildPhase >= 4) checkAndUpdateProgramarBtn(); }, 500);
+  setInterval(() => { if (buildPhase >= 4 || modoLibreActivo) checkAndUpdateProgramarBtn(); }, 500);
 
+  // Fase 3: el interruptor de construcción libre solo se muestra con ?libre=1 (y arranca en OFF)
+  if (new URLSearchParams(location.search).get('libre') === '1') {
+    const btnLibre = document.getElementById('btnLibre');
+    if (btnLibre) btnLibre.style.display = '';
+  }
+  
   // Mostrar tutorial guiado al entrar (solo si es alumno y no lo ha completado)
   setTimeout(checkTutorial, 1000); // 1s delay to let UI render properly
 };

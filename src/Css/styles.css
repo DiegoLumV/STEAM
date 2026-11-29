@@ -74,6 +74,11 @@ body {
   overflow-x: hidden;
 }
 
+body:has(.classroom-layout) {
+  display: block;
+  width: 100%;
+}
+
 /* ---------------------------------------- 
               INDEX.HTML
    ---------------------------------------- */
@@ -2336,4 +2341,16 @@ body {
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* --- LECCIONES: el scroll no debe pasar a la página de atrás ---
+   Al llegar al final de la lección (o con el cursor sobre el fondo oscuro) la rueda desplazaba la página que está detrás del modal,
+   y el scroll de la lección dejaba de responder por momentos. Se limita solo al modal de lecciones (#lessonModal). */
+#lessonModal {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+#lessonModal .modal-content {
+  overscroll-behavior: contain;
 }

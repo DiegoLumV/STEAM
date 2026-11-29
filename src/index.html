@@ -1,15 +1,74 @@
 <!DOCTYPE html>
 <html lang="es">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="description" content="Conecta ciencia, tecnología, ingeniería, arte y matemáticas a través de proyectos. Explora, experimenta y construye tu aprendizaje."><title>STEAM · Conecta ideas, crea soluciones</title><link rel="stylesheet" href="./Css/styles.css"><link rel="stylesheet" href="./Css/inicio.css">
+<!-- Oculta el título y la descripción mientras arrancan sus animaciones (scripts/inicio-animaciones.js); el CSS los muestra solos a los 2.5 s si el script fallara -->
+<script>document.documentElement.classList.add('escritura-pendiente')</script>
 <!-- Google Identity Services -->
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body class="steam-home">
 <a class="skip-link" href="#contenido">Saltar al contenido</a>
-<header class="topbar home-nav"><a class="steam-wordmark" href="index.html" aria-label="STEAM, inicio">STEAM<span>↗</span></a><nav aria-label="Navegación principal"><a href="#enfoque">El enfoque</a><a href="#recorrido">Cómo funciona</a><button id="btnOpenLogin" class="btn-login">Iniciar sesión</button><a href="proyectos.html" class="btn-main">Entrar →</a></nav></header>
+<header class="topbar home-nav"><a class="steam-wordmark" href="index.html" aria-label="STEAM, inicio">STEAM<span>↗</span></a><nav aria-label="Navegación principal"><a href="#enfoque">El enfoque</a><a href="#recorrido">Cómo funciona</a><button id="btnOpenLogin" class="btn-login">Iniciar sesión</button><a href="proyectos.html" class="btn-main">Entrar <span aria-hidden="true">→</span></a></nav></header>
 <main id="contenido">
-<section class="home-hero"><div class="hero-copy"><p class="eyebrow">APRENDIZAJE CONECTADO · EDUCACIÓN SUPERIOR</p><h1>Las grandes ideas<br>no tienen una sola<br><em>disciplina.</em></h1><p class="hero-description">Explora, experimenta y crea soluciones conectando ciencia, tecnología, ingeniería, arte y matemáticas.</p><div class="home-actions"><a href="proyectos.html" class="btn-main">Explorar proyectos <span aria-hidden="true">↗</span></a><a href="#enfoque" class="text-link">Descubre el enfoque ↓</a></div><p class="hero-note">De una pregunta a una idea. De una idea a un proyecto.</p></div>
-<div class="discipline-art" role="img" aria-label="Cinco disciplinas conectadas: ciencia, tecnología, ingeniería, arte y matemáticas"><div class="art-caption">CINCO PERSPECTIVAS. UN MISMO RETO.</div><div class="letter-grid"><div class="letter-tile science"><span>S</span><small>Ciencia</small></div><div class="letter-tile technology"><span>T</span><small>Tecnología</small></div><div class="letter-tile engineering"><span>E</span><small>Ingeniería</small></div><div class="letter-tile arts"><span>A</span><small>Arte</small></div><div class="letter-tile math"><span>M</span><small>Matemáticas</small></div><div class="art-arrow" aria-hidden="true">↗</div></div><div class="art-footer"><span>Observa · Conecta · Experimenta</span><span>01 — 05</span></div></div></section>
+<section class="home-hero"><div class="hero-copy"><p class="eyebrow">APRENDIZAJE CONECTADO · EDUCACIÓN SUPERIOR</p><h1>Las grandes ideas<br>no tienen una sola<br><em>disciplina.</em></h1><p class="hero-description">Explora, experimenta y crea soluciones conectando ciencia, tecnología, ingeniería, arte y matemáticas.</p><div class="home-actions"><a href="proyectos.html" class="btn-main">Explorar proyectos <span aria-hidden="true">↗</span></a><a href="#enfoque" class="text-link">Descubre el enfoque <span aria-hidden="true">↓</span></a></div><p class="hero-note">De una pregunta a una idea. De una idea a un proyecto.</p></div>
+<div class="discipline-art" role="img" aria-label="Cinco disciplinas conectadas: ciencia, tecnología, ingeniería, arte y matemáticas"><div class="art-caption">CINCO PERSPECTIVAS. UN MISMO RETO.</div><div class="letter-grid">
+<div class="letter-tile science"><span>S</span>
+<!-- Ciencia: matraz que se llena, con burbujas y chispas -->
+<svg class="dibujo" viewBox="0 0 100 100" aria-hidden="true">
+<defs><clipPath id="clip-matraz"><path d="M44 16V40L25 76Q22 84 31 84H69Q78 84 75 76L56 40V16Z"/></clipPath></defs>
+<g clip-path="url(#clip-matraz)"><g class="liquido-sube"><path class="liquido" d="M-40 60q5-4 10 0t10 0t10 0t10 0t10 0t10 0t10 0t10 0t10 0t10 0t10 0t10 0t10 0t10 0t10 0t10 0V92H-40Z"/></g></g>
+<path class="trazo" pathLength="1" d="M38 16H62"/>
+<path class="trazo" pathLength="1" style="--d:.1s" d="M44 16V40L25 76Q22 84 31 84H69Q78 84 75 76L56 40V16"/>
+<circle class="burbuja" cx="47" cy="80" r="3"/><circle class="burbuja" style="--d:.4s" cx="53" cy="76" r="2.5"/><circle class="burbuja" style="--d:.8s" cx="50" cy="82" r="2"/><circle class="burbuja" style="--d:1.2s" cx="46" cy="74" r="1.8"/><circle class="burbuja" style="--d:1.6s" cx="54" cy="81" r="2.2"/>
+<g transform="translate(34 8)"><path class="chispa" d="M0-5L1.2-1.2L5 0L1.2 1.2L0 5L-1.2 1.2L-5 0L-1.2-1.2Z"/></g>
+<g transform="translate(67 5)"><path class="chispa" style="--d:.5s" d="M0-5L1.2-1.2L5 0L1.2 1.2L0 5L-1.2 1.2L-5 0L-1.2-1.2Z"/></g>
+<g transform="translate(51 -3)"><path class="chispa" style="--d:1s" d="M0-5L1.2-1.2L5 0L1.2 1.2L0 5L-1.2 1.2L-5 0L-1.2-1.2Z"/></g>
+</svg><small>Ciencia</small></div>
+<div class="letter-tile technology"><span>T</span>
+<!-- Tecnología: chip con núcleo que late, pulsos de datos y bits flotando -->
+<svg class="dibujo" viewBox="0 0 100 100" aria-hidden="true">
+<text class="bit" x="12" y="95">1</text><text class="bit" style="--d:.7s" x="84" y="97">0</text><text class="bit" style="--d:1.4s" x="88" y="12">1</text><text class="bit" style="--d:2.1s" x="6" y="14">0</text>
+<rect class="trazo" pathLength="1" x="33" y="33" width="34" height="34" rx="5"/>
+<rect class="trazo nucleo" pathLength="1" style="--d:.3s" x="43" y="43" width="14" height="14" rx="2"/>
+<path class="trazo" pathLength="1" style="--d:.4s" d="M42 33V16"/><path class="trazo" pathLength="1" style="--d:.45s" d="M58 33V24H74"/>
+<path class="trazo" pathLength="1" style="--d:.5s" d="M67 45H84"/><path class="trazo" pathLength="1" style="--d:.55s" d="M67 58H76V76"/>
+<path class="trazo" pathLength="1" style="--d:.6s" d="M55 67V84"/><path class="trazo" pathLength="1" style="--d:.65s" d="M42 67V74H24"/>
+<path class="trazo" pathLength="1" style="--d:.7s" d="M33 55H16"/><path class="trazo" pathLength="1" style="--d:.75s" d="M33 42H26V26"/>
+<path class="pulso" pathLength="1" d="M42 33V16"/><path class="pulso" pathLength="1" style="--d:.6s" d="M58 33V24H74"/>
+<path class="pulso" pathLength="1" style="--d:.3s" d="M67 45H84"/><path class="pulso" pathLength="1" style="--d:.9s" d="M67 58H76V76"/>
+<path class="pulso" pathLength="1" style="--d:.15s" d="M55 67V84"/><path class="pulso" pathLength="1" style="--d:.75s" d="M42 67V74H24"/>
+<path class="pulso" pathLength="1" style="--d:.45s" d="M33 55H16"/><path class="pulso" pathLength="1" style="--d:1.05s" d="M33 42H26V26"/>
+<g fill="currentColor"><circle class="aparece" style="--d:.9s" cx="42" cy="16" r="3.5"/><circle class="aparece" style="--d:.95s" cx="74" cy="24" r="3.5"/><circle class="aparece" style="--d:1s" cx="84" cy="45" r="3.5"/><circle class="aparece" style="--d:1.05s" cx="76" cy="76" r="3.5"/><circle class="aparece" style="--d:1.1s" cx="55" cy="84" r="3.5"/><circle class="aparece" style="--d:1.15s" cx="24" cy="74" r="3.5"/><circle class="aparece" style="--d:1.2s" cx="16" cy="55" r="3.5"/><circle class="aparece" style="--d:1.25s" cx="26" cy="26" r="3.5"/></g>
+</svg><small>Tecnología</small></div>
+<div class="letter-tile engineering"><span>E</span>
+<!-- Ingeniería: tres engranes acoplados sobre líneas de plano -->
+<svg class="dibujo" viewBox="0 0 100 100" aria-hidden="true">
+<path class="trazo guia" pathLength="1" d="M40 22V94"/><path class="trazo guia" pathLength="1" style="--d:.1s" d="M4 58H76"/>
+<g class="engrane engrane-mini"><circle class="dientes dientes-mini" pathLength="24" cx="74" cy="76" r="10"/><circle class="trazo" pathLength="1" style="--d:.3s" cx="74" cy="76" r="7"/><circle class="trazo" pathLength="1" style="--d:.5s" cx="74" cy="76" r="2.5"/></g>
+<g class="engrane engrane-grande"><circle class="dientes" pathLength="40" cx="40" cy="58" r="24"/><circle class="trazo" pathLength="1" cx="40" cy="58" r="18"/><circle class="trazo" pathLength="1" style="--d:.3s" cx="40" cy="58" r="6"/></g>
+<g class="engrane engrane-chico"><circle class="dientes" pathLength="32" cx="72" cy="30" r="14"/><circle class="trazo" pathLength="1" style="--d:.2s" cx="72" cy="30" r="10"/><circle class="trazo" pathLength="1" style="--d:.4s" cx="72" cy="30" r="3.5"/></g>
+</svg><small>Ingeniería</small></div>
+<div class="letter-tile arts"><span>A</span>
+<!-- Arte: paleta con salpicaduras y un pincel que cambia de color -->
+<svg class="dibujo" viewBox="0 0 100 100" aria-hidden="true">
+<circle class="salpica" style="--x:-38px;--y:-24px" fill="#c46443" cx="50" cy="48" r="2.6"/><circle class="salpica" style="--x:2px;--y:-42px;--d:.25s" fill="#315a46" cx="50" cy="48" r="2.2"/>
+<circle class="salpica" style="--x:40px;--y:-26px;--d:.5s" fill="#d9a441" cx="50" cy="48" r="2.6"/><circle class="salpica" style="--x:-42px;--y:14px;--d:.75s" fill="#d9a441" cx="50" cy="48" r="2.2"/>
+<circle class="salpica" style="--x:-18px;--y:40px;--d:1s" fill="#315a46" cx="50" cy="48" r="2.4"/><circle class="salpica" style="--x:42px;--y:6px;--d:1.25s" fill="#5b7f9e" cx="50" cy="48" r="2.4"/>
+<path class="trazo relleno" pathLength="1" d="M50 18C29 18 15 33 15 51C15 70 30 83 47 83C55 83 57 77 54 71C51 65 55 60 62 60H70C79 60 85 54 85 46C85 29 70 18 50 18Z"/>
+<circle class="aparece" style="--d:.7s" fill="#c46443" cx="33" cy="44" r="6"/><circle class="aparece" style="--d:.8s" fill="#315a46" cx="49" cy="31" r="6"/>
+<circle class="aparece" style="--d:.9s" fill="#d9a441" cx="67" cy="38" r="6"/><circle class="aparece" style="--d:1s" fill="#5b7f9e" cx="34" cy="64" r="6"/>
+<g class="pincel-entra"><g class="pincel"><path class="pincel-mango" d="M70 74L90 94"/><path class="pincel-virola" d="M66 70L71 75"/><ellipse class="pincel-punta" cx="61" cy="65" rx="7" ry="3.5" transform="rotate(45 61 65)"/></g></g>
+</svg><small>Arte</small></div>
+<div class="letter-tile math"><span>M</span>
+<!-- Matemáticas: gráfica seno con su recta tangente recorriéndola y símbolos flotando -->
+<svg class="dibujo" viewBox="0 0 100 100" aria-hidden="true">
+<path class="trazo eje" pathLength="1" d="M10 50H94"/><path class="trazo eje" pathLength="1" style="--d:.25s" d="M90 46L94 50L90 54"/>
+<path class="trazo eje" pathLength="1" d="M22 88V10"/><path class="trazo eje" pathLength="1" style="--d:.25s" d="M18 14L22 10L26 14"/>
+<path class="trazo" pathLength="1" style="--d:.35s" d="M22 50C29 18 37 18 44 50S59 82 66 50S81 18 88 50"/>
+<g class="punto"><line class="tangente" x1="-14" y1="0" x2="14" y2="0"/><circle r="4.5"/><animateMotion dur="3s" repeatCount="indefinite" rotate="auto" path="M22 50C29 18 37 18 44 50S59 82 66 50S81 18 88 50"/></g>
+<text class="simbolo" x="47" y="28">π</text><text class="simbolo" style="--d:.9s" x="29" y="90">√</text><text class="simbolo" style="--d:1.8s" x="76" y="88">∞</text>
+</svg><small>Matemáticas</small></div>
+<div class="art-arrow" aria-hidden="true">↗</div></div><div class="art-footer"><span>Observa · Conecta · Experimenta</span><span>01 — 05</span></div></div></section>
 <section class="approach" id="enfoque"><div class="section-intro"><p class="eyebrow">EL ENFOQUE STEAM</p><h2>Aprender a conectar<br>lo que sabes.</h2><p>Un problema puede tener muchas entradas. Combina distintas formas de pensar para explorar posibilidades y dar sentido a tus decisiones.</p></div><div class="discipline-list"><article><span>S</span><div><h3>Ciencia</h3><p>Pregunta, observa y contrasta tus ideas con evidencias.</p></div></article><article><span>T</span><div><h3>Tecnología</h3><p>Usa herramientas digitales y programación para transformar ideas.</p></div></article><article><span>E</span><div><h3>Ingeniería</h3><p>Diseña soluciones, ponlas a prueba y mejora su funcionamiento.</p></div></article><article><span>A</span><div><h3>Arte</h3><p>Explora formas, comunica intenciones y aporta una mirada creativa.</p></div></article><article><span>M</span><div><h3>Matemáticas</h3><p>Encuentra patrones, calcula y toma decisiones con precisión.</p></div></article></div></section>
 <section class="journey" id="recorrido"><p class="eyebrow">TU RECORRIDO</p><h2>Aprende haciendo, paso a paso.</h2><div class="journey-grid"><article><span>01 / EXPLORA</span><h3>Elige un proyecto</h3><p>Conoce el reto y descubre las disciplinas que lo hacen posible.</p></article><article><span>02 / EXPERIMENTA</span><h3>Lleva las ideas a la práctica</h3><p>Recorre las lecciones y prueba lo aprendido en el entorno del proyecto.</p></article><article><span>03 / REFLEXIONA</span><h3>Revisa y mejora</h3><p>Retoma tu avance, revisa tus decisiones y prepara tu trabajo para entregarlo.</p></article></div></section>
 <section class="home-invitation"><div><p class="eyebrow">UN ESPACIO PARA APRENDER Y ACOMPAÑAR</p><h2>Tu siguiente idea<br>empieza con un proyecto.</h2><p>Estudiantes que exploran. Docentes que orientan.<br>Distintas perspectivas para construir conocimiento.</p></div><a href="proyectos.html" class="btn-main">Comenzar →</a></section>
@@ -26,11 +85,21 @@
       <form id="formLogin" class="auth-form">
         <div class="auth-field">
           <label for="loginEmail">Correo electrónico</label>
-          <input type="email" id="loginEmail" placeholder="tu@correo.com" required autocomplete="email">
+          <div class="auth-input">
+            <svg class="auth-icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+            <input type="email" id="loginEmail" placeholder="tu@correo.com" required autocomplete="email">
+          </div>
         </div>
         <div class="auth-field">
           <label for="loginPassword">Contraseña</label>
-          <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password">
+          <div class="auth-input">
+            <svg class="auth-icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password">
+            <button type="button" class="auth-ver-clave" data-para="loginPassword" aria-label="Mostrar contraseña" aria-pressed="false">
+              <svg class="ojo-abierto" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="ojo-cerrado" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.4 10.4 0 0 1 12 5c7 0 10 7 10 7a13.2 13.2 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.39-1.61"/><path d="M2 2l20 20"/></svg>
+            </button>
+          </div>
         </div>
         <div id="loginError" class="auth-error" hidden></div>
         <button type="submit" class="auth-submit" id="btnLogin">
@@ -65,26 +134,39 @@
           <div class="role-select" id="roleSelect">
             <label class="role-option selected">
               <input type="radio" name="regRole" value="alumno" checked>
-              <span>🎓 Alumno</span>
+              <span><svg class="rol-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/><path d="M22 10v6"/></svg> Alumno</span>
             </label>
             <label class="role-option">
               <input type="radio" name="regRole" value="maestro">
-              <span>🧑‍🏫 Maestro</span>
+              <span><svg class="rol-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/></svg> Maestro</span>
             </label>
           </div>
         </div>
         <div class="auth-field">
           <label for="regName">Nombre completo</label>
-          <input type="text" id="regName" placeholder="Tu nombre" required autocomplete="name">
+          <div class="auth-input">
+            <svg class="auth-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <input type="text" id="regName" placeholder="Tu nombre" required autocomplete="name">
+          </div>
         </div>
         <div class="auth-field">
           <label for="regEmail">Correo electrónico</label>
-          <input type="email" id="regEmail" placeholder="tu@correo.com" required autocomplete="email">
+          <div class="auth-input">
+            <svg class="auth-icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+            <input type="email" id="regEmail" placeholder="tu@correo.com" required autocomplete="email">
+          </div>
         </div>
         <div class="auth-field">
           <label for="regPassword">Contraseña</label>
-          <input type="password" id="regPassword" placeholder="Mínimo 6 caracteres" required minlength="6"
-            autocomplete="new-password">
+          <div class="auth-input">
+            <svg class="auth-icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" id="regPassword" placeholder="Mínimo 6 caracteres" required minlength="6"
+              autocomplete="new-password">
+            <button type="button" class="auth-ver-clave" data-para="regPassword" aria-label="Mostrar contraseña" aria-pressed="false">
+              <svg class="ojo-abierto" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="ojo-cerrado" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.4 10.4 0 0 1 12 5c7 0 10 7 10 7a13.2 13.2 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.39-1.61"/><path d="M2 2l20 20"/></svg>
+            </button>
+          </div>
         </div>
         <div id="regError" class="auth-error" hidden></div>
         <button type="submit" class="auth-submit" id="btnRegister">
@@ -199,4 +281,5 @@
     </div>
   </div>
 
-<script type="module" src="./scripts/autenticacion.js"></script></body></html>
+<script type="module" src="./scripts/autenticacion.js"></script>
+<script type="module" src="./scripts/inicio-animaciones.js"></script></body></html>
