@@ -285,6 +285,12 @@ body.day-mode::after {
   opacity: 1;
 }
 
+/* Duplicar no disponible para esa pieza: se ve atenuado y su tooltip explica el motivo */
+.obj-item:hover .obj-clone-hint.obj-clone-off {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
 /* tooltip de ayuda abajo al centro de la pantalla */
 #tip {
   position: fixed;

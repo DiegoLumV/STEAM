@@ -1707,12 +1707,22 @@ function updateObjListUI() {
     const isPared = o.type === 'paredes_plano';   // F4d: sin botón de clonar
     const isWallWithOpening = (o.type === 'wall_block' || o.type === 'wall_madera') &&
       (o.node?.userData?.wallMode === 'puerta' || o.node?.userData?.wallMode === 'ventana');
-    // Concreto: botón especial para eliminar (re-habilita modal). Lámpara: sin clonar. Pared con puerta/ventana: sin clonar. Resto: botón clonar.
+    // Concreto: botón especial para eliminar (re-habilita modal). Resto: botón clonar.
+    // Lámpara (solo se permite una) y pared con hueco de puerta/ventana (la copia no reproduce el hueco) no se duplican: el botón se
+    // muestra atenuado y su texto explica el motivo (antes no aparecía nada y parecía que unas piezas sí se duplicaban y otras no).
+    // Las paredes generadas desde el Plano (paredes_plano) se gestionan en el Plano y siguen sin botón (F4d).
+    const motivoNoDuplicar = isLamp
+      ? 'No se puede duplicar: solo se permite una lámpara. Puedes moverla con las flechas de colores.'
+      : isWallWithOpening
+        ? `No se puede duplicar: la copia no reproduce el hueco de ${o.node.userData.wallMode}.`
+        : '';
     const actionBtn = isSlab
       ? `<span class="obj-clone-hint" style="color:rgba(255,100,100,.8)" title="Eliminar concreto" onclick="event.stopPropagation();deleteConcreto(${o.id})">🗑</span>`
-      : (isLamp || isWallWithOpening || isPared)
+      : isPared
         ? ''
-        : `<span class="obj-clone-hint" onclick="event.stopPropagation();cloneObj(${o.id})">⧉</span>`;
+        : motivoNoDuplicar
+          ? `<span class="obj-clone-hint obj-clone-off" title="${motivoNoDuplicar}" onclick="event.stopPropagation();cloneObj(${o.id})">⧉</span>`
+          : `<span class="obj-clone-hint" onclick="event.stopPropagation();cloneObj(${o.id})">⧉</span>`;
     return `<div class="obj-item ${isSel ? 'sel' : ''}" title="Clic para seleccionar" onclick="selectFromList(${o.id})">
       <span>${o.emoji}</span><span>${o.label}${num}</span>${actionBtn}
     </div>`;
@@ -1755,6 +1765,11 @@ function cloneObj(id) {
   const src = objList.find(o => o.id === id);
   if (!src) return;
   if (src.type === 'paredes_plano') return;   // F4d: las paredes generadas no se duplican
+  // Solo se permite una lámpara (igual que en addObjIfAllowed): la regla estaba en el catálogo y en la lista, pero no aquí.
+  if (src.type === 'lampara') {
+    showLockedMessage('Solo se permite una lámpara en la construcción. Puedes moverla con las flechas de colores.');
+    return;
+  }
   // El concreto 20×20 no se puede duplicar
   if (src.type === 'concreto_slab_20') {
     showLockedMessage('🪨 El concreto 20×20 no se puede duplicar. Si quieres uno nuevo, elimina el actual primero.');

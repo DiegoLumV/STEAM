@@ -44,17 +44,37 @@ export function startTutorial() {
     overlay.appendChild(box);
   }
 
+  // Flecha que señala lo que se explica. Antes era un glifo de 40 px y pasaba desapercibida (reporte de tester): ahora es un SVG
+  // de 48×64 px, con contorno oscuro y brillo, y un pequeño rebote hacia el elemento (se desactiva con «reducir movimiento»).
+  const FLECHA_ANCHO = 48, FLECHA_ALTO = 64, FLECHA_SEPARACION = 10;
+  const flechaSvg = haciaAbajo => {
+    const puntos = haciaAbajo ? '24,62 46,38 32,38 32,2 16,2 16,38 2,38' : '24,2 46,26 32,26 32,62 16,62 16,26 2,26';
+    return `<svg class="${haciaAbajo ? 'abajo' : 'arriba'}" width="${FLECHA_ANCHO}" height="${FLECHA_ALTO}" viewBox="0 0 48 64" aria-hidden="true">` +
+      `<polygon points="${puntos}" fill="#ffda44" stroke="#1b1400" stroke-width="3" stroke-linejoin="round"/></svg>`;
+  };
+  if (!document.getElementById('tut-arrow-estilo')) {
+    const estilo = document.createElement('style');
+    estilo.id = 'tut-arrow-estilo';
+    estilo.textContent =
+      '@keyframes tut-rebote-arriba { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }' +
+      '@keyframes tut-rebote-abajo { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(8px); } }' +
+      '#tut-arrow svg { display: block; overflow: visible; filter: drop-shadow(0 0 6px rgba(255, 218, 68, 0.85)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7)); }' +
+      '#tut-arrow svg.arriba { animation: tut-rebote-arriba 1s ease-in-out infinite; }' +
+      '#tut-arrow svg.abajo { animation: tut-rebote-abajo 1s ease-in-out infinite; }' +
+      '@media (prefers-reduced-motion: reduce) { #tut-arrow svg { animation: none !important; } }';
+    overlay.appendChild(estilo);                       // vive dentro del overlay: se elimina junto con él al terminar
+  }
+
   let arrow = document.getElementById('tut-arrow');
   if (!arrow) {
     arrow = document.createElement('div');
     arrow.id = 'tut-arrow';
     arrow.style.position = 'absolute';
-    arrow.style.fontSize = '40px';
-    arrow.style.color = '#ffda44';
-    arrow.style.textShadow = '0 0 10px rgba(0,0,0,0.8)';
+    arrow.style.width = FLECHA_ANCHO + 'px';
+    arrow.style.height = FLECHA_ALTO + 'px';
     arrow.style.transition = 'all 0.3s ease';
     arrow.style.zIndex = '10000';
-    arrow.innerHTML = '⬇';
+    arrow.innerHTML = flechaSvg(true);
     overlay.appendChild(arrow);
   }
 
@@ -106,14 +126,15 @@ export function startTutorial() {
         box.style.transform = 'translate(-50%, -50%)';
         
         arrow.style.display = 'block';
+        // Centrada sobre el elemento; solo se corre si el elemento está pegado al borde y la flecha se saldría de la pantalla.
+        const izquierda = rect.left + rect.width / 2 - FLECHA_ANCHO / 2;
+        arrow.style.left = Math.min(Math.max(4, izquierda), window.innerWidth - FLECHA_ANCHO - 4) + 'px';
         if (rect.top > window.innerHeight / 2) {
-           arrow.innerHTML = '⬇';
-           arrow.style.top = (rect.top - 50) + 'px';
-           arrow.style.left = (rect.left + rect.width / 2 - 20) + 'px';
+           arrow.innerHTML = flechaSvg(true);                                         // elemento abajo: flecha encima, apuntando hacia abajo
+           arrow.style.top = (rect.top - FLECHA_ALTO - FLECHA_SEPARACION) + 'px';
         } else {
-           arrow.innerHTML = '⬆';
-           arrow.style.top = (rect.bottom + 10) + 'px';
-           arrow.style.left = (rect.left + rect.width / 2 - 20) + 'px';
+           arrow.innerHTML = flechaSvg(false);                                        // elemento arriba: flecha debajo, apuntando hacia arriba
+           arrow.style.top = (rect.bottom + FLECHA_SEPARACION) + 'px';
         }
       } else {
         box.style.top = '50%';

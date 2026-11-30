@@ -89,3 +89,20 @@ test('L3 · scroll: la rueda mueve la lección y no la página de atrás, ni al 
   expect((await estado(page)).pagina).toBe(antes.pagina);
   expect(errores).toEqual([]);
 });
+
+test('L4 · tipografía: los títulos de módulo (p. ej. «Fundamentos y Preparación») usan la fuente de lectura, no la extendida', async ({ page }) => {
+  const errores = await abrirLecciones(page);
+  const t = await page.evaluate(() => [...document.querySelectorAll('.module-title')].map(h => {
+    const s = getComputedStyle(h);
+    return { texto: h.textContent.trim(), familia: s.fontFamily, peso: s.fontWeight };
+  }));
+  expect(t.length).toBe(6);
+  expect(t[0].texto).toBe('Fundamentos y Preparación.');
+  for (const x of t) {
+    expect(x.familia, x.texto).not.toMatch(/Syne/i);          // Syne ExtraBold es muy ancha y confunde las letras
+    expect(x.familia, x.texto).toMatch(/^"?Inter"?/);         // la misma fuente que el resto del texto de lectura
+    expect(Number(x.peso), x.texto).toBeLessThanOrEqual(600); // con peso 800 Inter no tiene cara cargada
+  }
+  expect(new Set(t.map(x => x.familia + x.peso)).size).toBe(1); // los seis títulos iguales entre sí
+  expect(errores).toEqual([]);
+});

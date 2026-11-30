@@ -194,7 +194,11 @@ body {
 
 /* ── 6. Module sections ── */
 .module-title {
-  font-family: 'Syne', sans-serif;
+  /* Syne ExtraBold es muy ancha y sus letras se confunden (reporte de tester): el título usa la misma fuente de lectura que el resto.
+     Inter solo carga hasta el peso 600, así que se pide 600 de forma explícita. */
+  font-family: 'Inter', system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .module-badge {
