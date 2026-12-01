@@ -95,7 +95,7 @@ test('R6/R9 excavar con medidas libres: no mueve objetos, se guarda y se puede r
   expect(r.mallas.find(m => m.name === 'ground').visible).toBe(false);
   expect(mallasDe(r, /^exc_floor$/)).toHaveLength(1);
   // No hay ninguna condición de "cumple": el botón queda marcado como realizado con cualquier medida
-  await expect(page.locator('#btnExcavacion')).toContainText('✓');
+  await expect(page.locator('#btnExcavacion .ic-check')).toHaveCount(1);
 
   const despues = (await instantanea(page)).estado.objetos;
   expect(despues).toEqual(antes);                          // ningún objeto se movió ni cambió

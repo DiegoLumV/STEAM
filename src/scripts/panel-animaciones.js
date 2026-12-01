@@ -17,7 +17,7 @@ const reiniciarAnimacion = (el, clase) => {
 /* ── 1. Gráficas: animación más suave, tooltips con el estilo del panel y realce al pasar el puntero ── */
 function estiloDeGraficas() {
   const d = Chart.defaults;
-  d.font.family = "'Inter', system-ui, sans-serif";
+  d.font.family = "'Google Sans', Roboto, 'Segoe UI', Arial, sans-serif"; // misma tipografía que la app (Css/tipografia.css)
   if (sinMovimiento()) d.animation = false;
   else Object.assign(d.animation, { duration: 1100, easing: 'easeOutQuart' });
   Object.assign(d.plugins.tooltip, {

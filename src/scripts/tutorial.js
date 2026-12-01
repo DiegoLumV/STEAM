@@ -1,3 +1,5 @@
+import { leerToken } from './sesion.js';
+
 export function startTutorial() {
   const steps = [
     { target: null, title: '¡Bienvenido al simulador!', text: 'Aquí podrás diseñar y construir una casa en 3D. Te daremos un recorrido rápido por las herramientas básicas.' },
@@ -54,7 +56,7 @@ export function startTutorial() {
     arrow.style.textShadow = '0 0 10px rgba(0,0,0,0.8)';
     arrow.style.transition = 'all 0.3s ease';
     arrow.style.zIndex = '10000';
-    arrow.innerHTML = '⬇';
+    arrow.innerHTML = '<i class="ic ic-flecha-abajo" aria-hidden="true"></i>';
     overlay.appendChild(arrow);
   }
 
@@ -107,11 +109,11 @@ export function startTutorial() {
         
         arrow.style.display = 'block';
         if (rect.top > window.innerHeight / 2) {
-           arrow.innerHTML = '⬇';
+           arrow.innerHTML = '<i class="ic ic-flecha-abajo" aria-hidden="true"></i>';
            arrow.style.top = (rect.top - 50) + 'px';
            arrow.style.left = (rect.left + rect.width / 2 - 20) + 'px';
         } else {
-           arrow.innerHTML = '⬆';
+           arrow.innerHTML = '<i class="ic ic-flecha-arriba" aria-hidden="true"></i>';
            arrow.style.top = (rect.bottom + 10) + 'px';
            arrow.style.left = (rect.left + rect.width / 2 - 20) + 'px';
         }
@@ -128,7 +130,7 @@ export function startTutorial() {
     let userId = 'anon';
     try {
       const t = localStorage.getItem('token');
-      if (t) userId = JSON.parse(atob(t.split('.')[1])).id;
+      if (t) userId = leerToken(t).id;
     } catch(e) {}
     localStorage.setItem('tutorial_completado_' + userId, 'true');
   }
@@ -144,7 +146,7 @@ export function checkTutorial() {
   let userId = 'anon';
   try {
     const t = localStorage.getItem('token');
-    if (t) userId = JSON.parse(atob(t.split('.')[1])).id;
+    if (t) userId = leerToken(t).id;
   } catch(e) {}
   
   if (localStorage.getItem('tutorial_completado_' + userId) !== 'true') {

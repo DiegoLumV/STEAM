@@ -87,7 +87,7 @@ const fila = async (page, nombre) => (await filas(page)).find(f => f.celdas[0] =
 test('R1 · sin replanteo: «Sin replanteo», «Ocultar» desactivado, panel oculto, nada en 3D y el guardado no tiene la clave progreso.replanteo', async ({ page }) => {
   const reg = await conPlano(page, [H1]);
   await expect(page.locator('#plano-replanteo-estado')).toHaveText('Sin replanteo');
-  await expect(page.locator('#plano-replantear')).toHaveText('📐 Replantear');
+  await expect(page.locator('#plano-replantear')).toHaveText('Replantear');
   await expect(page.locator('#plano-replantear')).toBeEnabled();
   await expect(page.locator('#plano-replanteo-ver')).toBeDisabled();
   await expect(page.locator('#replanteo-panel')).toBeHidden();
@@ -106,7 +106,7 @@ test('R2 · 5a: dos habitaciones adyacentes → 6 estacas (la pared compartida c
   expect(r.estacas.map(e => [e.x, e.z])).toEqual([[-3000, -2000], [-3000, 1000], [1000, -2000], [1000, 1000], [5000, -2000], [5000, 1000]]);
   expect(r.estado).toBe('vigente');
   await expect(page.locator('#plano-replanteo-estado')).toHaveText('Replanteo vigente');
-  await expect(page.locator('#plano-replantear')).toHaveText('📐 Volver a replantear');
+  await expect(page.locator('#plano-replantear')).toHaveText('Volver a replantear');
   await expect(page.locator('#replanteo-panel')).toBeVisible();
   await expect(page.locator('#plano-replanteo-ver')).toBeEnabled();
   const nombres = r.mallas.map(m => m.name);
@@ -154,7 +154,7 @@ test('R4 · C1: una desviación válida (3 mm) mueve la estaca en 3D, se guarda 
   expect(mallaPorNombre(r, 'estaca_A2_poste').x).toBeCloseTo(1.003, 6);
   expect(mallaPorNombre(r, 'estaca_A2_poste').z).toBeCloseTo(-2, 6);
   const sur = await fila(page, 'Lado sur');
-  expect(sur.celdas.slice(1)).toEqual(['4.0030', '4.0000', '0.0030', '0.0008', '✗ Repetir la medición']);
+  expect(sur.celdas.slice(1)).toEqual(['4.0030', '4.0000', '0.0030', '0.0008', 'Repetir la medición']);
   expect(sur.cls).toBe('repetir');
   const p = (await snap(page)).progreso.replanteo;
   expect(p.e).toContainEqual([1000, -2000, 3, 0]);
@@ -197,7 +197,7 @@ test('R6 · 5b y C3: por habitación 4 lados, 2 diagonales y 8 escuadras; la dia
   const lados = todas.filter(f => /^Lado /.test(f.celdas[0]));
   expect(lados.map(f => f.celdas.slice(1, 3))).toEqual([['4.0000', '4.0000'], ['4.0000', '4.0000'], ['4.0000', '4.0000'], ['4.0000', '4.0000']]);
   const diag = await fila(page, 'Diagonal SO–NE');
-  expect(diag.celdas.slice(1)).toEqual(['5.6569', '5.6569', '0.0000', '0.0011', '✓ Se acepta']);
+  expect(diag.celdas.slice(1)).toEqual(['5.6569', '5.6569', '0.0000', '0.0011', 'Se acepta']);
   expect(diag.title).toBe('T = D × ER, con ER = 1/5000 (Zamarripa, 2012, p. 19)');
   const e1 = await fila(page, 'Esquina SO · 3-4-5 (3 en x, 4 en z) ×1');
   expect(e1.celdas.slice(1, 3)).toEqual(['5.0000', '5.0000']);
@@ -220,11 +220,11 @@ test('R7 · veredicto: 1 mm en un lado de 10 m (T = 2 mm) se acepta; 3 mm se rec
   await fijar(page, dev('A2', 'dx'), '1');
   await expect.poll(async () => (await fila(page, 'Lado sur'))?.celdas[3]).toBe('0.0010');
   const aceptado = await fila(page, 'Lado sur');
-  expect(aceptado.celdas.slice(4)).toEqual(['0.0020', '✓ Se acepta']);
+  expect(aceptado.celdas.slice(4)).toEqual(['0.0020', 'Se acepta']);
   await fijar(page, dev('A2', 'dx'), '3');
   await expect.poll(async () => (await fila(page, 'Lado sur'))?.celdas[3]).toBe('0.0030');
   const rechazado = await fila(page, 'Lado sur');
-  expect(rechazado.celdas.slice(4)).toEqual(['0.0020', '✗ Repetir la medición']);
+  expect(rechazado.celdas.slice(4)).toEqual(['0.0020', 'Repetir la medición']);
   expect(rechazado.cls).toBe('repetir');
   const n = (await filas(page)).filter(f => f.cls === 'repetir').length;
   expect(n).toBeGreaterThanOrEqual(1);
@@ -248,7 +248,7 @@ test('R8 · 5b: escuadra 3-4-5 con múltiplo entero (8×6: 3-4 con k=1 → 5 m y
   await expect.poll(async () => (await fila(page, 'Esquina SO · 3-4-5 (4 en x, 3 en z) ×2'))?.cls).toBe('repetir');
   const b2 = await fila(page, 'Esquina SO · 3-4-5 (4 en x, 3 en z) ×2');
   expect(Number(b2.celdas[3])).toBeGreaterThan(Number(b2.celdas[4]));        // E > T
-  expect(b2.celdas[5]).toBe('✗ Repetir la medición');
+  expect(b2.celdas[5]).toBe('Repetir la medición');
   expect(errores(reg)).toEqual([]);
 });
 
@@ -258,13 +258,13 @@ test('R9 · C2: «Ocultar replanteo» esconde estacas y ejes sin borrarlos, el t
   await replantear(page);
   expect((await rep(page)).visible).toBe(true);
   await page.click('#plano-replanteo-ver');
-  await expect(page.locator('#plano-replanteo-ver')).toHaveText('👁 Ver replanteo');
+  await expect(page.locator('#plano-replanteo-ver')).toHaveText('Ver replanteo');
   let r = await rep(page);
   expect(r).toMatchObject({ oculto: true, visible: false, activo: true });
   expect(r.estacas.length).toBe(4);
   expect((await snap(page)).progreso.replanteo.oculto).toBe(true);
   await page.click('#plano-replanteo-ver');
-  await expect(page.locator('#plano-replanteo-ver')).toHaveText('🙈 Ocultar replanteo');
+  await expect(page.locator('#plano-replanteo-ver')).toHaveText('Ocultar replanteo');
   expect(await rep(page)).toMatchObject({ oculto: false, visible: true });
   await page.click('#plano-replanteo-ver');
   await page.click('#plano-replantear');                                      // volver a replantear lo muestra
@@ -324,7 +324,7 @@ test('R11 · se guarda como progreso.replanteo {v, e:[[x,z,dx,dz]], oculto} y al
   expect(mallaPorNombre(r, 'estaca_B3_poste').z).toBeCloseTo(0.995, 6);
   await abrirEditor(page2);
   await expect(page2.locator(dev('A2', 'dx'))).toHaveValue('3');
-  await expect(page2.locator('#plano-replanteo-ver')).toHaveText('👁 Ver replanteo');
+  await expect(page2.locator('#plano-replanteo-ver')).toHaveText('Ver replanteo');
   await expect(page2.locator('#plano-replanteo-estado')).toHaveText('Replanteo vigente');
   expect((await escena(page2)).objetos).toEqual([]);
   expect(errores(reg)).toEqual([]);

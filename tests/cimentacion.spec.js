@@ -84,7 +84,7 @@ async function excavar(page, activo = true) {
   await cuadros(page, 2);
 }
 const abrirPanel = async page => {
-  if (await page.locator('#cimentacion-panel').isHidden()) await page.locator('#plano-zanjas-panel').click();      // el panel está oculto por defecto: se abre con «⚙ Zanjas»
+  if (await page.locator('#cimentacion-panel').isHidden()) await page.locator('#plano-zanjas-panel').click();      // el panel está oculto por defecto: se abre con «Zanjas»
   if (!(await page.locator('#cimentacion-panel details').evaluate(d => d.open))) await page.locator('#cimentacion-panel summary').click();
 };
 const celda = (page, k) => page.locator(`#cim-resultados [data-k="${k}"]`);
@@ -121,7 +121,7 @@ test('Z1 · sin zanjas: «Sin zanjas», botón «Excavar zanjas», «Rellenar» 
   const reg = await conPlano(page, [H1]);
   await expect(page.locator('#plano-zanjas-estado')).toHaveText('Sin zanjas');
   await expect(page.locator('#plano-zanjas-estado')).toHaveAttribute('data-estado', 'sin_zanjas');
-  await expect(page.locator('#plano-zanjas')).toHaveText('🕳️ Excavar zanjas');
+  await expect(page.locator('#plano-zanjas')).toHaveText('Excavar zanjas');
   await expect(page.locator('#plano-zanjas')).toBeEnabled();
   await expect(page.locator('#plano-zanjas-rellenar')).toBeHidden();
   const c = await cim(page);
@@ -129,7 +129,7 @@ test('Z1 · sin zanjas: «Sin zanjas», botón «Excavar zanjas», «Rellenar» 
   expect(c.originales).toEqual({ ground: true, zone: true });
   expect(c.vistaPrevia).toMatchObject({ zanjas: 4, longitudM: 14, areaM2: 3.5, volumen: 1.89, suelto: 2.079 });
   expect(Object.keys((await snap(page)).progreso)).not.toContain('cimentacion');
-  await abrirPanel(page);                                                                          // el panel está en el editor, oculto por defecto (⚙ Zanjas)
+  await abrirPanel(page);                                                                          // el panel está en el editor, oculto por defecto (Zanjas)
   await expect(page.locator('#cim-estado-txt')).toHaveText('Sin zanjas');
   await expect(page.locator('#cim-modo')).toHaveText('Vista previa (aún sin excavar)');
   expect(await valor(page, 'volumen')).toBe(1.89);
@@ -172,7 +172,7 @@ test('Z2 · materializar y excavar zanjas: 7 zanjas, 3,341 m³ en banco; el terr
   expect(await rayo(page, 12, 12)).toMatchObject({ nombre: 'ground_seg_z' });
   expect((await rayo(page, 12, 12)).y).toBe(0);
   // UI
-  await expect(page.locator('#plano-zanjas')).toHaveText('🕳️ Volver a excavar');
+  await expect(page.locator('#plano-zanjas')).toHaveText('Volver a excavar');
   await expect(page.locator('#plano-zanjas-rellenar')).toBeVisible();
   await expect(page.locator('#plano-zanjas-estado')).toHaveText('Zanjas vigentes');
   await abrirPanel(page);
@@ -284,7 +284,7 @@ test('Z4 · se guarda como progreso.cimentacion {v, zanjas:{h, pisos, ancho, pro
   await expect(page2.locator('#cim-suelo')).toHaveValue('tierra_franca');
   await expect(page2.locator('#cim-retiro')).toHaveValue('50');
   await expect(page2.locator('#plano-zanjas-estado')).toHaveText('Zanjas vigentes');
-  await expect(page2.locator('#plano-zanjas')).toHaveText('🕳️ Volver a excavar');
+  await expect(page2.locator('#plano-zanjas')).toHaveText('Volver a excavar');
   expect((await escena(page2)).objetos).toEqual([]);
   // al guardar de nuevo la casa recargada, la clave se conserva igual
   expect((await snap(page2)).progreso.cimentacion).toEqual(esperado);
@@ -558,7 +558,7 @@ test('Z14 · «Rellenar zanjas»: el terreno vuelve a su estado anterior (con o 
   expect(c.originales).toEqual({ ground: false, zone: false });                                     // el original sigue oculto por la fosa de F3
   expect((await escena(page)).excavacion).toMatchObject({ largo: 4, ancho: 6, profundidad: 0.3, activa: true });
   expect(await rayo(page, 1, -0.5)).toMatchObject({ nombre: 'exc_floor' });
-  await expect(page.locator('#plano-zanjas')).toHaveText('🕳️ Excavar zanjas');
+  await expect(page.locator('#plano-zanjas')).toHaveText('Excavar zanjas');
   await expect(page.locator('#plano-zanjas-rellenar')).toBeHidden();
   await expect(page.locator('#plano-zanjas-estado')).toHaveText('Sin zanjas');
   const put = await putCon(page, reg, x => x.progreso && 'cimentacion' in x.progreso && x.progreso.cimentacion === null);
@@ -620,10 +620,10 @@ test('Z16 · aditivo y tamaños: sin zanjas el progreso no cambia de claves; con
 });
 
 // ── Z17 · El panel no cubre el lienzo (regresión hallada con plano_editor P6: el panel cerrado tapaba el píxel donde esa prueba empieza el arrastre con Espacio) ──
-test('Z17 · el panel está oculto por defecto y ningún punto del lienzo cae sobre él; «⚙ Zanjas» lo abre y lo cierra y «Excavar zanjas» lo abre', async ({ page }) => {
+test('Z17 · el panel está oculto por defecto y ningún punto del lienzo cae sobre él; «Zanjas» lo abre y lo cierra y «Excavar zanjas» lo abre', async ({ page }) => {
   const reg = await conPlano(page, [H1]);
   await expect(page.locator('#cimentacion-panel')).toBeHidden();
-  await expect(page.locator('#plano-zanjas-panel')).toHaveText('⚙ Zanjas');
+  await expect(page.locator('#plano-zanjas-panel')).toHaveText('Zanjas');
   await expect(page.locator('#plano-zanjas-panel')).toHaveAttribute('aria-expanded', 'false');
   const sobreElLienzo = () => page.evaluate(() => {                                                // puntos del lienzo cuyo elemento superior pertenece al panel
     const l = document.getElementById('plano-lienzo').getBoundingClientRect(), malos = [];

@@ -108,7 +108,7 @@ test('M5 · al regresar a la excavación el montón se ve solo en esa etapa; sin
 
   await abrirModal(page);                                              // regresa a la etapa: se ve
   await expect.poll(() => hayMontonEnPantalla(page)).toBe(true);
-  await page.click('#excavacion-overlay button:has-text("✕")');        // cierra sin confirmar: sale de la etapa
+  await page.click('#excavacion-overlay button[aria-label="Cerrar"]');        // cierra sin confirmar: sale de la etapa
   await expect.poll(() => hayMontonEnPantalla(page)).toBe(false);
   expect(await excavacionIntacta(page)).toEqual(guardada);             // cerrar sin confirmar no cambia nada
 
@@ -139,7 +139,7 @@ test('M6 · al abrir una casa guardada (excavación + etapas posteriores) el mon
 
   await abrirModal(page);                                              // regresar a la etapa lo muestra...
   await expect.poll(() => hayMontonEnPantalla(page)).toBe(true);
-  await page.click('#excavacion-overlay button:has-text("✕")');       // ...y al salir se oculta
+  await page.click('#excavacion-overlay button[aria-label="Cerrar"]');       // ...y al salir se oculta
   await expect.poll(() => hayMontonEnPantalla(page)).toBe(false);
   expect(await excavacionIntacta(page)).toEqual(guardada);
   expect(errores(reg)).toEqual([]);

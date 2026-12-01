@@ -1,0 +1,371 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Mapa de lecciones (learn.html) · diseño "ruta de aprendizaje".
+   - Se carga después de styles.css / steam-theme.css / tema.css y solo cambia la presentación.
+   - La lógica (orden, candados, guardado) sigue en el script de learn.html; lo interactivo extra
+     (resumen, tarjetas, anillos, teclado, aviso de guardado) está en scripts/learn-mapa.js.
+   - Cada módulo define --m (color), --m-suave y --m-brillo; todo lo demás los usa.
+   ────────────────────────────────────────────────────────────────────────── */
+
+.module-section.intro       { --m: var(--intro-accent);   --m-suave: var(--intro-soft);   --m-brillo: var(--intro-glow); }
+.module-section.math        { --m: var(--math-accent);    --m-suave: var(--math-soft);    --m-brillo: var(--math-glow); }
+.module-section.science     { --m: var(--science-accent); --m-suave: var(--science-soft); --m-brillo: var(--science-glow); }
+.module-section.engineering { --m: var(--eng-accent);     --m-suave: var(--eng-soft);     --m-brillo: var(--eng-glow); }
+.module-section.tech        { --m: var(--tech-accent);    --m-suave: var(--tech-soft);    --m-brillo: var(--tech-glow); }
+.module-section.arts        { --m: var(--arts-accent);    --m-suave: var(--arts-soft);    --m-brillo: var(--arts-glow); }
+
+:root {
+  --lm-superficie: var(--t-superficie, #ffffff);
+  --lm-superficie-2: var(--t-superficie-2, #f8f7f2);
+  --lm-borde: rgba(var(--t-tinte-rgb, 35, 78, 64), .12);
+  --lm-borde-fuerte: rgba(var(--t-tinte-rgb, 35, 78, 64), .22);
+  --lm-sombra: rgba(var(--t-sombra-rgb, 35, 78, 64), .10);
+  --lm-texto: var(--t-texto, #111418);
+  --lm-texto-2: var(--t-texto-2, #5c6270);
+  --lm-texto-3: var(--t-texto-3, #8b93a3);
+  --lm-ok: #2e915f;
+  --lm-error: #c2412d;
+  --lm-rebote: cubic-bezier(.3, 1.5, .5, 1);
+}
+
+/* ═══════════════ Aviso de guardado (barra superior) ═══════════════ */
+.learn-topbar { gap: 12px; }
+.guardado-estado {
+  margin-right: auto;
+  display: none; align-items: center; gap: 8px;
+  font-size: 12px; font-weight: 500;
+  padding: 6px 12px; border-radius: 999px;
+  border: 1px solid var(--lm-borde);
+  background: var(--lm-superficie);
+  color: var(--lm-texto-2);
+  animation: lm-entra .35s var(--lm-rebote) both;
+}
+.guardado-estado[data-estado] { display: inline-flex; }
+.guardado-estado[data-estado="ok"] { color: var(--lm-ok); border-color: rgba(46, 145, 95, .3); }
+.guardado-estado[data-estado="error"] { color: var(--lm-error); border-color: rgba(194, 65, 45, .35); background: rgba(194, 65, 45, .06); }
+.guardado-estado[data-estado="guardando"] .ic { animation: lm-gira 1s linear infinite; }
+.guardado-estado button {
+  all: unset; cursor: pointer; font-weight: 600; text-decoration: underline; text-underline-offset: 2px;
+}
+.guardado-estado button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
+
+/* ═══════════════ Resumen general de la ruta ═══════════════ */
+.ruta-resumen {
+  margin: 36px 48px 0;
+  padding: 26px 28px;
+  border-radius: 24px;
+  border: 1px solid var(--lm-borde);
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(229, 169, 0, .10), transparent 55%),
+    radial-gradient(90% 120% at 0% 100%, rgba(46, 145, 95, .08), transparent 60%),
+    var(--lm-superficie);
+  box-shadow: 0 14px 40px -24px var(--lm-sombra);
+  animation: lm-entra .5s ease both;
+}
+.ruta-cabeza { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+.ruta-anillo { position: relative; width: 92px; height: 92px; flex: none; }
+.ruta-anillo svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ruta-anillo .pista { stroke: rgba(var(--t-tinte-rgb, 35, 78, 64), .10); }
+.ruta-anillo .valor { stroke: url(#lm-degradado-ruta); transition: stroke-dashoffset 1s cubic-bezier(.3, .7, .3, 1); }
+.ruta-anillo strong {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--lm-texto);
+}
+.ruta-texto { flex: 1; min-width: 220px; }
+.ruta-texto .eyebrow {
+  font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--lm-texto-3); display: flex; align-items: center; gap: 6px;
+}
+.ruta-texto h1 {
+  font-family: 'Syne', sans-serif; font-size: 1.55rem; font-weight: 800; letter-spacing: -.02em;
+  margin: 4px 0 6px; color: var(--lm-texto);
+}
+.ruta-texto p { margin: 0; font-size: 13px; color: var(--lm-texto-2); }
+.ruta-texto p b { color: var(--lm-texto); }
+
+.boton-ruta {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 12px 18px; border-radius: 14px; border: 0; cursor: pointer;
+  font: 600 13px 'Inter', sans-serif; color: #fff;
+  background: var(--m, #234e40);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--m, #234e40) 70%, #000), 0 10px 24px -10px var(--m, #234e40);
+  transition: transform .2s var(--lm-rebote), box-shadow .2s ease, filter .2s ease;
+}
+.boton-ruta:hover { transform: translateY(-2px); filter: brightness(1.06); }
+.boton-ruta:active { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--m, #234e40) 70%, #000); }
+.boton-ruta:focus-visible { outline: 3px solid color-mix(in srgb, var(--m, #234e40) 45%, transparent); outline-offset: 3px; }
+.boton-ruta .ic { font-size: 16px; }
+.boton-ruta small { display: block; font-weight: 500; font-size: 11px; opacity: .85; text-align: left; }
+.boton-ruta[disabled] {
+  cursor: not-allowed; color: var(--lm-texto-3); background: var(--lm-superficie-2);
+  box-shadow: inset 0 0 0 1px var(--lm-borde); transform: none; filter: none;
+}
+
+.ruta-modulos {
+  list-style: none; margin: 22px 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px;
+}
+.ruta-modulo {
+  all: unset; box-sizing: border-box; cursor: pointer; width: 100%;
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 12px; border-radius: 16px;
+  border: 1px solid var(--lm-borde); background: var(--lm-superficie);
+  transition: transform .2s var(--lm-rebote), border-color .2s ease, box-shadow .2s ease;
+}
+.ruta-modulo:hover { transform: translateY(-3px); border-color: var(--m); box-shadow: 0 10px 22px -14px var(--m); }
+.ruta-modulo:focus-visible { outline: 3px solid color-mix(in srgb, var(--m) 45%, transparent); outline-offset: 2px; }
+.ruta-modulo .fila { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.ruta-modulo .nombre { font-size: 12px; font-weight: 600; color: var(--lm-texto); line-height: 1.25; }
+.ruta-modulo .estado { font: 500 10px 'DM Mono', monospace; color: var(--lm-texto-3); white-space: nowrap; }
+.ruta-modulo .barra { height: 6px; border-radius: 99px; background: var(--m-suave); overflow: hidden; }
+.ruta-modulo .barra i { display: block; height: 100%; border-radius: inherit; background: var(--m); width: 0; transition: width .8s cubic-bezier(.3, .7, .3, 1); }
+.ruta-modulo.completo .estado { color: var(--m); }
+.ruta-modulo.bloqueado { opacity: .62; }
+.ruta-modulo.bloqueado:hover { opacity: .85; }
+.ruta-modulo.actual { border-color: var(--m); box-shadow: 0 0 0 3px var(--m-suave); }
+
+/* Mosaico con el ícono del módulo (resumen y encabezado) */
+.modulo-icono {
+  display: grid; place-items: center; flex: none;
+  width: 34px; height: 34px; border-radius: 11px;
+  color: var(--m); background: var(--m-suave);
+}
+.modulo-icono .ic { font-size: 18px; }
+.modulo-icono.grande { width: 58px; height: 58px; border-radius: 18px; }
+.modulo-icono.grande .ic { font-size: 28px; }
+
+/* ═══════════════ Encabezado de cada módulo ═══════════════ */
+.module-section { padding: 44px 48px 36px; }
+.module-section .module-header { display: block; margin: 0; }
+.modulo-hero {
+  position: relative; overflow: hidden;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 20px;
+  padding: 22px 24px; border-radius: 22px;
+  border: 1px solid var(--lm-borde);
+  background:
+    radial-gradient(80% 160% at 100% 0%, var(--m-suave), transparent 60%),
+    var(--lm-superficie);
+  box-shadow: 0 14px 36px -26px var(--lm-sombra);
+}
+.modulo-hero::after {   /* franja de color del módulo */
+  content: ""; position: absolute; left: 0; top: 18px; bottom: 18px; width: 4px; border-radius: 0 4px 4px 0; background: var(--m);
+}
+.modulo-hero .module-title { font-size: 1.7rem; margin: 6px 0 4px; color: var(--m); }
+.modulo-hero .module-subtitle { margin: 0; font-size: .85rem; }
+.modulo-hero .module-badge { display: inline-flex; align-items: center; gap: 6px; }
+.modulo-hero .progress-chip { margin: 0; }
+.modulo-lado { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.modulo-lado .fila { display: flex; align-items: center; gap: 12px; }
+
+.modulo-anillo { position: relative; width: 56px; height: 56px; }
+.modulo-anillo svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.modulo-anillo .pista { stroke: var(--m-suave); }
+.modulo-anillo .valor { stroke: var(--m); transition: stroke-dashoffset .9s cubic-bezier(.3, .7, .3, 1); }
+.modulo-anillo span {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font: 700 12px 'DM Mono', monospace; color: var(--lm-texto);
+}
+
+/* Barra de 6 segmentos: una por lección; clic = ir a la lección */
+.segmentos { display: flex; gap: 6px; margin-top: 14px; grid-column: 1 / -1; }
+.segmento {
+  all: unset; cursor: pointer; flex: 1; height: 8px; border-radius: 99px;
+  background: rgba(var(--t-tinte-rgb, 35, 78, 64), .10);
+  transition: transform .2s var(--lm-rebote), background .3s ease;
+  position: relative;
+}
+.segmento:hover { transform: scaleY(1.6); }
+.segmento:focus-visible { outline: 2px solid var(--m); outline-offset: 3px; }
+.segmento.hecho { background: var(--m); }
+.segmento.actual { background: repeating-linear-gradient(-45deg, var(--m) 0 6px, color-mix(in srgb, var(--m) 55%, transparent) 6px 12px); background-size: 34px 100%; animation: lm-avanza 1.2s linear infinite; }
+
+/* ═══════════════ Línea de tiempo de lecciones ═══════════════ */
+.module-section .path-container { max-width: 860px; margin: 0 auto; }
+.module-section .lesson-nodes { padding: 34px 0 10px; gap: 22px; }
+
+/* Se ocultan las líneas fijas antiguas; el camino lo dibuja el SVG (dibujarCaminos) */
+.module-section .node-col::before { display: none !important; }
+.camino-base { stroke-width: 8; }
+.camino-avance { stroke: var(--m); stroke-width: 8; }
+.camino-guia { stroke-dasharray: 1 12; stroke-width: 3; }
+
+.module-section .lesson-nodes .node-col {
+  width: 100%;
+  transform: none;
+  display: grid; grid-template-columns: minmax(0, 1fr) 96px minmax(0, 1fr); align-items: center;
+  animation: lm-entra .45s ease both;
+}
+.module-section .lesson-nodes .node-col:nth-of-type(2) { animation-delay: .05s; }
+.module-section .lesson-nodes .node-col:nth-of-type(3) { animation-delay: .10s; }
+.module-section .lesson-nodes .node-col:nth-of-type(4) { animation-delay: .15s; }
+.module-section .lesson-nodes .node-col:nth-of-type(5) { animation-delay: .20s; }
+.module-section .lesson-nodes .node-col:nth-of-type(6) { animation-delay: .25s; }
+
+/* ── Nodo (círculo) ── */
+.module-section .lesson-nodes .lesson-cube {
+  grid-column: 2; grid-row: 1; justify-self: center;
+  width: 70px; height: 70px; border-width: 4px; border-style: solid;
+  border-color: var(--m); background: var(--lm-superficie); color: var(--m);
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--m) 55%, #000 20%);
+  outline: none;
+}
+.module-section .lesson-nodes .lesson-cube .lesson-label { display: none; }
+.module-section .lesson-nodes .lesson-cube .lesson-num { color: var(--m); font-size: 26px; }
+.module-section .lesson-nodes .lesson-cube.clickable { cursor: pointer; }
+.module-section .lesson-nodes .lesson-cube.clickable:hover { transform: translateY(-3px) scale(1.05); }
+.module-section .lesson-nodes .lesson-cube:focus-visible { box-shadow: 0 0 0 4px var(--lm-superficie), 0 0 0 7px var(--m); }
+
+/* Completada: relleno del color y palomita grande */
+.module-section .lesson-nodes .lesson-cube.completed { background: var(--m); color: #fff; }
+.module-section .lesson-nodes .lesson-cube.completed .lesson-num { display: none; }
+.module-section .lesson-nodes .lesson-cube.completed .check-icon {
+  position: static; background: none; padding: 0; color: #fff; font-size: 30px; line-height: 0;
+  animation: lm-pop .5s var(--lm-rebote) both;
+}
+
+/* La que toca: más grande, con halo que respira */
+.module-section .lesson-nodes .lesson-cube.next-up {
+  width: 82px; height: 82px; border-width: 5px;
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--m) 55%, #000 20%), 0 0 0 8px var(--m-suave), 0 0 30px var(--m-brillo);
+  animation: none;
+}
+.module-section .lesson-nodes .lesson-cube.next-up::before {
+  content: ""; position: absolute; inset: -12px; border-radius: 50%;
+  border: 2px solid var(--m); opacity: 0; pointer-events: none;
+  animation: lm-halo 2.2s ease-out infinite;
+}
+.module-section .lesson-nodes .lesson-cube.next-up .lesson-num { font-size: 30px; }
+/* "Te toca" (resaltarLeccion) sigue saltando aunque arriba se quite el pulso antiguo */
+.module-section .lesson-nodes .lesson-cube.te-toca { animation: leccion-te-toca .9s cubic-bezier(.3, 1.6, .5, 1) 2; }
+
+/* Bloqueada: gris con candado al centro y globo explicativo al pasar */
+.module-section .lesson-nodes .lesson-cube.locked {
+  border-color: var(--lm-borde-fuerte); background: var(--lm-superficie-2); color: var(--lm-texto-3);
+  box-shadow: 0 4px 0 rgba(var(--t-tinte-rgb, 35, 78, 64), .18);
+}
+.module-section .lesson-nodes .lesson-cube.locked .lesson-num { display: none; }
+.module-section .lesson-nodes .lesson-cube.locked .lock-icon {
+  position: static; background: none; padding: 0; font-size: 22px; color: var(--lm-texto-3); line-height: 0;
+}
+.module-section .lesson-nodes .lesson-cube.locked:hover { transform: translateX(0); animation: lm-niega .4s ease; }
+.module-section .lesson-nodes .lesson-cube:is(:hover, :focus-visible) { z-index: 3; }   /* el globo queda sobre la tarjeta */
+.module-section .lesson-nodes .lesson-cube.locked::after {
+  position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translate(-50%, 4px);
+  width: max-content; max-width: 220px; white-space: normal; text-align: center;
+  padding: 8px 12px; border-radius: 10px; font: 500 11px/1.35 'Inter', sans-serif;
+  background: var(--lm-texto); color: var(--lm-superficie); border: 0;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .4);
+  opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; z-index: 5;
+}
+.module-section .lesson-nodes .lesson-cube.locked:is(:hover, :focus-visible)::after { opacity: 1; transform: translate(-50%, 0); }
+
+/* ── Tarjeta de la lección ── */
+.module-section .lesson-nodes .node-col .node-subtitle {
+  grid-row: 1; grid-column: 3; justify-self: start;
+  width: 100%; max-width: 330px; margin: 0 0 0 14px;
+  position: relative; z-index: 1;
+  text-align: left; padding: 14px 16px; border-radius: 16px;
+  background: var(--lm-superficie); border: 1px solid var(--lm-borde);
+  box-shadow: 0 8px 22px -18px var(--lm-sombra);
+  cursor: pointer;
+  transition: transform .25s var(--lm-rebote), border-color .2s ease, box-shadow .2s ease, opacity .2s ease;
+}
+.module-section .lesson-nodes .node-col:nth-of-type(even) .node-subtitle {
+  grid-column: 1; justify-self: end; margin: 0 14px 0 0;
+}
+.module-section .lesson-nodes .node-col .node-subtitle:hover,
+.module-section .lesson-nodes .node-col:has(.lesson-cube:hover) .node-subtitle {
+  transform: translateY(-3px); border-color: color-mix(in srgb, var(--m) 55%, transparent);
+  box-shadow: 0 14px 28px -18px var(--m);
+}
+.module-section .lesson-nodes .node-col.es-actual .node-subtitle {
+  border-color: var(--m); box-shadow: 0 0 0 3px var(--m-suave), 0 14px 28px -18px var(--m);
+}
+.module-section .lesson-nodes .node-col.es-bloqueada .node-subtitle { opacity: .66; cursor: not-allowed; }
+.module-section .lesson-nodes .node-col.es-bloqueada .node-subtitle:hover { opacity: .85; }
+
+.node-subtitle .tarjeta-cabeza { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap; }
+.module-section .node-subtitle .sub-line { margin: 0; color: var(--m); }
+.module-section .node-subtitle .sub-title { font-size: 14px; font-weight: 700; color: var(--lm-texto); line-height: 1.3; }
+.leccion-etiqueta {
+  font: 600 9px 'DM Mono', monospace; letter-spacing: .1em; text-transform: uppercase;
+  padding: 2px 7px; border-radius: 6px; background: var(--m-suave); color: var(--m);
+}
+.leccion-estado {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 4px;
+  font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 99px;
+  background: var(--lm-superficie-2); color: var(--lm-texto-3);
+}
+.es-completada .leccion-estado { background: var(--m-suave); color: var(--m); }
+.es-actual .leccion-estado { background: var(--m); color: #fff; }
+.leccion-desc {
+  margin: 6px 0 0; font-size: 12px; line-height: 1.45; color: var(--lm-texto-2);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.leccion-meta { display: flex; gap: 14px; margin-top: 10px; font-size: 11px; color: var(--lm-texto-3); }
+.leccion-meta span { display: inline-flex; align-items: center; gap: 5px; }
+.leccion-ir {
+  position: absolute; right: 12px; bottom: 12px; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--m-suave); color: var(--m);
+  opacity: 0; transform: translateX(-6px); transition: opacity .2s ease, transform .25s var(--lm-rebote);
+}
+.leccion-ir .ic { font-size: 14px; transform: rotate(90deg); }
+.node-subtitle:hover .leccion-ir, .es-actual .leccion-ir { opacity: 1; transform: none; }
+.es-bloqueada .leccion-ir { display: none; }
+
+/* Destello al llegar desde el resumen o los segmentos */
+.node-col.destello .node-subtitle { animation: lm-destello 1.2s ease; }
+
+/* Módulo bloqueado: se atenúa solo el camino, el encabezado se lee completo */
+.module-section.modulo-bloqueado .lesson-nodes { opacity: .7; filter: grayscale(.45); }
+.module-section.modulo-bloqueado .modulo-hero { filter: saturate(.6); }
+
+/* ═══════════════ Menú lateral: avance por módulo ═══════════════ */
+.nav-btn[data-module] .nav-progreso {
+  margin-left: auto; flex: none;
+  font: 500 10px 'DM Mono', monospace; padding: 2px 7px; border-radius: 99px;
+  background: rgba(var(--t-tinte-rgb, 35, 78, 64), .07); color: var(--lm-texto-3);
+  display: inline-flex; align-items: center; gap: 3px;
+}
+.nav-btn[data-module] .nav-progreso.completo { background: rgba(46, 145, 95, .14); color: var(--lm-ok); }
+.nav-btn[data-module] .nav-progreso .ic { font-size: 11px; }
+
+/* ═══════════════ Toast ═══════════════ */
+.unlock-toast { border-radius: 14px; box-shadow: 0 16px 40px -16px rgba(0, 0, 0, .35); }
+
+/* ═══════════════ Animaciones ═══════════════ */
+@keyframes lm-entra { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes lm-halo { 0% { opacity: .7; transform: scale(.86); } 100% { opacity: 0; transform: scale(1.25); } }
+@keyframes lm-pop { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+@keyframes lm-niega { 25% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } }
+@keyframes lm-gira { to { transform: rotate(360deg); } }
+@keyframes lm-avanza { to { background-position: 34px 0; } }
+@keyframes lm-destello { 0%, 100% { box-shadow: 0 8px 22px -18px var(--lm-sombra); } 30% { box-shadow: 0 0 0 5px var(--m-suave), 0 0 0 1px var(--m); } }
+
+/* ═══════════════ Responsivo ═══════════════ */
+@media (max-width: 1100px) {
+  .ruta-modulos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 860px) {   /* mismo corte que el menú horizontal del <style> de learn.html */
+  .ruta-resumen { margin: 20px 16px 0; padding: 20px; }
+  .module-section { padding: 32px 16px 28px; }
+  .ruta-modulos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .modulo-hero { grid-template-columns: auto minmax(0, 1fr); gap: 14px; padding: 18px; }
+  .modulo-hero .module-title { font-size: clamp(1.15rem, 5.6vw, 1.5rem); overflow-wrap: anywhere; hyphens: auto; }
+  .modulo-icono.grande { width: 44px; height: 44px; border-radius: 14px; align-self: start; }
+  .modulo-icono.grande .ic { font-size: 22px; }
+  .ruta-texto h1 { font-size: 1.25rem; }
+  .modulo-lado { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .module-section .lesson-nodes .node-col { grid-template-columns: 84px minmax(0, 1fr); }
+  .module-section .lesson-nodes .lesson-cube { grid-column: 1; }
+  .module-section .lesson-nodes .node-col .node-subtitle,
+  .module-section .lesson-nodes .node-col:nth-of-type(even) .node-subtitle {
+    grid-column: 2; justify-self: stretch; max-width: none; margin: 0 0 0 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ruta-resumen, .module-section .lesson-nodes .node-col, .guardado-estado { animation: none; }
+  .module-section .lesson-nodes .lesson-cube.next-up::before,
+  .segmento.actual, .module-section .lesson-nodes .lesson-cube.completed .check-icon { animation: none; }
+  .ruta-anillo .valor, .modulo-anillo .valor, .ruta-modulo .barra i { transition: none; }
+}

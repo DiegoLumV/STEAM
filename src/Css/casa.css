@@ -2406,6 +2406,7 @@ body.day-mode::after {
 .wb-mode-icon {
   font-size: 22px;
   line-height: 1;
+  color: rgba(150, 200, 255, .95); /* el icono SVG toma este color */
 }
 
 .wb-mode-name {
@@ -2515,6 +2516,7 @@ body.day-mode::after {
 .roof-shape-icon {
   font-size: 20px;
   line-height: 1;
+  color: rgba(150, 200, 255, .95); /* el icono SVG toma este color */
 }
 
 .roof-shape-name {
@@ -3923,4 +3925,30 @@ body:has(#measure-panel) #aviso-colocacion {
 #cim-nota {
   margin: 6px 0 0;
   color: rgba(170, 205, 255, .75);
+}
+
+/* Iconos de estado puestos desde CSS (Css/iconos.css define --ic-*): así el texto de estos avisos no lleva símbolos. */
+#wb-preview-warn:not(:empty)::before,
+#wp-coverage-msg.ok::before,
+#wp-coverage-msg.over::before,
+#cmat-aviso:not(:empty)::before {
+  content: '';
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: .35em;
+  vertical-align: -.14em;
+  background-color: currentColor;
+  -webkit-mask: var(--ic-alerta) center / contain no-repeat;
+  mask: var(--ic-alerta) center / contain no-repeat;
+}
+
+#wp-coverage-msg.ok::before {
+  -webkit-mask-image: var(--ic-check-circulo);
+  mask-image: var(--ic-check-circulo);
+}
+
+#cmat-aviso:not(:empty)::before {
+  -webkit-mask-image: var(--ic-gota);
+  mask-image: var(--ic-gota);
 }

@@ -4,10 +4,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>/* Tema claro/oscuro antes de pintar, sin destello (ver scripts/tema.js y Css/tema.css) */(function(){try{var t=localStorage.getItem('steam-tema');document.documentElement.dataset.tema=(t==='claro'||t==='oscuro')?t:(matchMedia('(prefers-color-scheme: dark)').matches?'oscuro':'claro')}catch(e){document.documentElement.dataset.tema='claro'}})();</script>
   <link rel="stylesheet" href="./Css/styles.css">
+  <link rel="stylesheet" href="./Css/iconos.css">
   <link rel="stylesheet" href="./Css/PanelAdministrativo.css">
   <link rel="stylesheet" href="./Css/steam-theme.css">
   <link rel="stylesheet" href="./Css/dashboard-classroom.css">
+  <link rel="stylesheet" href="./Css/catalogo-panel.css">
   <link rel="icon" href="img/icon.png">
   <title>Panel del Maestro · STEAM</title>
   <style>
@@ -42,7 +45,7 @@
 
     .calif-input:focus {
       border-color: #234e40;
-      background: #fff;
+      background: var(--t-superficie, #fff);
     }
 
     .btn-mini {
@@ -63,8 +66,8 @@
 
     .curso-pill {
       font-size: 11px;
-      color: #234e40;
-      background: rgba(35, 78, 64, .08);
+      color: var(--t-marca, #234e40);
+      background: rgba(var(--t-tinte-rgb, 35, 78, 64), .08);
       padding: 3px 8px;
       border-radius: 20px;
       font-weight: 600;
@@ -80,6 +83,9 @@
       background: var(--surface);
     }
   </style>
+  <link rel="stylesheet" href="./Css/tema.css">
+  <link rel="stylesheet" href="./Css/tipografia.css">
+  <link rel="stylesheet" href="./Css/soporte.css">
 </head>
 
 <body>
@@ -143,11 +149,19 @@
 
         <div class="nav-category">
           <div class="nav-category-title">Plataforma</div>
-          <a class="nav-item-btn" href="proyectos.html">
+          <!-- Antes llevaba a proyectos.html (otra página, sin este menú); ahora es una pestaña del panel -->
+          <button class="nav-item-btn" data-tab="tab-catalogo" id="nav-catalogo">
             <span class="nav-icon">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
             </span>
             <span>Simuladores 3D</span>
+          </button>
+          <!-- Volver a la portada pública (index.html) sin perder el estilo del menú -->
+          <a class="nav-item-btn" href="index.html" id="nav-portada">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>
+            </span>
+            <span>Página de inicio</span>
           </a>
         </div>
       </div>
@@ -429,7 +443,7 @@
                 <h3 style="margin:0 0 8px;font-family:'Syne',sans-serif;">Examen Final STEAM: Casa Sustentable</h3>
                 <p style="font-size:13px;color:var(--text-muted);margin:0 0 16px;line-height:1.5;">Modelado 3D con Babylon.js, aplicación de proporciones y colocación de puertas, ventanas y techos.</p>
                 <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;background:rgba(35,78,64,0.1);color:#234e40;font-size:11.5px;font-weight:600;">
-                  📅 Abierto durante el ciclo escolar
+                  <i class="ic ic-calendario" aria-hidden="true"></i> Abierto durante el ciclo escolar
                 </div>
               </div>
 
@@ -438,11 +452,31 @@
                 <h3 style="margin:0 0 8px;font-family:'Syne',sans-serif;">Calificaciones del Simulador</h3>
                 <p style="font-size:13px;color:var(--text-muted);margin:0 0 16px;line-height:1.5;">Las entregas recibidas se evalúan directamente sobre la escena 3D generada por cada estudiante.</p>
                 <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;background:rgba(58,111,168,0.1);color:#3a6fa8;font-size:11.5px;font-weight:600;">
-                  ⏱️ Evaluación continua
+                  <i class="ic ic-cronometro" aria-hidden="true"></i> Evaluación continua
                 </div>
               </div>
             </div>
           </div>
+        </section>
+
+        <!-- VISTA: SIMULADORES 3D / CATÁLOGO DE PROYECTOS (lo que ven los alumnos), dentro del panel.
+             La pinta scripts/catalogo-panel.js al abrirla; estilos en Css/catalogo-panel.css. -->
+        <section class="dash-view" id="tab-catalogo" data-catalogo="docente" data-hash="catalogo">
+          <div class="classroom-hero-banner ex-portada">
+            <div class="hero-banner-content">
+              <span class="hero-banner-eyebrow">Simuladores 3D</span>
+              <h1 class="hero-banner-title">Los proyectos de tus alumnos</h1>
+              <p class="hero-banner-subtitle">Los proyectos STEAM activos tal como los ven tus alumnos. Ábrelos para conocer el recorrido de lecciones y el simulador.</p>
+              <div class="ex-disciplinas" aria-label="Ciencia, tecnología, ingeniería, arte y matemáticas">
+                <span>Ciencia</span><span>Tecnología</span><span>Ingeniería</span><span>Arte</span><span>Matemáticas</span>
+              </div>
+            </div>
+          </div>
+          <div class="ex-cabecera">
+            <h3>Proyectos disponibles</h3>
+            <span class="ex-cuenta"></span>
+          </div>
+          <div class="ex-lista"></div>
         </section>
       </main>
     </div>
@@ -484,6 +518,11 @@
   </div>
 
   <script type="module" src="scripts/maestro.js"></script>
+  <script type="module" src="scripts/catalogo-panel.js"></script>
+  <script type="module" src="./scripts/tema.js"></script>
+  <script type="module" src="./scripts/presencia.js"></script>
+  <script type="module" src="./scripts/soporte.js"></script>
+  <script type="module" src="./scripts/graficas-tema.js"></script>
 </body>
 
 </html>
