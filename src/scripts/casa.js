@@ -684,6 +684,18 @@ function toggleModoLibre() {
   aplicarEstadoBotonesEtapas();
 }
 window.toggleModoLibre = toggleModoLibre;
+
+// Barra de etapas (scripts/sim-interfaz.js): foto de SOLO LECTURA del avance. No cambia nada ni se guarda;
+// devuelve copias de valores primitivos para que nadie pueda alterar el estado desde fuera.
+window.steamEtapas = () => ({
+  area: matematicasValidadas || buildPhase >= 1,
+  excavacion: !!(excavacionData && excavacionData.activa),
+  concreto: concretoUnlocked || buildPhase >= 2 || objList.some(o => o.type === 'concreto_slab_20'),
+  paredes: countWalls(),
+  programar: buildPhase >= 4 || modoLibreActivo,
+  programa: Array.isArray(progSequence) && progSequence.length > 0,
+  libre: modoLibreActivo,
+});
 // Cuenta solo paredes reales (wall_block, wall_madera o wall_lamina)
 function countWalls() {
   return objList.filter(o => o.type === 'wall_block' || o.type === 'wall_madera' || o.type === 'wall_lamina').length;
@@ -1719,6 +1731,12 @@ function updateObjListUI() {
       <span>${icono(o.emoji)}</span><span>${o.label}${num}</span>${actionBtn}
     </div>`;
   }).join('');
+
+  // Desbloquear Programar al llegar a 4 paredes, venga de donde venga la pared. Antes solo se revisaba al terminar
+  // una pared con «Construir» (ver buildWall: `if (buildPhase < 4 && countWalls() >= 4) unlockAll();`), así que
+  // las paredes duplicadas desde la lista o restauradas de una casa guardada dejaban el botón bloqueado con «8/4 paredes».
+  // Misma regla de siempre: concreto creado (fase 2) y al menos 4 paredes reales.
+  if (buildPhase >= 2 && buildPhase < 4 && countWalls() >= 4) unlockAll();
 
   if (buildPhase >= 4 || modoLibreActivo) checkAndUpdateProgramarBtn();
 
@@ -3996,6 +4014,13 @@ document.addEventListener('guardado:error', () => setSaveBadge('error'));
   window.addEventListener('pointerup', () => { dragging = false; });
 })();
 
+// Confirmación con la ventana del simulador (scripts/sim-interfaz.js → window.steamConfirmar); si ese módulo no cargó,
+// usa el confirm() del navegador de siempre con el texto original. Devuelve una promesa con true/false.
+function confirmarSimulador(opciones, textoNativo) {
+  if (typeof window.steamConfirmar === 'function') return window.steamConfirmar(opciones);
+  return Promise.resolve(confirm(textoNativo));
+}
+
 // ── Entrega de la casa (desbloquea el Cuestionario en learn.html) ──
 let entregando = false; // evita entregas simultáneas (doble clic)
 async function entregarCasa() {
@@ -4005,7 +4030,12 @@ async function entregarCasa() {
     return;
   }
   if (entregando) return;
-  if (!confirm('¿Entregar tu casa? Esto desbloqueará el Cuestionario del Proyecto en tu ruta de aprendizaje. Podrás seguir editando después si quieres.')) return;
+  // Respaldo original: if (!confirm('¿Entregar tu casa? Esto desbloqueará el Cuestionario del Proyecto en tu ruta de aprendizaje. Podrás seguir editando después si quieres.')) return;
+  const entregar = await confirmarSimulador({
+    titulo: '¿Entregar tu casa?', icono: 'entregar', aceptar: 'Sí, entregar', cancelar: 'Todavía no',
+    mensaje: 'Esto desbloqueará el Cuestionario del Proyecto en tu ruta de aprendizaje. Podrás seguir editando después si quieres.',
+  }, '¿Entregar tu casa? Esto desbloqueará el Cuestionario del Proyecto en tu ruta de aprendizaje. Podrás seguir editando después si quieres.');
+  if (!entregar || entregando) return;
 
   entregando = true;
   try {
@@ -5169,9 +5199,14 @@ function confirmarExcavacion() {
   montonTierraMostrar(true); // recién excavado: el montón se ve hasta que se avance a otra etapa o función
 }
 
-function eliminarExcavacion() {
+async function eliminarExcavacion() {
   if (!excavacionData) return;
-  if (!confirm('¿Deseas rellenar la excavación y restaurar el terreno original?')) return;
+  // Respaldo original: if (!confirm('¿Deseas rellenar la excavación y restaurar el terreno original?')) return;
+  const rellenar = await confirmarSimulador({
+    titulo: '¿Rellenar la excavación?', icono: 'pala', tipo: 'peligro', aceptar: 'Sí, rellenar', cancelar: 'Cancelar',
+    mensaje: 'Se quitará la excavación y el terreno volverá a su estado original. Puedes volver a excavar cuando quieras.',
+  }, '¿Deseas rellenar la excavación y restaurar el terreno original?');
+  if (!rellenar || !excavacionData) return;
   eliminarGeometriaExcavacion(true);
   closeExcavacionModal();
 }

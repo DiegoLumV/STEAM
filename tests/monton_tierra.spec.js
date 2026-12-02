@@ -163,6 +163,7 @@ test('M8 · rellenar la excavación elimina todo (montón incluido) y se puede v
   await excavar(page);
   await abrirModal(page);
   await page.click('#btn-eliminar-excavacion');
+  await page.click('#confirma-si');                                     // confirmación del simulador (#confirma-overlay)
   await expect.poll(async () => (await monton(page)).n).toBe(0);
   expect((await resumen(page)).excavacion).toBeNull();
   await excavar(page, 5, 4, 1);

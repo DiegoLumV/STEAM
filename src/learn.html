@@ -75,6 +75,7 @@
   <link rel="stylesheet" href="./Css/tema.css">
   <link rel="stylesheet" href="./Css/tipografia.css">
   <link rel="stylesheet" href="./Css/learn-mapa.css">
+  <link rel="stylesheet" href="./Css/learn-menu.css">
 </head>
 
 <body>
@@ -106,19 +107,23 @@
       <span class="dot"></span>Acabados y Decoración
     </button>
 
+    <div class="nav-label">Evaluación</div>
+
     <a href="sandbox.html" style="all: unset;">
       <button class="nav-btn inactive-exam" id="btn-examen">
-        <span class="dot"></span>Examen Final
+        <span class="dot"></span><i class="ic ic-trofeo" aria-hidden="true"></i> Examen Final
       </button>
     </a>
     <button class="nav-btn locked" id="btn-cuestionario" title="Entrega tu casa en el simulador para desbloquearlo">
       <span class="dot"></span><i class="ic ic-candado" aria-hidden="true"></i> Cuestionario del Proyecto
     </button>
     <a href="mis-calificaciones.html" style="all:unset">
-      <button class="nav-btn active-quiz">
+      <button class="nav-btn active-quiz nav-calif">
         <span class="dot"></span><i class="ic ic-grafica" aria-hidden="true"></i> Mis Calificaciones
       </button>
     </a>
+    <div class="nav-label">Mi panel</div>
+
     <!-- Dashboard del alumno (oculto por defecto) -->
     <a href="alumno.html" style="all: unset;" id="link-dash-alumno">
       <button class="nav-btn active-quiz" id="btn-dash-alumno" style="display:none;">
@@ -128,23 +133,22 @@
     <!-- Opción solo visible para administradores (oculta por defecto) -->
     <a href="PanelAdministrativo.html" style="all: unset;" id="link-admin">
       <button class="nav-btn inactive-admin" id="btn-admin" style="display:none;">
-        <span class="dot"></span>Administrador
+        <span class="dot"></span><i class="ic ic-engrane" aria-hidden="true"></i> Administrador
       </button>
     </a>
     <!-- Opción solo visible para maestros (oculta por defecto) -->
     <a href="maestro.html" style="all: unset;" id="link-maestro">
       <button class="nav-btn inactive-admin" id="btn-maestro" style="display:none;">
-        <span class="dot"></span>Panel del Maestro
+        <span class="dot"></span><i class="ic ic-libro" aria-hidden="true"></i> Panel del Maestro
       </button>
     </a>
 
     <div style="flex:1;"></div>
 
     <div class="nav-label">Sesión</div>
-    <div id="sidebar-user-learn" style="padding:8px 12px;font-size:0.75rem;color:var(--text-muted);line-height:1.5;">
-    </div>
-    <button id="btn-logout-learn" class="nav-btn" style="color:var(--math-accent);margin-top:4px;">
-      <span class="dot" style="background:var(--math-accent);"></span>Cerrar sesión
+    <div id="sidebar-user-learn"></div>
+    <button id="btn-logout-learn" class="nav-btn nav-salir">
+      <span class="dot"></span><i class="ic ic-retorno" aria-hidden="true"></i> Cerrar sesión
     </button>
   </aside>
 

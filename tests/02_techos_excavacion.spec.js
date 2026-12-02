@@ -106,10 +106,20 @@ test('R6/R9 excavar con medidas libres: no mueve objetos, se guarda y se puede r
   expect(ultimo.progreso.excavacion).toMatchObject({ largo: 7.5, ancho: 2.5, profundidad: 0.4, volumen: 7.5 });
   expect(ultimo.progreso.excavacion).not.toHaveProperty('cumpleObjetivo');
 
-  // Rellenar
+  // Rellenar (la confirmación es la ventana del simulador, #confirma-overlay; el dialog queda por si no cargara)
   page.on('dialog', d => d.accept());
   await abrirModal(page);
+  // «Cancelar» no cambia nada
   await page.click('#btn-eliminar-excavacion');
+  await page.click('#confirma-no');
+  await expect(page.locator('#confirma-overlay')).toHaveCount(0);
+  expect((await resumen(page)).excavacion).not.toBeNull();
+  // «Sí, rellenar» restaura el terreno. Se reabre el modal: cualquier botón dentro de él lo cierra
+  // (closeExcavacionModal), igual que antes con el confirm() del navegador.
+  await abrirModal(page);
+  await page.click('#btn-eliminar-excavacion');
+  await page.click('#confirma-si');
+  await expect(page.locator('#confirma-overlay')).toHaveCount(0);
   r = await resumen(page);
   expect(r.excavacion).toBeNull();
   expect(r.mallas.find(m => m.name === 'ground').visible).toBe(true);

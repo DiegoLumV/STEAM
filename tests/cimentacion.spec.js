@@ -98,9 +98,10 @@ async function putCon(page, reg, cond, ms = 90_000) {
   await expect.poll(() => reg.puts.filter(cond).length, { timeout: ms, intervals: [500] }).toBeGreaterThan(0);
   return reg.puts.filter(cond).at(-1);
 }
-async function quitarFosa(page) {                                       // F3: «Rellenar» pide confirmación con confirm()
-  page.once('dialog', d => d.accept());
-  await page.evaluate(() => window.eliminarExcavacion());
+async function quitarFosa(page) {                                       // F3: «Rellenar» pide confirmación (ventana del simulador)
+  page.once('dialog', d => d.accept());                                 // por si sim-interfaz.js no cargara (usa confirm())
+  await page.evaluate(() => { window.eliminarExcavacion(); });          // sin await: espera la confirmación
+  await page.click('#confirma-si');                                     // quien llama ya espera a que la fosa desaparezca
 }
 async function abrirModalF3(page) {
   await page.evaluate(() => window.openExcavacionModal());

@@ -1,0 +1,235 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Tutorial guiado del simulador (scripts/tutorial.js).
+   - #tut-overlay: capa que bloquea clics (en los pasos «Pruébalo» deja pasar los del área iluminada).
+   - #tut-foco: recuadro iluminado sobre el elemento del paso; la sombra enorme oscurece el resto.
+   - #tut-box: tarjeta con ilustración SVG animada, texto, progreso y botones.
+   Respeta prefers-reduced-motion (sin animaciones).
+   ────────────────────────────────────────────────────────────────────────── */
+
+#tut-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+#tut-overlay.tut-sin-foco { background: rgba(2, 6, 20, .62); backdrop-filter: blur(2px); }
+/* En los pasos interactivos la capa no bloquea: los bloqueadores rodean al foco */
+#tut-overlay.tut-interactivo { pointer-events: none; }
+#tut-overlay .tut-bloqueo { position: fixed; z-index: 1; pointer-events: auto; }
+#tut-overlay #tut-foco { z-index: 2; }
+#tut-overlay #tut-box { z-index: 3; }   /* la tarjeta siempre por encima de los bloqueadores */
+/* Paso «Materiales»: la ficha del material (scripts/sim-interfaz.js) se ve por encima del oscurecido */
+body:has(#tut-overlay) #mat-ficha { z-index: 10001; }
+
+#tut-foco {
+  position: fixed;
+  border-radius: 14px;
+  box-shadow: 0 0 0 9999px rgba(2, 6, 20, .62), 0 0 0 2px rgba(120, 175, 255, .9), 0 0 28px 4px rgba(90, 150, 255, .45);
+  pointer-events: none;
+  transition: top .35s cubic-bezier(.3, .9, .3, 1), left .35s cubic-bezier(.3, .9, .3, 1), width .35s cubic-bezier(.3, .9, .3, 1), height .35s cubic-bezier(.3, .9, .3, 1);
+  animation: tut-pulso 2.2s ease-in-out infinite;
+}
+#tut-foco[hidden] { display: none; }
+@keyframes tut-pulso {
+  0%, 100% { box-shadow: 0 0 0 9999px rgba(2, 6, 20, .62), 0 0 0 2px rgba(120, 175, 255, .9), 0 0 22px 2px rgba(90, 150, 255, .35); }
+  50%      { box-shadow: 0 0 0 9999px rgba(2, 6, 20, .62), 0 0 0 3px rgba(150, 195, 255, 1), 0 0 34px 8px rgba(90, 150, 255, .55); }
+}
+
+#tut-box {
+  position: fixed;
+  width: min(380px, calc(100vw - 24px));
+  padding: 0 0 16px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: rgba(10, 18, 42, .98);
+  border: 1px solid rgba(120, 160, 255, .22);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .03) inset;
+  color: rgba(214, 228, 255, .92);
+  pointer-events: auto;
+  /* Sin transición de posición: mientras se desliza taparía el área de práctica y se comería los clics */
+  outline: none;
+}
+#tut-box .tut-entra { animation: tut-entra .32s cubic-bezier(.2, 1.2, .4, 1) both; }
+@keyframes tut-entra { from { transform: translateY(8px); } to { transform: none; } }
+
+/* Ilustración */
+#tut-box .tut-ilus {
+  display: grid;
+  place-items: center;
+  height: 132px;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(90, 140, 255, .22), transparent 70%),
+    linear-gradient(180deg, rgba(30, 50, 110, .55), rgba(10, 18, 42, 0));
+  border-bottom: 1px solid rgba(120, 160, 255, .12);
+}
+#tut-box .tut-ilus svg { width: 220px; height: 120px; overflow: visible; }
+
+#tut-box .tut-cuerpo { padding: 16px 20px 0; }
+#tut-box .tut-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #6ea2ff;
+}
+#tut-box h3 { margin: 0 0 8px; font-size: 18px; font-weight: 700; color: #fff; line-height: 1.3; }
+#tut-box p { margin: 0; font-size: 13.5px; line-height: 1.6; color: rgba(190, 208, 240, .88); }
+#tut-box p b { color: #fff; font-weight: 600; }
+#tut-box ul.tut-lista { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+#tut-box ul.tut-lista li { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; line-height: 1.45; color: rgba(190, 208, 240, .88); }
+#tut-box ul.tut-lista li b { color: #fff; font-weight: 600; }
+#tut-box .tut-num {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  color: #06102a;
+  background: #6ea2ff;
+}
+#tut-box .tut-num.opc { background: transparent; color: #a9c6ff; border: 1px dashed rgba(160, 195, 255, .7); }
+#tut-box kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(150, 185, 255, .35);
+  border-bottom-width: 2px;
+  background: rgba(255, 255, 255, .07);
+  color: #e6efff;
+  font: 600 11px/1 'Segoe UI', system-ui, sans-serif;
+}
+
+/* Reto «Pruébalo» */
+#tut-box .tut-reto {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  color: #ffd28a;
+  background: rgba(255, 190, 90, .08);
+  border: 1px dashed rgba(255, 190, 90, .4);
+  transition: background-color .25s ease, border-color .25s ease, color .25s ease;
+}
+#tut-box .tut-reto .tut-reto-ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(255, 190, 90, .16);
+  font-size: 13px;
+}
+#tut-box .tut-reto.hecho { color: #8ff0b8; background: rgba(52, 199, 123, .1); border: 1px solid rgba(52, 199, 123, .45); }
+#tut-box .tut-reto.hecho .tut-reto-ico { background: #34c77b; color: #04210f; animation: tut-pop .4s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes tut-pop { 0% { transform: scale(.3); } 100% { transform: scale(1); } }
+
+/* Pie: progreso y botones */
+#tut-box .tut-pie { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; padding: 0 20px; }
+#tut-box .tut-puntos { display: flex; gap: 5px; }
+#tut-box .tut-puntos button {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: rgba(150, 185, 255, .28);
+  cursor: pointer;
+  transition: width .25s ease, background-color .25s ease;
+}
+#tut-box .tut-puntos button.hecho { background: rgba(110, 162, 255, .65); }
+#tut-box .tut-puntos button.actual { width: 22px; background: #6ea2ff; }
+#tut-box .tut-botones { display: flex; gap: 8px; }
+#tut-box .tut-botones button {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font: 600 13px/1 'Segoe UI', system-ui, sans-serif;
+  cursor: pointer;
+  transition: background-color .15s ease, transform .15s ease;
+}
+#tut-prev { background: rgba(255, 255, 255, .06); border: 1px solid rgba(140, 175, 255, .25); color: rgba(214, 228, 255, .92); }
+#tut-prev:hover { background: rgba(255, 255, 255, .12); }
+#tut-next { background: #4f8cff; border: 1px solid transparent; color: #fff; box-shadow: 0 6px 18px rgba(79, 140, 255, .35); }
+#tut-next:hover { background: #6a9eff; transform: translateY(-1px); }
+#tut-box .tut-botones button:focus-visible, #tut-skip:focus-visible, #tut-box .tut-puntos button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#tut-skip {
+  display: block;
+  margin: 12px auto 0;
+  background: none;
+  border: 0;
+  color: rgba(170, 190, 230, .65);
+  font: 12px 'Segoe UI', system-ui, sans-serif;
+  text-decoration: underline;
+  cursor: pointer;
+}
+#tut-skip:hover { color: #fff; }
+
+/* ═════════ Animaciones de las ilustraciones (SVG) ═════════ */
+.tut-svg { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tut-svg .trazo { stroke-dasharray: 1; stroke-dashoffset: 1; animation: tut-dibuja 1.4s ease forwards; }
+.tut-svg .trazo.d2 { animation-delay: .5s; }
+.tut-svg .trazo.d3 { animation-delay: 1s; }
+@keyframes tut-dibuja { to { stroke-dashoffset: 0; } }
+.tut-svg .aparece { opacity: 0; animation: tut-aparece .5s ease forwards; }
+@keyframes tut-aparece { to { opacity: 1; } }
+.tut-svg .destello { transform-box: fill-box; transform-origin: center; animation: tut-destello 1.8s ease-in-out infinite; }
+@keyframes tut-destello { 0%, 100% { transform: scale(.6); opacity: .3; } 50% { transform: scale(1.1); opacity: 1; } }
+/* Cámara: el mouse arrastra en arco y la flecha orbita */
+.tut-svg .raton { animation: tut-arrastre 2.6s ease-in-out infinite; }
+@keyframes tut-arrastre { 0%, 100% { transform: translateX(-26px); } 50% { transform: translateX(26px); } }
+.tut-svg .rueda { animation: tut-rueda 1.3s ease-in-out infinite; }
+@keyframes tut-rueda { 0%, 100% { transform: translateY(-3px); opacity: 1; } 50% { transform: translateY(4px); opacity: .4; } }
+.tut-svg .marcha { animation: tut-marcha 1.4s linear infinite; }
+@keyframes tut-marcha { to { stroke-dashoffset: -20; } }
+/* Etapas: la línea se llena y los círculos se marcan uno tras otro */
+.tut-svg .llenado { stroke-dasharray: 1; stroke-dashoffset: 1; animation: tut-dibuja 3.2s ease-in-out infinite; }
+.tut-svg .paso { transform-box: fill-box; transform-origin: center; animation: tut-marca 3.2s ease-in-out infinite; }
+.tut-svg .paso.p2 { animation-delay: .6s; }
+.tut-svg .paso.p3 { animation-delay: 1.2s; }
+.tut-svg .paso.p4 { animation-delay: 1.8s; }
+.tut-svg .paso.p5 { animation-delay: 2.4s; }
+@keyframes tut-marca { 0%, 8% { fill: rgba(110, 162, 255, .15); transform: scale(1); } 18% { fill: #34c77b; transform: scale(1.2); } 26%, 90% { fill: #34c77b; transform: scale(1); } 100% { fill: rgba(110, 162, 255, .15); } }
+/* Materiales: el cursor recorre las fichas y una se ilumina */
+.tut-svg .cursor { animation: tut-cursor 3.6s ease-in-out infinite; }
+@keyframes tut-cursor { 0%, 100% { transform: translate(0, 0); } 33% { transform: translate(0, 26px); } 66% { transform: translate(0, 52px); } }
+.tut-svg .ficha { opacity: 0; animation: tut-ficha 3.6s ease-in-out infinite; }
+@keyframes tut-ficha { 0%, 15% { opacity: 0; transform: translateX(-6px); } 25%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+/* Paredes: los bloques caen fila por fila */
+.tut-svg .bloque { opacity: 0; animation: tut-cae 3.4s cubic-bezier(.3, 1.4, .5, 1) infinite; }
+@keyframes tut-cae { 0% { opacity: 0; transform: translateY(-18px); } 12%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+/* Girar: la pieza rota y las teclas se presionan */
+.tut-svg .pieza { transform-box: fill-box; transform-origin: center; animation: tut-rota 3s ease-in-out infinite; }
+@keyframes tut-rota { 0%, 15% { transform: rotate(0); } 35%, 50% { transform: rotate(-30deg); } 70%, 85% { transform: rotate(30deg); } 100% { transform: rotate(0); } }
+.tut-svg .tecla-q { animation: tut-pulsa 3s ease-in-out infinite; animation-delay: .5s; }
+.tut-svg .tecla-e { animation: tut-pulsa 3s ease-in-out infinite; animation-delay: 1.7s; }
+@keyframes tut-pulsa { 0%, 12%, 100% { transform: none; } 6% { transform: translateY(3px); } }
+/* Plano: el rectángulo se traza y aparecen sus medidas */
+.tut-svg .plano-rect { stroke-dasharray: 1; stroke-dashoffset: 1; animation: tut-dibuja 2.6s ease-in-out infinite alternate; }
+/* Entregar: la flecha sube y aparece el ✓ */
+.tut-svg .sube { animation: tut-sube 2.4s ease-in-out infinite; }
+@keyframes tut-sube { 0% { transform: translateY(10px); opacity: 0; } 30%, 70% { transform: none; opacity: 1; } 100% { transform: translateY(-14px); opacity: 0; } }
+.tut-svg .ok { transform-box: fill-box; transform-origin: center; animation: tut-ok 2.4s ease-in-out infinite; }
+@keyframes tut-ok { 0%, 55% { transform: scale(0); } 70%, 100% { transform: scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  #tut-foco, #tut-box, #tut-box .tut-entra, #tut-box .tut-reto.hecho .tut-reto-ico { animation: none !important; transition: none !important; }
+  .tut-svg *, .tut-svg { animation: none !important; }
+  .tut-svg .trazo, .tut-svg .llenado, .tut-svg .plano-rect { stroke-dashoffset: 0; }
+  .tut-svg .aparece, .tut-svg .bloque, .tut-svg .ficha { opacity: 1; }
+  .tut-svg .ok { transform: none; }
+}

@@ -7,6 +7,8 @@
   <title>Constructor de Casa · STEAM</title>
   <link rel="stylesheet" href="./Css/casa.css">
   <link rel="stylesheet" href="./Css/iconos.css">
+  <link rel="stylesheet" href="./Css/casa-vista.css">
+  <link rel="stylesheet" href="./Css/tutorial.css">
   <script>
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('token')) {
@@ -33,7 +35,7 @@
     <span class="logo"><i class="ic ic-obra" aria-hidden="true"></i></span>
     <span class="title">Constructor de Casa</span>
     <div class="sep"></div>
-    <div id="objetivo-badge">
+    <div id="objetivo-badge" title="Objetivo: Diseña una vivienda para un habitante tranquilo que prioriza su salud emocional">
       <i class="ic ic-paleta" aria-hidden="true"></i> <strong>Objetivo:</strong> Diseña una vivienda para un habitante tranquilo que prioriza su salud emocional
     </div>
     <div id="opening-counters" style="display:flex;gap:8px;align-items:center;font-size:11px;">
@@ -55,7 +57,7 @@
       title="Activa o desactiva el modo de construcción libre (solo esta sesión)"><i class="ic ic-candado" aria-hidden="true"></i> Construcción libre: OFF</button>
     <span id="wall-counter-badge" style="font-size:10px;color:rgba(150,200,255,.7);white-space:nowrap"></span>
     <div class="sep"></div>
-    <button class="btn" id="btnNight" onclick="toggleNight()"><i class="ic ic-luna" aria-hidden="true"></i> Noche</button>
+    <button class="btn" id="btnNight" onclick="toggleNight()" title="Cambiar entre día y noche"><i class="ic ic-luna" aria-hidden="true"></i> Noche</button>
     <button class="btn" id="btnTutorial" onclick="window.startTutorial && window.startTutorial()"
       title="Ver tutorial interactivo"><i class="ic ic-info" aria-hidden="true"></i> Ayuda</button>
   </div>
@@ -1114,6 +1116,7 @@
 
   <!--Script-->
   <script type="module" src="./scripts/casa.js"></script>
+  <script type="module" src="./scripts/sim-interfaz.js"></script>
   <script type="module" src="./scripts/presencia.js"></script>
 
 </body>

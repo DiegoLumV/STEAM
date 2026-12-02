@@ -1,0 +1,631 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Vista del simulador (sandbox.html): solo apariencia de la interfaz que rodea la escena 3D.
+   No toca Babylon.js, la lógica ni los modales: se carga después de casa.css y solo ajusta la barra superior,
+   los paneles laterales, el botón «Plano», el aviso inferior y los botones flotantes.
+   Cambios principales:
+   - El objetivo sale de la barra (ahí se cortaba en 3–4 líneas) y pasa a una tarjeta centrada bajo ella.
+   - «Plano» ya no tapa el encabezado de «Colocados»: va arriba y la lista se coloca debajo, con el mismo ancho.
+   - La lista de colocados es más ancha (los nombres largos ya no ocupan 3 líneas).
+   - Botones de la barra con la misma altura, icono alineado y estado deshabilitado claro.
+   Para volver al diseño anterior basta con quitar el <link> de esta hoja en sandbox.html.
+   ────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  --sv-barra: 56px;
+  --sv-margen: 14px;
+  --sv-panel: rgba(8, 15, 38, .9);
+  --sv-panel-borde: rgba(120, 160, 255, .16);
+  --sv-panel-sombra: 0 12px 36px rgba(0, 6, 30, .45), 0 1px 0 rgba(255, 255, 255, .04) inset;
+  --sv-texto: rgba(214, 228, 255, .92);
+  --sv-texto-2: rgba(160, 188, 235, .72);
+  --sv-acento: #6ea2ff;
+  --sv-ancho-der: 214px;
+  --sv-ancho-izq: 172px;
+}
+
+/* ═════════ Barra superior ═════════ */
+#topbar {
+  height: var(--sv-barra);
+  padding: 0 var(--sv-margen);
+  gap: 8px;
+  background: linear-gradient(180deg, rgba(8, 15, 40, .97), rgba(5, 11, 30, .95));
+  border-bottom: 1px solid rgba(110, 150, 255, .16);
+  box-shadow: 0 6px 24px rgba(0, 6, 30, .35);
+}
+#topbar .logo { color: var(--sv-acento); font-size: 20px; margin: 0 0 0 4px; line-height: 1; display: inline-flex; }
+#topbar .title { color: var(--sv-texto); font-size: 11.5px; font-weight: 600; letter-spacing: .14em; }
+#topbar .sep { height: 22px; background: rgba(120, 160, 255, .16); margin: 0 4px; }
+
+/* Botones de la barra y «Plano» */
+#topbar .btn,
+#btnPlano {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .02em;
+  color: rgba(185, 210, 255, .92);
+  background: rgba(255, 255, 255, .035);
+  border: 1px solid rgba(120, 160, 255, .2);
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .16s ease;
+}
+#topbar .btn .ic, #btnPlano .ic { font-size: 14px; opacity: .9; }
+#topbar .btn:hover:not(:disabled),
+#btnPlano:hover {
+  background: rgba(80, 130, 255, .2);
+  border-color: rgba(130, 175, 255, .5);
+  color: #fff;
+}
+#topbar .btn:active:not(:disabled), #btnPlano:active { transform: translateY(1px); }
+#topbar .btn:focus-visible, #btnPlano:focus-visible { outline: 2px solid var(--sv-acento); outline-offset: 2px; }
+/* Deshabilitado: casa.js ya baja la opacidad en línea; aquí solo se aclara que no se puede usar */
+#topbar .btn:disabled { cursor: not-allowed; background: transparent; border-style: dashed; }
+#topbar #btnBack { padding: 0 12px; }
+#topbar .btn.danger { color: #ff9a9a; border-color: rgba(255, 110, 110, .4); }
+#topbar .btn.danger:hover { background: rgba(200, 40, 40, .55); color: #fff; }
+#topbar .btn.active { background: rgba(60, 110, 240, .55); border-color: rgba(140, 185, 255, .7); color: #fff; }
+
+/* ── Barra de etapas (scripts/sim-interfaz.js pone las clases) ──
+   El número reemplaza al icono del botón (mismo ancho, la barra no crece); al completarse se vuelve ✓ verde.
+   La etapa que sigue brilla suavemente; Excavación es opcional (círculo punteado). */
+#topbar .btn.etapa { position: relative; }
+#topbar .btn.etapa > .ic { display: none; }
+#topbar .btn.etapa::before {
+  content: attr(data-etapa);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+  color: rgba(200, 220, 255, .95);
+  background: rgba(120, 160, 255, .18);
+  box-shadow: inset 0 0 0 1px rgba(140, 180, 255, .35);
+}
+#topbar .btn.etapa-opcional:not(.etapa-hecha)::before { background: transparent; box-shadow: none; border: 1px dashed rgba(160, 195, 255, .6); width: 17px; height: 17px; }
+/* Hecha: ✓ verde */
+#topbar .btn.etapa-hecha::before {
+  content: '✓';
+  font-size: 11px;
+  color: #04210f;
+  background: #34c77b;
+  box-shadow: 0 0 0 3px rgba(52, 199, 123, .18);
+}
+#topbar .btn.etapa-hecha { border-color: rgba(52, 199, 123, .35); }
+/* Actual: la que sigue */
+#topbar .btn.etapa-actual:not(:disabled) {
+  border-color: rgba(120, 175, 255, .75);
+  background: rgba(70, 120, 255, .22);
+  color: #fff;
+  animation: sv-etapa-latido 2.4s ease-in-out infinite;
+}
+#topbar .btn.etapa-actual::before { background: var(--sv-acento); color: #06102a; box-shadow: none; }
+@keyframes sv-etapa-latido {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(110, 162, 255, 0); }
+  50%      { box-shadow: 0 0 0 4px rgba(110, 162, 255, .18), 0 0 18px rgba(110, 162, 255, .25); }
+}
+
+/* Contadores de puertas y ventanas */
+#opening-counters {
+  height: 34px;
+  padding: 0 12px;
+  gap: 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .035);
+  border: 1px solid rgba(120, 160, 255, .2);
+}
+#opening-counters span { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--sv-texto); }
+#opening-counters .oc-done { text-decoration: none; color: rgba(110, 230, 150, .95); }
+
+/* «x/4 paredes» (el color lo pone casa.js) */
+#wall-counter-badge:not(:empty) {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 99px;
+  font-size: 11px !important;
+  font-variant-numeric: tabular-nums;
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(120, 160, 255, .16);
+}
+
+/* ═════════ Objetivo: tarjeta centrada bajo la barra ═════════ */
+#objetivo-badge {
+  position: fixed;
+  top: calc(var(--sv-barra) + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 24;
+  width: max-content;
+  max-width: min(620px, calc(100vw - var(--sv-ancho-izq) - var(--sv-ancho-der) - 4 * var(--sv-margen) - 24px));
+  padding: 8px 16px 8px 14px;
+  border-radius: 12px;
+  background: rgba(30, 16, 60, .78);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(190, 140, 255, .32);
+  box-shadow: 0 8px 28px rgba(10, 0, 40, .35);
+  color: rgba(232, 214, 255, .92);
+  font-size: 12px;
+  letter-spacing: .01em;
+  line-height: 1.45;
+  text-align: center;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+#objetivo-badge strong { color: #e6cfff; font-weight: 700; }
+#objetivo-badge .ic { color: #c9a4ff; }
+
+/* Info del objeto seleccionado: debajo del objetivo para no encimarse */
+#xinfo {
+  top: calc(var(--sv-barra) + 70px);
+  border-radius: 10px;
+  background: var(--sv-panel);
+  border-color: var(--sv-panel-borde);
+  color: var(--sv-texto-2);
+  box-shadow: var(--sv-panel-sombra);
+}
+
+/* ═════════ Panel izquierdo: materiales ═════════ */
+#catalog {
+  top: calc(var(--sv-barra) + 10px);
+  left: var(--sv-margen);
+  width: var(--sv-ancho-izq);
+  border-radius: 16px;
+  background: var(--sv-panel);
+  border-color: var(--sv-panel-borde);
+  box-shadow: var(--sv-panel-sombra);
+}
+#cat-header {
+  padding: 12px 14px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  color: var(--sv-texto-2);
+  border-bottom-color: rgba(120, 160, 255, .12);
+  transition: color .16s ease;
+}
+#cat-header:hover { color: #fff; }
+#cat-list { max-height: calc(100vh - var(--sv-barra) - 90px); padding: 6px; }
+.cat-item {
+  padding: 7px 8px;
+  gap: 10px;
+  margin-bottom: 2px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--sv-texto);
+  transition: background-color .14s ease, color .14s ease;
+}
+.cat-item:last-child { margin-bottom: 0; }
+.cat-item .ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: 15px;
+  color: var(--sv-acento);
+  background: rgba(110, 160, 255, .12);
+  transition: background-color .14s ease, color .14s ease, transform .14s ease;
+}
+.cat-item:hover { background: rgba(90, 140, 255, .14); color: #fff; }
+.cat-item:hover .ico { background: rgba(110, 160, 255, .26); color: #fff; transform: scale(1.06); }
+.cat-item:active { background: rgba(90, 140, 255, .26); }
+#cat-excavacion .ico { color: #f0b56a; background: rgba(240, 181, 106, .14); }
+
+/* Ficha del material al pasar el mouse (scripts/sim-interfaz.js) */
+#mat-ficha {
+  position: fixed;
+  z-index: 27;
+  width: 260px;
+  padding: 14px 16px 13px;
+  border-radius: 14px;
+  background: rgba(10, 18, 42, .97);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--sv-panel-borde);
+  box-shadow: var(--sv-panel-sombra);
+  color: var(--sv-texto);
+  font-size: 12.5px;
+  line-height: 1.5;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity .16s ease, transform .16s ease;
+}
+#mat-ficha.visible { opacity: 1; transform: none; }
+#mat-ficha[hidden] { display: none; }
+#mat-ficha::before {                       /* flechita hacia el panel */
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: var(--flecha, 50%);
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  background: inherit;
+  border-left: 1px solid var(--sv-panel-borde);
+  border-bottom: 1px solid var(--sv-panel-borde);
+  transform: rotate(45deg);
+}
+#mat-ficha .mf-cab { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 14.5px; }
+#mat-ficha .mf-cab b { color: #fff; font-weight: 600; }
+#mat-ficha .mf-ico { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; font-size: 16px; color: var(--sv-acento); background: rgba(110, 160, 255, .14); }
+#mat-ficha .mf-fila { display: flex; align-items: flex-start; gap: 7px; padding: 6px 9px; border-radius: 8px; background: rgba(255, 255, 255, .04); color: #cfe0ff; font-variant-numeric: tabular-nums; }
+#mat-ficha .mf-fila .ic { margin-top: 3px; color: var(--sv-acento); flex: none; }
+#mat-ficha .mf-uso { margin: 9px 0 0; color: var(--sv-texto-2); }
+#mat-ficha .mf-res { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 11.5px; color: var(--sv-texto-2); }
+#mat-ficha .mf-res b { color: var(--sv-texto); font-weight: 600; min-width: 32px; text-align: right; font-variant-numeric: tabular-nums; }
+#mat-ficha .mf-barra { flex: 1; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+#mat-ficha .mf-barra > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #6ea2ff, #34c77b); }
+#mat-ficha .mf-como { display: flex; gap: 7px; margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(120, 160, 255, .12); font-size: 11.5px; color: #ffd28a; }
+#mat-ficha .mf-como .ic { margin-top: 2px; flex: none; }
+
+/* ═════════ Panel derecho: «Plano» arriba y la lista debajo ═════════ */
+#btnPlano {
+  top: calc(var(--sv-barra) + 10px);
+  right: var(--sv-margen);
+  width: var(--sv-ancho-der);
+  height: 38px;
+  justify-content: center;
+  border-radius: 12px;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(180deg, rgba(70, 120, 240, .55), rgba(45, 90, 210, .5));
+  border-color: rgba(140, 180, 255, .45);
+  box-shadow: 0 8px 22px rgba(0, 10, 50, .4);
+}
+#btnPlano:hover { background: linear-gradient(180deg, rgba(90, 140, 255, .75), rgba(60, 105, 230, .7)); }
+
+#objlist {
+  top: calc(var(--sv-barra) + 58px);
+  right: var(--sv-margen);
+  width: var(--sv-ancho-der);
+  border-radius: 16px;
+  background: var(--sv-panel);
+  border-color: var(--sv-panel-borde);
+  box-shadow: var(--sv-panel-sombra);
+}
+#obj-header {
+  padding: 12px 14px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  color: var(--sv-texto-2);
+  border-bottom-color: rgba(120, 160, 255, .12);
+}
+#obj-count { color: var(--sv-texto); }
+#obj-items {
+  max-height: min(420px, calc(100vh - var(--sv-barra) - 220px));
+  padding: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 160, 255, .35) transparent;
+}
+.obj-item {
+  padding: 7px 8px;
+  gap: 10px;
+  margin-bottom: 2px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--sv-texto-2);
+}
+.obj-item:last-child { margin-bottom: 0; }
+.obj-item > span:first-child {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--sv-acento);
+  background: rgba(110, 160, 255, .1);
+}
+.obj-item:hover { background: rgba(90, 140, 255, .12); color: #fff; }
+.obj-item.sel { background: rgba(80, 130, 255, .28); color: #fff; box-shadow: inset 3px 0 0 var(--sv-acento); }
+.obj-item.sel > span:first-child { background: var(--sv-acento); color: #06102a; }
+.obj-clone-hint { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; padding: 0; }
+.obj-clone-hint:hover { background: rgba(255, 255, 255, .1); }
+
+/* ═════════ Aviso inferior ═════════ */
+#tip {
+  bottom: 18px;
+  max-width: min(760px, calc(100vw - 2 * var(--sv-margen) - 120px));
+  padding: 10px 20px;
+  border-radius: 12px;
+  background: rgba(8, 15, 38, .86);
+  border-color: var(--sv-panel-borde);
+  box-shadow: var(--sv-panel-sombra);
+  color: var(--sv-texto);
+  font-size: 12px;
+  letter-spacing: .02em;
+  line-height: 1.7;
+}
+
+/* ═════════ Avisos emergentes (showLockedMessage / showSuccessMessage de casa.js) ═════════
+   casa.js los crea con estilos en línea; aquí se rediseñan con !important sin tocar su lógica (siguen
+   mostrándose y ocultándose igual, con display y opacity en línea). Van debajo de la tarjeta del objetivo,
+   que ahora ocupa el lugar donde aparecían. Al pasar de display:none a block la animación se reinicia sola. */
+#locked-toast,
+#success-toast {
+  top: calc(var(--sv-barra) + 64px) !important;
+  min-width: 300px;
+  max-width: min(520px, calc(100vw - 40px)) !important;
+  padding: 14px 22px 17px 20px !important;
+  border-radius: 14px !important;
+  overflow: hidden;
+  background: rgba(10, 18, 42, .96) !important;
+  backdrop-filter: blur(16px);
+  color: var(--sv-texto) !important;
+  font-size: 13.5px !important;
+  letter-spacing: .01em !important;
+  line-height: 1.6 !important;
+  text-align: left !important;
+  animation: sv-aviso-entra .45s cubic-bezier(.2, 1.3, .4, 1) both;
+}
+#locked-toast {
+  border: 1px solid rgba(255, 180, 84, .38) !important;
+  border-left: 4px solid #ffb454 !important;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, .5), 0 0 0 1px rgba(255, 180, 84, .06), 0 0 28px rgba(255, 160, 60, .12) !important;
+}
+#success-toast {
+  border: 1px solid rgba(74, 222, 128, .38) !important;
+  border-left: 4px solid #4ade80 !important;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, .5), 0 0 0 1px rgba(74, 222, 128, .06), 0 0 28px rgba(40, 200, 100, .14) !important;
+}
+#locked-toast .ic { color: #ffb454; font-size: 1.15em; }
+#success-toast .ic { color: #4ade80; font-size: 1.15em; }
+#locked-toast b, #success-toast b { color: #fff; }
+
+/* Barra de tiempo: se vacía en lo que dura el aviso (3,5 s y 4,5 s en casa.js) */
+#locked-toast::after,
+#success-toast::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  transform-origin: left;
+  animation: sv-aviso-tiempo 3.5s linear both;
+}
+#locked-toast::after { background: linear-gradient(90deg, #ffb454, rgba(255, 180, 84, .4)); }
+#success-toast::after { background: linear-gradient(90deg, #4ade80, rgba(74, 222, 128, .4)); animation-duration: 4.5s; }
+
+/* Aviso de caída («Apoyar»): misma zona que los avisos, por debajo del objetivo */
+#apoyar-confirma {
+  top: calc(var(--sv-barra) + 64px);
+  border-radius: 12px;
+  background: rgba(10, 18, 42, .96);
+  border-left: 4px solid #f9a825;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, .5);
+  animation: sv-aviso-entra .45s cubic-bezier(.2, 1.3, .4, 1) both;
+}
+
+/* Solo desliza (sin opacidad): si la animación no corre, el aviso igual se lee */
+@keyframes sv-aviso-entra {
+  from { transform: translate(-50%, -14px) scale(.96); }
+  to   { transform: translate(-50%, 0) scale(1); }
+}
+@keyframes sv-aviso-tiempo {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
+/* ═════════ Validación en vivo de campos (scripts/sim-interfaz.js) ═════════
+   Rojo = dato inválido (no es número, negativo); ámbar = falta el dato o la unidad. Nunca dice si la respuesta es
+   correcta: eso lo hace casa.js al verificar. */
+.campo-aviso {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 6px 2px 2px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #ffb4b4;
+  background: rgba(255, 90, 90, .1);
+  border: 1px solid rgba(255, 110, 110, .3);
+  animation: sv-campo-aviso .22s ease;
+}
+.campo-aviso[hidden] { display: none; }
+.campo-aviso::before {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  -webkit-mask: var(--ic-alerta) center / contain no-repeat;
+  mask: var(--ic-alerta) center / contain no-repeat;
+}
+.campo-aviso[data-tipo="falta"] { color: #ffd28a; background: rgba(255, 190, 90, .08); border-color: rgba(255, 190, 90, .28); }
+.campo-aviso[data-tipo="falta"]::before { -webkit-mask-image: var(--ic-info); mask-image: var(--ic-info); }
+input.campo-invalido { border-color: rgba(255, 110, 110, .75) !important; box-shadow: 0 0 0 3px rgba(255, 90, 90, .15) !important; }
+input.campo-falta { border-color: rgba(255, 190, 90, .6) !important; }
+input.campo-invalido:focus { animation: sv-campo-sacude .32s ease; }
+@keyframes sv-campo-aviso { from { transform: translateY(-4px); } to { transform: none; } }
+@keyframes sv-campo-sacude { 25% { transform: translateX(-3px); } 50% { transform: translateX(3px); } 75% { transform: translateX(-2px); } }
+
+/* ═════════ Confirmaciones (window.steamConfirmar en scripts/sim-interfaz.js) ═════════ */
+#confirma-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(2, 6, 20, .62);
+  backdrop-filter: blur(5px);
+  --cf: #34c77b;
+  --cf-suave: rgba(52, 199, 123, .16);
+}
+#confirma-overlay[data-tipo="peligro"] { --cf: #ff7a6b; --cf-suave: rgba(255, 110, 95, .16); }
+#confirma-panel {
+  width: min(420px, 100%);
+  padding: 26px 26px 20px;
+  border-radius: 18px;
+  text-align: center;
+  background: rgba(10, 18, 42, .98);
+  border: 1px solid var(--sv-panel-borde);
+  border-top: 3px solid var(--cf);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .6), 0 0 40px var(--cf-suave);
+  color: var(--sv-texto);
+  animation: sv-sube .26s cubic-bezier(.2, 1.3, .4, 1);
+}
+#confirma-panel .cf-ico {
+  display: inline-grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  font-size: 26px;
+  color: var(--cf);
+  background: var(--cf-suave);
+}
+#confirma-panel h2 { font-size: 18px; font-weight: 700; color: #fff; margin-bottom: 8px; }
+#confirma-panel p { font-size: 13.5px; line-height: 1.6; color: var(--sv-texto-2); }
+#confirma-panel .cf-botones { display: flex; gap: 10px; margin-top: 20px; }
+#confirma-panel .cf-botones button {
+  flex: 1;
+  height: 42px;
+  border-radius: 11px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .15s ease, transform .15s ease, box-shadow .15s ease;
+}
+#confirma-no { background: rgba(255, 255, 255, .05); border: 1px solid rgba(140, 175, 255, .25); color: var(--sv-texto); }
+#confirma-no:hover { background: rgba(255, 255, 255, .1); }
+#confirma-si { background: var(--cf); border: 1px solid transparent; color: #04140b; box-shadow: 0 6px 18px var(--cf-suave); }
+#confirma-overlay[data-tipo="peligro"] #confirma-si { color: #2a0703; }
+#confirma-si:hover { transform: translateY(-1px); filter: brightness(1.08); }
+#confirma-panel .cf-botones button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* ═════════ Panel de atajos (scripts/sim-interfaz.js) ═════════ */
+#btnAtajos {
+  position: fixed;
+  left: var(--sv-margen);
+  bottom: 18px;
+  z-index: 26;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(130, 175, 255, .35);
+  background: var(--sv-panel);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--sv-panel-sombra);
+  color: #cfe0ff;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform .16s ease, background-color .16s ease, border-color .16s ease;
+}
+#btnAtajos:hover { transform: scale(1.08); background: rgba(60, 110, 240, .45); border-color: rgba(150, 190, 255, .7); color: #fff; }
+#btnAtajos:focus-visible { outline: 2px solid var(--sv-acento); outline-offset: 3px; }
+
+#atajos-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: none;
+  place-items: center;
+  padding: 20px;
+  background: rgba(2, 6, 20, .6);
+  backdrop-filter: blur(5px);
+}
+#atajos-overlay.open { display: grid; }
+#atajos-panel {
+  width: min(720px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+  padding: 22px 24px 18px;
+  border-radius: 18px;
+  background: rgba(10, 18, 42, .98);
+  border: 1px solid var(--sv-panel-borde);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .6);
+  color: var(--sv-texto);
+  outline: none;
+  animation: sv-sube .26s cubic-bezier(.2, 1.2, .4, 1);
+}
+#atajos-panel .at-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+#atajos-panel h2 { font-size: 17px; font-weight: 700; color: #fff; letter-spacing: .01em; }
+#atajos-panel .at-cerrar { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; border: 1px solid rgba(120, 160, 255, .22); background: transparent; color: var(--sv-texto-2); font-size: 15px; cursor: pointer; }
+#atajos-panel .at-cerrar:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+#atajos-panel .at-grupos { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px 22px; }
+#atajos-panel section:last-child { grid-column: 1 / -1; }
+#atajos-panel h3 { margin-bottom: 8px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--sv-acento); }
+#atajos-panel ul { list-style: none; display: grid; gap: 4px; }
+#atajos-panel li { display: grid; grid-template-columns: 128px 1fr; align-items: center; gap: 12px; padding: 6px 8px; border-radius: 8px; font-size: 12.5px; color: var(--sv-texto-2); }
+#atajos-panel li:hover { background: rgba(255, 255, 255, .04); color: var(--sv-texto); }
+#atajos-panel .at-teclas { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+#atajos-panel kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 7px;
+  border: 1px solid rgba(150, 185, 255, .3);
+  border-bottom-width: 3px;
+  background: rgba(255, 255, 255, .06);
+  color: #e6efff;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+#atajos-panel .at-sep { font-size: 11px; color: var(--sv-texto-2); padding: 0 1px; }
+#atajos-panel .at-pie { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(120, 160, 255, .12); font-size: 11.5px; color: var(--sv-texto-2); }
+@keyframes sv-fundido { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sv-sube { from { transform: translateY(12px) scale(.98); } to { transform: none; } }
+
+/* ═════════ Botones flotantes (entregar / reiniciar) ═════════ */
+#btnEntregar, #btnResetFab { display: grid; place-items: center; width: 50px; height: 50px; }
+#btnEntregar { background: linear-gradient(180deg, rgba(30, 120, 70, .95), rgba(14, 80, 44, .95)); border-color: rgba(120, 240, 160, .45); }
+#btnResetFab { background: linear-gradient(180deg, rgba(120, 30, 30, .95), rgba(80, 16, 16, .95)); border-color: rgba(255, 120, 120, .4); }
+
+/* ═════════ Pantallas angostas ═════════ */
+/* Con «Eliminar» y «x/4 paredes» visibles la barra no alcanza: primero se oculta el título (queda el icono)… */
+@media (max-width: 1720px) {
+  #topbar .title { display: none; }
+}
+/* …y en pantallas más angostas Noche/Día, Rayos X y Ayuda quedan solo con su icono (el texto sigue en title y
+   lo leen los lectores de pantalla). No se usa overflow en la barra: recortaría la tarjeta del objetivo. */
+@media (max-width: 1480px) {
+  #topbar :is(#btnNight, #btnRayosX, #btnTutorial) { font-size: 0; gap: 0; width: 36px; padding: 0; justify-content: center; }
+  #topbar :is(#btnNight, #btnRayosX, #btnTutorial) .ic { font-size: 15px; }
+}
+@media (max-width: 1100px) {
+  :root { --sv-ancho-der: 186px; --sv-ancho-izq: 150px; }
+  #topbar .btn { padding: 0 10px; font-size: 11.5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #topbar .btn, #btnPlano, .cat-item, .cat-item .ico { transition: none; }
+  #locked-toast, #success-toast, #apoyar-confirma, #topbar .btn.etapa-actual { animation: none !important; }
+  #locked-toast::after, #success-toast::after { animation: none; display: none; }
+  #mat-ficha { transition: none; transform: none; }
+  #atajos-overlay.open, #atajos-panel, .campo-aviso, input.campo-invalido:focus, #confirma-overlay, #confirma-panel { animation: none; }
+  #confirma-si:hover { transform: none; }
+  #btnAtajos { transition: none; }
+  #btnAtajos:hover { transform: none; }
+  .cat-item:hover .ico { transform: none; }
+}
