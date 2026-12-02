@@ -26,11 +26,18 @@ function colorearDatos(grafica, oscuro) {
   });
 }
 
+// Separación entre rebanadas de la dona. "elements.arc" solo existe después de registrar ArcElement
+// (la página llama a Chart.register después de que este módulo puede haberse ejecutado).
+function colorearArcos(oscuro) {
+  const arco = Chart.defaults.elements?.arc;
+  if (arco) arco.borderColor = oscuro ? '#16221d' : '#fff';
+}
+
 function aplicar() {
   const oscuro = document.documentElement.dataset.tema === 'oscuro';
   Chart.defaults.color = oscuro ? OSCURO.texto : CLARO.texto;
   Chart.defaults.borderColor = oscuro ? OSCURO.borde : CLARO.borde;
-  Chart.defaults.elements.arc.borderColor = oscuro ? '#16221d' : '#fff'; // separación entre rebanadas de la dona
+  colorearArcos(oscuro);
   Object.values(Chart.instances).forEach((grafica) => {
     colorearDatos(grafica, oscuro);
     // Las cuadrículas con color propio (verde muy tenue) se aclaran en oscuro y vuelven a su color en claro
@@ -47,6 +54,7 @@ function aplicar() {
 Chart.register({
   id: 'temaSteam',
   beforeInit(grafica) {
+    colorearArcos(document.documentElement.dataset.tema === 'oscuro');
     if (document.documentElement.dataset.tema !== 'oscuro') return;
     colorearDatos(grafica, true);
     Object.values(grafica.options.scales || {}).forEach((escala) => {
