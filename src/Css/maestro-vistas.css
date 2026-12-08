@@ -164,3 +164,135 @@ html[data-tema="oscuro"] #alumnosTableBody button[onclick*="desasignarAlumno"] {
   .classroom-table-card:hover .mv-cab-icono, .mv-cal-card:hover, .mv-cal-card:hover .mv-cab-icono, tr:hover .mv-avatar, .mv-chip:hover { transform: none; }
   tr:hover .mv-avatar { transform: translateY(-50%); }
 }
+
+/* ═════════ Modal «Asignar alumno»: combo con buscador (scripts/maestro.js) ═════════
+   Un solo campo: escribes, se despliega la lista con avatar, nombre y correo; al elegir, el campo muestra el
+   nombre con una palomita y una × para cambiarlo. Usa las variables del tema, así que funciona en claro y oscuro. */
+.combo-alumno { position: relative; }
+.combo-alumno .combo-ico {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-light, #8a9d93);
+  pointer-events: none;
+  transition: color .2s ease;
+}
+.form-field .combo-alumno input {
+  width: 100%;
+  padding-left: 38px;
+  padding-right: 38px;
+}
+.combo-alumno:focus-within .combo-ico { color: var(--t-marca, #234e40); }
+/* Elegido: palomita verde en lugar de la lupa y texto en negritas */
+.combo-alumno.elegido .combo-ico { display: none; }
+.combo-alumno.elegido::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin-top: -9px;
+  border-radius: 50%;
+  background: #2f8f5b;
+  pointer-events: none;
+}
+.combo-alumno.elegido::after {                 /* palomita blanca (máscara) sobre el círculo verde */
+  content: '';
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  background: #fff;
+  -webkit-mask: var(--ic-check) center / contain no-repeat;
+  mask: var(--ic-check) center / contain no-repeat;
+  pointer-events: none;
+}
+.form-field .combo-alumno.elegido input { font-weight: 600; border-color: rgba(47, 143, 91, .55); }
+
+.combo-limpiar {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--text-light, #8a9d93);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.combo-limpiar:hover { background: rgba(178, 75, 50, .1); color: #b24b32; }
+.combo-limpiar[hidden] { display: none; }
+
+.combo-lista {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: 248px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, #d6ddd2);
+  border-radius: 12px;
+  box-shadow: 0 14px 34px rgba(var(--t-sombra-rgb, 35, 78, 64), .16);
+  animation: combo-abre .16s ease;
+}
+.combo-lista[hidden] { display: none; }
+@keyframes combo-abre { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.combo-opcion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.combo-opcion.activa { background: var(--surface-2, #f4f3ec); }
+.combo-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  background: #234e40;
+}
+.combo-textos { display: flex; flex-direction: column; min-width: 0; }
+.combo-textos b {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dark, #203e35);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.combo-textos small {
+  font-size: 11.5px;
+  color: var(--text-light, #8a9d93);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.combo-vacio { padding: 14px 10px; text-align: center; font-size: 12.5px; color: var(--text-light, #8a9d93); }
+html[data-tema="oscuro"] .combo-avatar { background: #3f7d66; }
+
+@media (prefers-reduced-motion: reduce) {
+  .combo-lista { animation: none; }
+}

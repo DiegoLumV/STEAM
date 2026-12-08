@@ -160,7 +160,10 @@
           <div class="popover-card" id="popoverNotifications">
             <div class="popover-header">
               <h4>Actividad reciente</h4>
-              <span style="font-size:11px;color:var(--text-light);cursor:pointer;" id="btnCloseNotif">Cerrar</span>
+              <span class="popover-acciones">
+                <button type="button" class="notif-borrar-todo" id="btnClearNotif" title="Quitar todos los avisos de la campana (el registro de actividad se conserva)" hidden>Borrar todo</button>
+                <span style="font-size:11px;color:var(--text-light);cursor:pointer;" id="btnCloseNotif">Cerrar</span>
+              </span>
             </div>
             <div class="popover-body" id="notifList">
               <div style="padding:16px;text-align:center;font-size:12px;color:var(--text-light);">Cargando actividad…</div>

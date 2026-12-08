@@ -14,6 +14,7 @@ import { Router } from 'express';
 import pool, { query } from '../db.js';
 import { verifyToken, requireRole } from '../middleware/auth.js';
 import { registrarActividad } from '../actividad.js';
+import { versionImagen } from '../imagenesProyectos.js';
 
 const router = Router();
 router.use(verifyToken, requireRole('maestro', 'admin'));
@@ -44,7 +45,12 @@ router.get('/cursos', async (req, res) => {
     const params = esAdmin(req) ? [] : [req.user.id];
     const { rows } = await query(
       `SELECT ra.id, ra.titulo, ra.descripcion, ra.orden_secuencia,
-              COUNT(av.alumno_id) AS total_alumnos
+              COUNT(av.alumno_id) AS total_alumnos,
+              -- El curso no guarda su proyecto: se relaciona por nombre (sin mayúsculas ni espacios extra)
+              -- para mostrar la portada del proyecto. Si no hay coincidencia queda en null.
+              (SELECT p.id FROM proyectos p
+                WHERE lower(trim(p.nombre)) = lower(trim(ra.titulo))
+                ORDER BY p.id LIMIT 1) AS proyecto_id
          FROM rutas_aprendizaje ra
          LEFT JOIN avance_rutas av ON av.ruta_id = ra.id
          ${filtro}
@@ -52,7 +58,8 @@ router.get('/cursos', async (req, res) => {
         ORDER BY ra.orden_secuencia ASC`,
       params
     );
-    res.json({ cursos: rows });
+    // imagen_v: versión de la portada del proyecto relacionado (o null); ver server/imagenesProyectos.js
+    res.json({ cursos: rows.map(c => ({ ...c, imagen_v: c.proyecto_id ? versionImagen(c.proyecto_id) : null })) });
   } catch (err) {
     console.error('Error listando cursos:', err);
     res.status(500).json({ error: 'Error obteniendo cursos' });

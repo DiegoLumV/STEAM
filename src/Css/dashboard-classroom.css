@@ -1127,6 +1127,49 @@ body {
   margin-top: 3px;
 }
 
+/* Quitar avisos de la campana (administracion.js: pintarNotificaciones) */
+.popover-acciones {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.notif-borrar-todo {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  color: #b24b32;
+  cursor: pointer;
+}
+.notif-borrar-todo:hover { text-decoration: underline; }
+.notif-borrar-todo[hidden] { display: none; }
+.notification-borrar {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: -2px -6px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--text-light, #8a9d93);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .15s ease, background-color .15s ease, color .15s ease;
+}
+.notification-item:hover .notification-borrar,
+.notification-borrar:focus-visible { opacity: 1; }
+.notification-borrar:hover { background: rgba(178, 75, 50, .12); color: #b24b32; }
+@media (hover: none) { .notification-borrar { opacity: .7; } }
+html[data-tema="oscuro"] .notif-borrar-todo,
+html[data-tema="oscuro"] .notification-borrar:hover { color: #f0a892; }
+
 /* RESPONSIVE */
 .sidebar-backdrop {
   display: none;

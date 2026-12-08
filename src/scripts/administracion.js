@@ -1428,19 +1428,8 @@ async function loadActivity() {
     }
 
     if (notifList) {
-      if (!items.length) {
-        notifList.innerHTML = '<div style="padding:16px;text-align:center;font-size:12px;color:var(--text-light);">Sin notificaciones recientes</div>';
-      } else {
-        notifList.innerHTML = items.slice(0, 7).map(act => `
-          <div class="notification-item">
-            <span class="notification-dot"></span>
-            <div class="notification-text">
-              <strong>${escActividad(act.usuario || 'Usuario')}:</strong> ${escActividad((act.tipo_accion || '').replace(/_/g, ' '))}
-              <div class="notification-time">${fmtDateTime(act.creado_en)}</div>
-            </div>
-          </div>
-        `).join('');
-      }
+      notifEventos = items;
+      pintarNotificaciones();
     }
   } catch (err) {
     if (tbody) tbody.innerHTML = '<tr><td colspan="5" class="table-empty">Error al cargar actividad.</td></tr>';
@@ -1449,6 +1438,70 @@ async function loadActivity() {
 }
 
 document.getElementById('filterActivityType')?.addEventListener('change', loadActivity);
+
+/* ── Borrar avisos de la campana ──
+   Solo se quitan de la campana de este usuario en este navegador (localStorage): el registro de auditoría
+   (tabla registro_actividad y pestaña «Actividad y Logs») no se toca.
+   Se guardan los id quitados uno a uno y, con «Borrar todo», la fecha del aviso más reciente: lo anterior
+   a esa fecha ya no aparece y los avisos nuevos sí. */
+let notifEventos = [];
+const claveNotifOcultas = () => `notif_ocultas_admin_${me?.id ?? 'anon'}`;
+function leerNotifOcultas() {
+  try {
+    const g = JSON.parse(localStorage.getItem(claveNotifOcultas())) || {};
+    return { ids: Array.isArray(g.ids) ? g.ids.map(String) : [], hasta: g.hasta || null };
+  } catch { return { ids: [], hasta: null }; }
+}
+function guardarNotifOcultas(o) {
+  o.ids = o.ids.slice(-200);   // tope: no crece sin límite
+  localStorage.setItem(claveNotifOcultas(), JSON.stringify(o));
+}
+function notifVisibles() {
+  const o = leerNotifOcultas();
+  const hasta = o.hasta ? new Date(o.hasta).getTime() : null;
+  // El id llega como texto (BIGINT de PostgreSQL): se compara siempre como texto
+  return notifEventos.filter(a => !o.ids.includes(String(a.id)) && !(hasta && new Date(a.creado_en).getTime() <= hasta));
+}
+function pintarNotificaciones() {
+  const notifList = document.getElementById('notifList');
+  if (!notifList) return;
+  const visibles = notifVisibles();
+  const badge = document.getElementById('notifBadge');
+  if (badge) badge.style.display = visibles.length ? '' : 'none';
+  const btnTodo = document.getElementById('btnClearNotif');
+  if (btnTodo) btnTodo.hidden = !visibles.length;
+  if (!visibles.length) {
+    notifList.innerHTML = '<div style="padding:16px;text-align:center;font-size:12px;color:var(--text-light);">Sin notificaciones recientes</div>';
+    return;
+  }
+  notifList.innerHTML = visibles.slice(0, 7).map(act => `
+    <div class="notification-item">
+      <span class="notification-dot"></span>
+      <div class="notification-text">
+        <strong>${escActividad(act.usuario || 'Usuario')}:</strong> ${escActividad((act.tipo_accion || '').replace(/_/g, ' '))}
+        <div class="notification-time">${fmtDateTime(act.creado_en)}</div>
+      </div>
+      <button type="button" class="notification-borrar" data-id="${escActividad(act.id)}" title="Quitar este aviso" aria-label="Quitar este aviso">×</button>
+    </div>
+  `).join('');
+}
+// stopPropagation: al volver a pintar, el botón pulsado sale del DOM y el clic «de fuera» cerraría el popover
+document.getElementById('notifList')?.addEventListener('click', e => {
+  const btn = e.target.closest('.notification-borrar');
+  if (!btn) return;
+  e.stopPropagation();
+  const o = leerNotifOcultas();
+  o.ids.push(String(btn.dataset.id));
+  guardarNotifOcultas(o);
+  pintarNotificaciones();
+});
+document.getElementById('btnClearNotif')?.addEventListener('click', e => {
+  e.stopPropagation();
+  if (!notifEventos.length) return;
+  const masReciente = notifEventos.reduce((m, a) => (new Date(a.creado_en) > new Date(m) ? a.creado_en : m), notifEventos[0].creado_en);
+  guardarNotifOcultas({ ids: [], hasta: masReciente });
+  pintarNotificaciones();
+});
 
 /* ── PERFIL DEL ADMINISTRADOR EN CONFIGURACIÓN ── */
 async function loadAdminProfile() {

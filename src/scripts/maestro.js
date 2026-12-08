@@ -321,9 +321,13 @@ function renderCursos(lista) {
     : lista.map((c, idx) => {
       const themes = ['theme-green', 'theme-blue', 'theme-orange', 'theme-purple'];
       const theme = themes[idx % themes.length];
+      // Portada del proyecto relacionado (el servidor la busca por nombre): va de fondo del encabezado (Css/proyecto-imagen.css)
+      const portada = c.proyecto_id && c.imagen_v
+        ? ` con-portada" style="--portada:url('${API}/proyectos/${encodeURIComponent(c.proyecto_id)}/imagen?v=${encodeURIComponent(c.imagen_v)}')`
+        : '';
       return `
         <div class="course-card-item">
-          <div class="course-card-banner ${theme}">
+          <div class="course-card-banner ${theme}${portada}">
             <div class="course-banner-top">
               <span class="course-category-tag">Curso STEAM</span>
               <span class="course-status-badge">${c.total_alumnos} alumnos</span>
@@ -492,39 +496,112 @@ async function cargarAlumnosDisponibles() {
     const res = await fetch(`${API}/maestro/alumnos-disponibles`, { headers: hdrs() });
     const d = await res.json();
     alumnosDisponibles = d.alumnos || [];
-    actualizarSelectAlumnos('');
   } catch (err) {
     alumnosDisponibles = [];
   }
+  if (document.activeElement === comboInput) pintarComboAlumnos();
 }
 
-function actualizarSelectAlumnos(filtro) {
-  const select = document.getElementById('addAlumnoSelect');
-  if (!select) return;
-  const q = filtro.toLowerCase().trim();
-  const filtrados = q
-    ? alumnosDisponibles.filter(a =>
-        a.nombre_completo.toLowerCase().includes(q) ||
-        a.email.toLowerCase().includes(q)
-      )
-    : alumnosDisponibles;
+/* Combo de alumnos: un solo campo que busca (nombre o correo, sin importar acentos) y despliega la lista.
+   Teclado: ↓/↑ recorren, Enter elige, Esc cierra. El id elegido queda en #addAlumnoSelect (oculto).
+   Antes: buscador + <select> por separado (versión anterior en el historial de git). */
+const comboInput = document.getElementById('addSearch');
+const comboLista = document.getElementById('addAlumnoLista');
+const comboOculto = document.getElementById('addAlumnoSelect');
+const comboLimpiar = document.getElementById('addAlumnoLimpiar');
+const escCombo = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sinAcentos = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+let comboFiltrados = [];
+let comboActivo = -1;
 
-  if (!filtrados.length) {
-    select.innerHTML = '<option value="">— Sin resultados —</option>';
+function iniciales(nombre) {
+  return String(nombre || '?').trim().split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase();
+}
+
+function pintarComboAlumnos() {
+  if (!comboInput || !comboLista) return;
+  const q = sinAcentos(comboInput.value.trim());
+  comboFiltrados = q
+    ? alumnosDisponibles.filter(a => sinAcentos(a.nombre_completo).includes(q) || sinAcentos(a.email).includes(q))
+    : alumnosDisponibles.slice();
+  comboActivo = comboFiltrados.length ? 0 : -1;
+  if (!comboFiltrados.length) {
+    comboLista.innerHTML = `<li class="combo-vacio">${alumnosDisponibles.length ? 'Ningún alumno coincide con tu búsqueda' : 'No hay alumnos disponibles'}</li>`;
   } else {
-    select.innerHTML = '<option value="">— Selecciona un alumno —</option>' +
-      filtrados.map(a =>
-        `<option value="${a.id}">${a.nombre_completo} &lt;${a.email}&gt;</option>`
-      ).join('');
+    comboLista.innerHTML = comboFiltrados.slice(0, 50).map((a, i) => `
+      <li class="combo-opcion${i === comboActivo ? ' activa' : ''}" role="option" id="combo-op-${i}" data-i="${i}" aria-selected="${i === comboActivo}">
+        <span class="combo-avatar" aria-hidden="true">${escCombo(iniciales(a.nombre_completo))}</span>
+        <span class="combo-textos"><b>${escCombo(a.nombre_completo)}</b><small>${escCombo(a.email)}</small></span>
+      </li>`).join('');
   }
+  abrirCombo(true);
 }
 
-document.getElementById('addSearch')?.addEventListener('input', (e) => {
-  actualizarSelectAlumnos(e.target.value);
+function abrirCombo(abrir) {
+  if (!comboLista || !comboInput) return;
+  comboLista.hidden = !abrir;
+  comboInput.setAttribute('aria-expanded', String(abrir));
+  if (abrir && comboActivo >= 0) comboInput.setAttribute('aria-activedescendant', `combo-op-${comboActivo}`);
+  else comboInput.removeAttribute('aria-activedescendant');
+}
+
+function marcarActivo(n) {
+  const ops = comboLista.querySelectorAll('.combo-opcion');
+  if (!ops.length) return;
+  comboActivo = (n + ops.length) % ops.length;
+  ops.forEach((li, i) => { li.classList.toggle('activa', i === comboActivo); li.setAttribute('aria-selected', String(i === comboActivo)); });
+  ops[comboActivo].scrollIntoView({ block: 'nearest' });
+  comboInput.setAttribute('aria-activedescendant', `combo-op-${comboActivo}`);
+}
+
+function elegirAlumno(a) {
+  comboOculto.value = a ? String(a.id) : '';
+  comboInput.value = a ? a.nombre_completo : '';
+  comboInput.title = a ? a.email : '';
+  document.getElementById('comboAlumno')?.classList.toggle('elegido', !!a);
+  if (comboLimpiar) comboLimpiar.hidden = !a;
+  abrirCombo(false);
+  if (a && addError) addError.style.display = 'none';
+}
+
+comboInput?.addEventListener('focus', () => { if (!comboOculto.value) pintarComboAlumnos(); });
+comboInput?.addEventListener('click', () => { if (comboLista.hidden && !comboOculto.value) pintarComboAlumnos(); });
+comboInput?.addEventListener('input', () => {
+  // Al escribir de nuevo se suelta el alumno elegido y se vuelve a buscar
+  if (comboOculto.value) {
+    comboOculto.value = '';
+    document.getElementById('comboAlumno')?.classList.remove('elegido');
+    if (comboLimpiar) comboLimpiar.hidden = true;
+  }
+  pintarComboAlumnos();
 });
+comboInput?.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (comboLista.hidden) { pintarComboAlumnos(); return; }
+    marcarActivo(comboActivo + (e.key === 'ArrowDown' ? 1 : -1));
+  } else if (e.key === 'Enter' && !comboLista.hidden) {
+    e.preventDefault();               // no envía el formulario: elige el alumno resaltado
+    if (comboActivo >= 0 && comboFiltrados[comboActivo]) elegirAlumno(comboFiltrados[comboActivo]);
+  } else if (e.key === 'Escape' && !comboLista.hidden) {
+    e.preventDefault();
+    e.stopPropagation();              // cierra solo la lista, no el modal
+    abrirCombo(false);
+  }
+});
+// mousedown (no click) para elegir antes de que el campo pierda el foco
+comboLista?.addEventListener('mousedown', e => {
+  const li = e.target.closest('.combo-opcion');
+  if (!li) return;
+  e.preventDefault();
+  elegirAlumno(comboFiltrados[Number(li.dataset.i)]);
+});
+comboInput?.addEventListener('blur', () => setTimeout(() => abrirCombo(false), 120));
+comboLimpiar?.addEventListener('click', () => { elegirAlumno(null); comboInput.focus(); });
 
 document.getElementById('btnAddUser')?.addEventListener('click', () => {
   formAdd?.reset();
+  elegirAlumno(null);                 // el campo oculto no se limpia con reset()
   if (addError) addError.style.display = 'none';
   cargarAlumnosDisponibles();
   modalAdd?.classList.add('visible');

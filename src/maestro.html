@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="./Css/dashboard-classroom.css">
   <link rel="stylesheet" href="./Css/panel-animaciones.css">
   <link rel="stylesheet" href="./Css/catalogo-panel.css">
+  <link rel="stylesheet" href="./Css/proyecto-imagen.css">
   <link rel="icon" href="img/icon.png">
   <title>Panel del Maestro · STEAM</title>
   <style>
@@ -506,15 +507,18 @@
       <div class="modal-title">Asignar alumno</div>
       <div class="modal-sub">Selecciona un alumno ya registrado en el sistema y asígnalo a uno de tus cursos.</div>
       <form id="formAddUser" autocomplete="off">
+        <!-- Alumno: un solo campo con buscador y lista desplegable (scripts/maestro.js: combo de alumnos).
+             El id elegido va en #addAlumnoSelect (oculto), que es lo que lee el envío del formulario. -->
         <div class="form-field">
-          <label>Buscar alumno</label>
-          <input type="text" id="addSearch" placeholder="Escribe nombre o correo…" autocomplete="off">
-        </div>
-        <div class="form-field">
-          <label>Alumno seleccionado</label>
-          <select id="addAlumnoSelect" class="form-select" required>
-            <option value="">— Escribe arriba para buscar —</option>
-          </select>
+          <label for="addSearch">Alumno</label>
+          <div class="combo-alumno" id="comboAlumno">
+            <svg class="combo-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" id="addSearch" placeholder="Busca por nombre o correo…" autocomplete="off"
+              role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="addAlumnoLista">
+            <button type="button" class="combo-limpiar" id="addAlumnoLimpiar" title="Quitar alumno" aria-label="Quitar alumno" hidden>&times;</button>
+            <ul class="combo-lista" id="addAlumnoLista" role="listbox" aria-label="Alumnos" hidden></ul>
+          </div>
+          <input type="hidden" id="addAlumnoSelect" value="">
         </div>
         <div class="form-field">
           <label>Curso</label>
