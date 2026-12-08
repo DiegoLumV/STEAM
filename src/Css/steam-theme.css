@@ -108,7 +108,7 @@ body {
 }
 
 .nav-btn:hover {
-  background: rgba(35, 78, 64, 0.06);
+  background: rgba(var(--t-tinte-rgb, 35, 78, 64), 0.06);
   color: var(--text-dark);
 }
 
@@ -179,7 +179,7 @@ body {
 }
 
 .user-chip {
-  background: #ffffff;
+  background: var(--t-superficie, #ffffff);
   border: 1px solid #d6ddd2;
 }
 
@@ -215,8 +215,8 @@ body {
 
 /* ── 7. Lesson nodes ── */
 .lesson-cube {
-  background: #ffffff;
-  box-shadow: 0 5px 0px rgba(35, 78, 64, 0.15);
+  background: var(--t-superficie, #ffffff);
+  box-shadow: 0 5px 0px rgba(var(--t-sombra-rgb, 35, 78, 64), 0.15);
 }
 
 .lesson-cube.locked {
@@ -236,7 +236,7 @@ body {
 }
 
 .modal-content {
-  background: #ffffff;
+  background: var(--t-superficie, #ffffff);
   border: 1px solid #d6ddd2;
   box-shadow: 0 40px 100px rgba(32, 62, 53, 0.25);
   border-radius: 20px;
@@ -256,12 +256,12 @@ body {
 /* ── 9. Lesson content styling ── */
 .lesson-step {
   background: var(--surface-2);
-  border: 1px solid rgba(35, 78, 64, 0.12);
+  border: 1px solid rgba(var(--t-tinte-rgb, 35, 78, 64), 0.12);
   border-radius: 16px;
 }
 
 .lesson-step:hover {
-  border-color: rgba(35, 78, 64, 0.22);
+  border-color: rgba(var(--t-tinte-rgb, 35, 78, 64), 0.22);
 }
 
 .step-body {
@@ -286,7 +286,7 @@ body {
   background: #234e40;
   color: #fff;
   border-radius: 8px;
-  box-shadow: 0 4px 0 #163a2e, 0 0 16px rgba(35, 78, 64, 0.18);
+  box-shadow: 0 4px 0 #163a2e, 0 0 16px rgba(var(--t-sombra-rgb, 35, 78, 64), 0.18);
   font-family: 'Syne', sans-serif;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -320,11 +320,11 @@ body {
 
 /* ── 11. Auth modals – align to portada tones ── */
 .auth-modal {
-  background: #ffffff;
+  background: var(--t-superficie, #ffffff);
   border: 1px solid #d6ddd2;
   box-shadow:
     0 24px 80px rgba(32, 62, 53, 0.15),
-    0 0 0 1px rgba(35, 78, 64, 0.06),
+    0 0 0 1px rgba(var(--t-sombra-rgb, 35, 78, 64), 0.06),
     inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
@@ -336,8 +336,8 @@ body {
 
 .auth-field input:focus {
   border-color: #234e40;
-  box-shadow: 0 0 0 3px rgba(35, 78, 64, 0.10);
-  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(var(--t-sombra-rgb, 35, 78, 64), 0.10);
+  background: var(--t-superficie, #ffffff);
 }
 
 .auth-select {
@@ -348,7 +348,7 @@ body {
 
 .auth-select:focus {
   border-color: #234e40;
-  box-shadow: 0 0 0 3px rgba(35, 78, 64, 0.10);
+  box-shadow: 0 0 0 3px rgba(var(--t-sombra-rgb, 35, 78, 64), 0.10);
 }
 
 .role-option {
@@ -363,13 +363,13 @@ body {
 
 .role-option.selected {
   border-color: #234e40;
-  background: rgba(35, 78, 64, 0.08);
+  background: rgba(var(--t-tinte-rgb, 35, 78, 64), 0.08);
   color: var(--text-dark);
 }
 
 .auth-submit {
   background: #234e40;
-  box-shadow: 0 4px 0 #163a2e, 0 0 16px rgba(35, 78, 64, 0.18);
+  box-shadow: 0 4px 0 #163a2e, 0 0 16px rgba(var(--t-sombra-rgb, 35, 78, 64), 0.18);
 }
 
 .auth-submit:active {
@@ -377,7 +377,7 @@ body {
 }
 
 .auth-switch {
-  color: #234e40;
+  color: var(--t-marca, #234e40);
 }
 
 .auth-switch:hover {
@@ -392,13 +392,13 @@ body {
 
 .consent-card.selected {
   border-color: #234e40;
-  background: rgba(35, 78, 64, 0.06);
+  background: rgba(var(--t-tinte-rgb, 35, 78, 64), 0.06);
   box-shadow: 0 0 0 1px #234e40;
 }
 
 .consent-notice-approved {
-  background: rgba(35, 78, 64, 0.10);
-  border: 1px solid rgba(35, 78, 64, 0.30);
+  background: rgba(var(--t-tinte-rgb, 35, 78, 64), 0.10);
+  border: 1px solid rgba(var(--t-tinte-rgb, 35, 78, 64), 0.30);
   color: #1d3e30;
 }
 
@@ -417,11 +417,11 @@ body {
 
 /* ── 14. Scrollbar ── */
 .main::-webkit-scrollbar-thumb {
-  background: rgba(35, 78, 64, 0.12);
+  background: rgba(var(--t-tinte-rgb, 35, 78, 64), 0.12);
 }
 
 .modal-content::-webkit-scrollbar-thumb {
-  background: rgba(35, 78, 64, 0.12);
+  background: rgba(var(--t-tinte-rgb, 35, 78, 64), 0.12);
 }
 
 /* ══════════════════════════════════════════
@@ -441,7 +441,7 @@ body {
 }
 
 .dash-card {
-  background: #ffffff;
+  background: var(--t-superficie, #ffffff);
   border: 1px solid #d6ddd2;
   border-radius: 16px;
   transition: border-color 0.18s, transform 0.12s, box-shadow 0.18s;
@@ -450,7 +450,7 @@ body {
 .dash-card:hover {
   border-color: #234e40;
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(35, 78, 64, 0.10);
+  box-shadow: 0 8px 24px rgba(var(--t-sombra-rgb, 35, 78, 64), 0.10);
 }
 
 .dash-card h3 {
@@ -464,12 +464,12 @@ body {
 }
 
 .dash-card .badge {
-  background: rgba(35, 78, 64, 0.10);
-  color: #234e40;
+  background: rgba(var(--t-tinte-rgb, 35, 78, 64), 0.10);
+  color: var(--t-marca, #234e40);
 }
 
 .dash-card .badge.ok {
-  background: rgba(35, 78, 64, 0.12);
+  background: rgba(var(--t-tinte-rgb, 35, 78, 64), 0.12);
   color: #1d5a3a;
 }
 
@@ -488,7 +488,7 @@ body {
 }
 
 .dx-panel {
-  background: #ffffff;
+  background: var(--t-superficie, #ffffff);
   border: 1px solid #d6ddd2;
   border-radius: 16px;
 }
@@ -511,7 +511,7 @@ body {
 }
 
 .dx-row.ok b {
-  color: #234e40;
+  color: var(--t-marca, #234e40);
 }
 
 .dx-empty {
@@ -519,7 +519,7 @@ body {
 }
 
 .dx-back {
-  color: #234e40;
+  color: var(--t-marca, #234e40);
 }
 
 /* ══════════════════════════════════════════
@@ -542,13 +542,13 @@ body {
 
 /* ── Stat cards ── */
 .stat-card {
-  background: #ffffff;
+  background: var(--t-superficie, #ffffff);
   border: 1px solid #d6ddd2;
   border-radius: 14px;
 }
 
 .stat-card:hover {
-  border-color: rgba(35, 78, 64, 0.25);
+  border-color: rgba(var(--t-tinte-rgb, 35, 78, 64), 0.25);
 }
 
 .stat-card .num,
@@ -569,7 +569,7 @@ body {
 
 /* ── Tables ── */
 .table-section {
-  background: #ffffff;
+  background: var(--t-superficie, #ffffff);
   border: 1px solid #d6ddd2;
   border-radius: 16px;
 }
@@ -595,7 +595,7 @@ body {
 
 .table-search:focus {
   border-color: #234e40;
-  box-shadow: 0 0 0 2px rgba(35, 78, 64, 0.08);
+  box-shadow: 0 0 0 2px rgba(var(--t-sombra-rgb, 35, 78, 64), 0.08);
 }
 
 thead th {
@@ -609,7 +609,7 @@ tbody tr {
 }
 
 tbody tr:hover {
-  background: #f4f3ec;
+  background: var(--t-superficie-2, #f4f3ec);
 }
 
 tbody td {
@@ -628,9 +628,9 @@ tbody td {
 }
 
 .badge-alumno {
-  background: rgba(35, 78, 64, 0.10);
-  color: #234e40;
-  border: 1px solid rgba(35, 78, 64, 0.20);
+  background: rgba(var(--t-tinte-rgb, 35, 78, 64), 0.10);
+  color: var(--t-marca, #234e40);
+  border: 1px solid rgba(var(--t-tinte-rgb, 35, 78, 64), 0.20);
 }
 
 .badge-maestro {
@@ -698,8 +698,8 @@ tbody td {
 }
 
 .estado-pill.estado-entregado {
-  background: rgba(35, 78, 64, 0.10);
-  color: #234e40;
+  background: rgba(var(--t-tinte-rgb, 35, 78, 64), 0.10);
+  color: var(--t-marca, #234e40);
 }
 
 .estado-pill.estado-pendiente {
@@ -708,7 +708,7 @@ tbody td {
 }
 
 .curso-card {
-  background: #ffffff;
+  background: var(--t-superficie, #ffffff);
   border: 1px solid #d6ddd2;
   border-radius: 14px;
 }
@@ -724,12 +724,12 @@ tbody td {
 
 .curso-pill {
   color: var(--text-muted);
-  background: rgba(35, 78, 64, 0.08);
+  background: rgba(var(--t-tinte-rgb, 35, 78, 64), 0.08);
 }
 
 /* ── Modals (admin panel) ── */
 .modal-box {
-  background: #ffffff;
+  background: var(--t-superficie, #ffffff);
   border: 1px solid #d6ddd2;
   border-radius: 18px;
   box-shadow: 0 24px 80px rgba(32, 62, 53, 0.20);
@@ -764,7 +764,7 @@ tbody td {
 
 .form-field input:focus {
   border-color: #234e40;
-  box-shadow: 0 0 0 2px rgba(35, 78, 64, 0.08);
+  box-shadow: 0 0 0 2px rgba(var(--t-sombra-rgb, 35, 78, 64), 0.08);
 }
 
 .form-error {
@@ -773,7 +773,7 @@ tbody td {
 
 /* ── Toast (admin / teacher) ── */
 .toast {
-  background: #ffffff;
+  background: var(--t-superficie, #ffffff);
   border: 1px solid #d6ddd2;
   color: var(--text-dark);
   box-shadow: 0 8px 32px rgba(32, 62, 53, 0.16);
@@ -807,7 +807,7 @@ tbody td {
 }
 
 .calif-card {
-  background: #ffffff;
+  background: var(--t-superficie, #ffffff);
   border: 1px solid #d6ddd2;
   border-radius: 14px;
 }
@@ -821,7 +821,7 @@ tbody td {
 }
 
 .calif-score {
-  color: #234e40;
+  color: var(--t-marca, #234e40);
   font-weight: 700;
 }
 
@@ -848,7 +848,7 @@ tbody td {
 }
 
 .new-q-box {
-  background: #ffffff;
+  background: var(--t-superficie, #ffffff);
   border: 1px solid #d6ddd2;
   color: var(--text-muted);
 }
@@ -868,7 +868,7 @@ tbody td {
 .q-form textarea:focus {
   border-color: #234e40;
   outline: none;
-  box-shadow: 0 0 0 2px rgba(35, 78, 64, 0.08);
+  box-shadow: 0 0 0 2px rgba(var(--t-sombra-rgb, 35, 78, 64), 0.08);
 }
 
 .q-btn.primary {
@@ -885,7 +885,7 @@ tbody td {
 }
 
 .q-card {
-  background: #ffffff;
+  background: var(--t-superficie, #ffffff);
   border: 1px solid #d6ddd2;
   border-radius: 14px;
 }
@@ -917,7 +917,7 @@ tbody td {
 }
 
 .modal-box-q {
-  background: #ffffff;
+  background: var(--t-superficie, #ffffff);
   box-shadow: 0 24px 80px rgba(32, 62, 53, 0.22);
   border: 1px solid #d6ddd2;
   border-radius: 16px;
@@ -1023,9 +1023,9 @@ tbody td {
 
 /* Module complete banner */
 .module-complete-banner {
-  background: rgba(35, 78, 64, 0.08);
-  border: 1px solid rgba(35, 78, 64, 0.18);
-  color: #234e40;
+  background: rgba(var(--t-tinte-rgb, 35, 78, 64), 0.08);
+  border: 1px solid rgba(var(--t-tinte-rgb, 35, 78, 64), 0.18);
+  color: var(--t-marca, #234e40);
 }
 
 /* ── Locked lesson tooltip ── */
@@ -1088,8 +1088,8 @@ textarea:focus-visible {
    ══════════════════════════════════════════ */
 
 .google-profile-card {
-  background: #ffffff;
-  border: 1.5px solid rgba(35, 78, 64, 0.18);
+  background: var(--t-superficie, #ffffff);
+  border: 1.5px solid rgba(var(--t-tinte-rgb, 35, 78, 64), 0.18);
   box-shadow: 0 4px 16px rgba(32, 62, 53, 0.06);
 }
 
@@ -1124,11 +1124,11 @@ textarea:focus-visible {
 
 .auth-consent-section {
   background: var(--bg);
-  border: 1.5px solid rgba(35, 78, 64, 0.15);
+  border: 1.5px solid rgba(var(--t-tinte-rgb, 35, 78, 64), 0.15);
 }
 
 .consent-info-box {
-  background: #ffffff;
+  background: var(--t-superficie, #ffffff);
   border: 1px solid #d6ddd2;
   color: var(--text-muted);
 }
@@ -1138,13 +1138,13 @@ textarea:focus-visible {
 }
 
 .consent-card {
-  background: #ffffff;
+  background: var(--t-superficie, #ffffff);
   border: 1.5px solid #d6ddd2;
 }
 
 .consent-card:hover {
-  border-color: rgba(35, 78, 64, 0.30);
-  background: rgba(35, 78, 64, 0.02);
+  border-color: rgba(var(--t-tinte-rgb, 35, 78, 64), 0.30);
+  background: rgba(var(--t-tinte-rgb, 35, 78, 64), 0.02);
 }
 
 .consent-title {

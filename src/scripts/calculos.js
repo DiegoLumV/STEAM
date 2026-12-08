@@ -213,7 +213,7 @@ export function validarMezclaConcretoLibre(entradas, limites = LIMITES_CONCRETO_
 
   // Aviso educativo: depende solo del agua escrita; nunca invalida la mezcla.
   if (valores.agua === 0) {
-    avisos.push({ codigo: 'agua_cero', mensaje: '💧 Agua en 0: sin agua el cemento no se hidrata ni fragua. Puedes continuar, pero revisa esta cantidad.' });
+    avisos.push({ codigo: 'agua_cero', mensaje: 'Agua en 0: sin agua el cemento no se hidrata ni fragua. Puedes continuar, pero revisa esta cantidad.' });
   }
 
   const ok = errores.length === 0;

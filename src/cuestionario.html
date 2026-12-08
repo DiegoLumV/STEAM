@@ -4,7 +4,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>/* Tema claro/oscuro antes de pintar, sin destello (ver scripts/tema.js y Css/tema.css) */(function(){try{var t=localStorage.getItem('steam-tema');document.documentElement.dataset.tema=(t==='claro'||t==='oscuro')?t:(matchMedia('(prefers-color-scheme: dark)').matches?'oscuro':'claro')}catch(e){document.documentElement.dataset.tema='claro'}})();</script>
   <link rel="stylesheet" href="./Css/styles.css">
+  <link rel="stylesheet" href="./Css/iconos.css">
   <link rel="icon" href="img/icon.png">
   <title>Cuestionario del Proyecto · STEAM</title>
   <style>
@@ -231,6 +233,8 @@
     }
   </style>
   <link rel="stylesheet" href="./Css/steam-theme.css">
+  <link rel="stylesheet" href="./Css/tema.css">
+  <link rel="stylesheet" href="./Css/tipografia.css">
 </head>
 
 <body>
@@ -246,7 +250,7 @@
       </button>
     </a>
     <button class="nav-btn active-quiz">
-      <span class="dot"></span>💬 Cuestionario del Proyecto
+      <span class="dot"></span><i class="ic ic-mensaje" aria-hidden="true"></i> Cuestionario del Proyecto
     </button>
     <div id="sidebar-user-learn" style="padding:8px 12px;font-size:0.75rem;color:var(--text-muted);line-height:1.5;">
     </div>
@@ -255,7 +259,7 @@
   <div class="main">
     <div class="quiz-wrap">
       <div class="quiz-header">
-        <h1>💬 Cuestionario del Proyecto</h1>
+        <h1><i class="ic ic-mensaje" aria-hidden="true"></i> Cuestionario del Proyecto</h1>
         <p>Publica y responde preguntas sobre las decisiones que tomaste al construir tu casa. Todo el grupo puede
           participar.</p>
       </div>
@@ -279,7 +283,7 @@
   <div class="modal-overlay-q" id="mqOverlay" onclick="cerrarDetalle(event)">
     <div class="modal-box-q" onclick="event.stopPropagation()">
       <div class="mq-head">
-        <button class="mq-close" onclick="cerrarDetalle()">✕</button>
+        <button class="mq-close" onclick="cerrarDetalle()" aria-label="Cerrar"><i class="ic ic-x" aria-hidden="true"></i></button>
         <h2 id="mqTitulo"></h2>
         <div class="meta" id="mqMeta"></div>
       </div>
@@ -301,7 +305,8 @@
 
     (function loadUserInfo() {
       try {
-        const payload = JSON.parse(atob(token.split('.')[1]));
+        // JWT en base64url + UTF-8 (misma lectura que scripts/sesion.js): así los acentos salen bien
+        const payload = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
         const rolLabel = payload.rol_nombre ? payload.rol_nombre.charAt(0).toUpperCase() + payload.rol_nombre.slice(1) : 'Usuario';
         const sidebarUser = document.getElementById('sidebar-user-learn');
         if (sidebarUser) sidebarUser.innerHTML = `<strong style="color:var(--text-dark);display:block">${payload.nombre_completo || 'Usuario'}</strong>${rolLabel}`;
@@ -397,6 +402,8 @@
 
     cargarPreguntas();
   </script>
+  <script type="module" src="./scripts/tema.js"></script>
+  <script type="module" src="./scripts/presencia.js"></script>
 </body>
 
 </html>

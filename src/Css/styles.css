@@ -910,7 +910,7 @@ body:has(.classroom-layout) {
   border: 4px solid;
   transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
   cursor: default;
-  background: #ffffff;
+  background: var(--t-superficie, #ffffff);
   box-shadow: 0 5px 0px rgba(0, 0, 0, 0.15);
 }
 
@@ -950,7 +950,7 @@ body:has(.classroom-layout) {
   right: -5px;
   font-size: 16px;
   font-weight: 700;
-  background: #fff;
+  background: var(--t-superficie, #fff);
   border-radius: 50%;
   padding: 2px;
 }
@@ -1006,7 +1006,7 @@ body:has(.classroom-layout) {
   width: 84px;
   height: 84px;
   border-width: 5px;
-  background: #ffffff;
+  background: var(--t-superficie, #ffffff);
   border-color: var(--intro-accent);
   box-shadow: 0 6px 0px var(--intro-accent), 0 0 25px var(--intro-glow);
   cursor: pointer;
@@ -1048,7 +1048,7 @@ body:has(.classroom-layout) {
   width: 84px;
   height: 84px;
   border-width: 5px;
-  background: #ffffff;
+  background: var(--t-superficie, #ffffff);
   border-color: var(--math-accent);
   box-shadow: 0 6px 0px var(--math-accent), 0 0 25px var(--math-glow);
   cursor: pointer;
@@ -1090,7 +1090,7 @@ body:has(.classroom-layout) {
   width: 84px;
   height: 84px;
   border-width: 5px;
-  background: #ffffff;
+  background: var(--t-superficie, #ffffff);
   border-color: var(--science-accent);
   box-shadow: 0 6px 0px var(--science-accent), 0 0 25px var(--science-glow);
   cursor: pointer;
@@ -1132,7 +1132,7 @@ body:has(.classroom-layout) {
   width: 84px;
   height: 84px;
   border-width: 5px;
-  background: #ffffff;
+  background: var(--t-superficie, #ffffff);
   border-color: var(--eng-accent);
   box-shadow: 0 6px 0px var(--eng-accent), 0 0 25px var(--eng-glow);
   cursor: pointer;
@@ -1174,7 +1174,7 @@ body:has(.classroom-layout) {
   width: 84px;
   height: 84px;
   border-width: 5px;
-  background: #ffffff;
+  background: var(--t-superficie, #ffffff);
   border-color: var(--tech-accent);
   box-shadow: 0 6px 0px var(--tech-accent), 0 0 25px var(--tech-glow);
   cursor: pointer;
@@ -1216,7 +1216,7 @@ body:has(.classroom-layout) {
   width: 84px;
   height: 84px;
   border-width: 5px;
-  background: #ffffff;
+  background: var(--t-superficie, #ffffff);
   border-color: var(--arts-accent);
   box-shadow: 0 6px 0px var(--arts-accent), 0 0 25px var(--arts-glow);
   cursor: pointer;

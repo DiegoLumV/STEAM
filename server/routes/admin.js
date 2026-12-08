@@ -1,6 +1,7 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { query } from '../db.js';
 import { verifyToken, requireRole } from '../middleware/auth.js';
+import { guardarImagen, borrarImagen, versionImagen, idValido, TAM_MAXIMO } from '../imagenesProyectos.js';
 
 const router = Router();
 
@@ -181,7 +182,8 @@ router.get('/proyectos', async (req, res) => {
        FROM proyectos p
        ORDER BY p.id ASC`
     );
-    res.json({ proyectos: result.rows });
+    // imagen_v: versión de la portada (o null si no tiene); ver server/imagenesProyectos.js
+    res.json({ proyectos: result.rows.map(p => ({ ...p, imagen_v: versionImagen(p.id) })) });
   } catch (err) {
     console.error('Error listando proyectos:', err);
     res.status(500).json({ error: 'Error obteniendo proyectos' });
@@ -242,6 +244,53 @@ router.put('/proyectos/:id', async (req, res) => {
     }
     res.status(500).json({ error: 'Error actualizando proyecto' });
   }
+});
+
+/* ───────────────────────────────────────────
+   PUT /api/admin/proyectos/:id/imagen
+   Sube o reemplaza la portada. Cuerpo: el archivo tal cual (Content-Type image/jpeg, image/png o image/webp).
+   El tipo real se comprueba por los bytes del archivo; máximo 3 MB.
+   ─────────────────────────────────────────── */
+router.put('/proyectos/:id/imagen',
+  express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: TAM_MAXIMO }),
+  async (req, res) => {
+    try {
+      if (!idValido(req.params.id)) return res.status(400).json({ error: 'Proyecto inválido' });
+      if (!Buffer.isBuffer(req.body) || !req.body.length) {
+        return res.status(415).json({ error: 'Envía una imagen JPG, PNG o WEBP' });
+      }
+      const existe = await query('SELECT 1 FROM proyectos WHERE id = $1', [Number(req.params.id)]);
+      if (!existe.rows.length) return res.status(404).json({ error: 'Proyecto no encontrado' });
+
+      const { version } = guardarImagen(req.params.id, req.body);
+      res.json({ message: 'Imagen guardada', imagen_v: version });
+    } catch (err) {
+      if (err.status) return res.status(err.status).json({ error: err.message });
+      console.error('Error guardando imagen de proyecto:', err);
+      res.status(500).json({ error: 'No se pudo guardar la imagen' });
+    }
+  }
+);
+
+/* ───────────────────────────────────────────
+   DELETE /api/admin/proyectos/:id/imagen
+   Quita la portada (el proyecto vuelve a su ilustración por defecto)
+   ─────────────────────────────────────────── */
+router.delete('/proyectos/:id/imagen', (req, res) => {
+  if (!idValido(req.params.id)) return res.status(400).json({ error: 'Proyecto inválido' });
+  try {
+    borrarImagen(req.params.id);
+    res.json({ message: 'Imagen eliminada', imagen_v: null });
+  } catch (err) {
+    console.error('Error borrando imagen de proyecto:', err);
+    res.status(500).json({ error: 'No se pudo quitar la imagen' });
+  }
+});
+
+// Errores del lector de la imagen (archivo demasiado grande, etc.) con mensaje claro
+router.use('/proyectos/:id/imagen', (err, req, res, next) => {
+  if (err?.type === 'entity.too.large') return res.status(413).json({ error: 'La imagen pesa más de 3 MB' });
+  next(err);
 });
 
 export default router;

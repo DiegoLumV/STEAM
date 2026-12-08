@@ -1,0 +1,175 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Menú lateral de learn.html (rediseño). Solo apariencia: no cambia la lógica.
+   - Módulos: número en una pastilla del color del módulo; el activo (clase active-*, la pone updateActiveButton)
+     se marca con fondo suave, barra lateral y texto oscuro (antes el texto dorado sobre crema casi no se leía).
+   - Bloqueados: el avance lo pinta pintarMenu (scripts/learn-mapa.js); aquí solo se atenúan.
+   - Evaluación y paneles: enlaces neutros con icono en recuadro. Antes Cuestionario y Mis Calificaciones usaban
+     .active-quiz y parecían "seleccionados" aunque no fueran la página actual.
+   - Celular/tablet (≤860 px): sigue la barra horizontal de learn.html; aquí solo se oculta el punto repetido.
+   Para volver al diseño anterior basta con quitar el <link> de esta hoja en learn.html.
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* Color de cada módulo */
+.sidebar .nav-btn[data-module="intro"]       { --c: var(--intro-accent);   --c-suave: var(--intro-soft); }
+.sidebar .nav-btn[data-module="math"]        { --c: var(--math-accent);    --c-suave: var(--math-soft); }
+.sidebar .nav-btn[data-module="science"]     { --c: var(--science-accent); --c-suave: var(--science-soft); }
+.sidebar .nav-btn[data-module="engineering"] { --c: var(--eng-accent);     --c-suave: var(--eng-soft); }
+.sidebar .nav-btn[data-module="tech"]        { --c: var(--tech-accent);    --c-suave: var(--tech-soft); }
+.sidebar .nav-btn[data-module="arts"]        { --c: var(--arts-accent);    --c-suave: var(--arts-soft); }
+/* Color del icono de cada enlace */
+.sidebar #btn-examen       { --c: var(--math-accent);    --c-suave: var(--math-soft); }
+.sidebar #btn-cuestionario { --c: var(--tech-accent);    --c-suave: var(--tech-soft); }
+.sidebar .nav-btn.nav-calif,
+.sidebar #btn-dash-alumno  { --c: var(--science-accent); --c-suave: var(--science-soft); }
+.sidebar #btn-admin,
+.sidebar #btn-maestro      { --c: var(--eng-accent);     --c-suave: var(--eng-soft); }
+.sidebar .nav-btn.nav-salir { --c: var(--math-accent);   --c-suave: var(--math-soft); }
+
+/* Cerrar sesión (antes con estilos escritos en el HTML) */
+.sidebar .nav-btn.nav-salir { color: var(--math-accent); }
+
+/* Los botones con icono ya no repiten el punto */
+.sidebar .nav-btn:has(> .ic) > .dot { display: none; }
+
+@media (min-width: 861px) {
+  .sidebar {
+    width: 248px;
+    min-width: 248px;
+    padding: 22px 14px 18px;
+    gap: 2px;
+    counter-reset: modulo;
+    scrollbar-width: thin;
+  }
+
+  .sidebar .logo-block { padding: 2px 10px 18px; margin-bottom: 10px; }
+
+  .sidebar .nav-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: .1em;
+    color: var(--text-light);
+    padding: 0 12px;
+    margin: 16px 0 6px;
+  }
+  .sidebar .logo-block + .nav-label { margin-top: 4px; }
+
+  /* Base de todos los botones */
+  .sidebar .nav-btn {
+    position: relative;
+    min-height: 42px;
+    gap: 11px;
+    padding: 7px 10px 7px 8px;
+    border: 0;
+    border-radius: 12px;
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.25;
+    color: var(--text-muted);
+    background: transparent;
+    transition: background-color .18s ease, color .18s ease;
+  }
+  .sidebar .nav-btn:hover { background: rgba(var(--t-tinte-rgb, 35, 78, 64), .06); color: var(--text-dark); }
+  .sidebar .nav-btn:focus-visible { outline: 2px solid var(--c, var(--science-accent)); outline-offset: 2px; }
+
+  /* ── Módulos: pastilla con su número ── */
+  .sidebar .nav-btn[data-module] { counter-increment: modulo; }
+  .sidebar .nav-btn[data-module] > .dot {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    background: var(--c-suave);
+    color: var(--c);
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    transition: background-color .18s ease, color .18s ease, transform .18s ease;
+  }
+  .sidebar .nav-btn[data-module] > .dot::before { content: counter(modulo); }
+  .sidebar .nav-btn[data-module]:hover > .dot { transform: scale(1.06); }
+
+  /* Módulo que se está viendo */
+  .sidebar .nav-btn[data-module]:is(.active-intro, .active-math, .active-science, .active-eng, .active-tech, .active-arts) {
+    background: var(--c-suave);
+    color: var(--text-dark);
+    font-weight: 600;
+  }
+  .sidebar .nav-btn[data-module]:is(.active-intro, .active-math, .active-science, .active-eng, .active-tech, .active-arts) > .dot { background: var(--c); color: var(--t-fondo, #fff); }
+  .sidebar .nav-btn[data-module]:is(.active-intro, .active-math, .active-science, .active-eng, .active-tech, .active-arts)::before {
+    content: '';
+    position: absolute;
+    left: -14px;
+    top: 9px;
+    bottom: 9px;
+    width: 4px;
+    border-radius: 0 4px 4px 0;
+    background: var(--c);
+  }
+
+  /* Módulo bloqueado (pintarMenu pone el candado) */
+  .sidebar .nav-btn[data-module]:not(.active-intro, .active-math, .active-science, .active-eng, .active-tech, .active-arts):has(.nav-progreso .ic-candado) { color: var(--text-light); }
+  .sidebar .nav-btn[data-module]:not(.active-intro, .active-math, .active-science, .active-eng, .active-tech, .active-arts):has(.nav-progreso .ic-candado) > .dot {
+    background: rgba(var(--t-tinte-rgb, 35, 78, 64), .07);
+    color: var(--text-light);
+  }
+
+  /* Avance del módulo */
+  .sidebar .nav-btn[data-module] .nav-progreso { min-width: 30px; justify-content: center; font-size: 10.5px; padding: 3px 7px; }
+  .sidebar .nav-btn[data-module]:is(.active-intro, .active-math, .active-science, .active-eng, .active-tech, .active-arts) .nav-progreso:not(.completo) { background: rgba(255, 255, 255, .55); color: var(--text-muted); }
+  html[data-tema="oscuro"] .sidebar .nav-btn[data-module]:is(.active-intro, .active-math, .active-science, .active-eng, .active-tech, .active-arts) .nav-progreso:not(.completo) { background: rgba(0, 0, 0, .25); }
+
+  /* ── Evaluación, paneles y salir: enlaces neutros con icono en recuadro ── */
+  .sidebar .nav-btn:not([data-module]) { border-color: transparent; background: transparent; color: var(--text-muted); }
+  .sidebar .nav-btn:not([data-module]):hover { background: rgba(var(--t-tinte-rgb, 35, 78, 64), .06); color: var(--text-dark); }
+  .sidebar .nav-btn:has(> .ic)::before {
+    content: '';
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    width: 28px;
+    height: 28px;
+    margin-top: -14px;
+    border-radius: 9px;
+    background: var(--c-suave, rgba(var(--t-tinte-rgb, 35, 78, 64), .07));
+    transition: transform .18s ease;
+  }
+  .sidebar .nav-btn:has(> .ic):hover::before { transform: scale(1.06); }
+  .sidebar .nav-btn > .ic {
+    position: relative;
+    width: 28px;
+    height: 15px;
+    font-size: 15px;
+    color: var(--c, currentColor);
+  }
+
+  /* Cuestionario bloqueado: se lee, pero apagado */
+  .sidebar .nav-btn.locked { opacity: 1; color: var(--text-light); }
+  .sidebar .nav-btn.locked::before { background: rgba(var(--t-tinte-rgb, 35, 78, 64), .07); }
+  .sidebar .nav-btn.locked > .ic { color: var(--text-light); }
+  .sidebar .nav-btn.locked:hover { background: transparent; color: var(--text-light); }
+  .sidebar .nav-btn.locked:hover::before { transform: none; }
+
+  /* Cerrar sesión */
+  .sidebar .nav-btn.nav-salir { color: var(--math-accent); margin-top: 6px; }
+  .sidebar .nav-btn.nav-salir:hover { background: var(--math-soft); color: var(--math-accent); }
+
+  /* ── Sesión ── */
+  .sidebar #sidebar-user-learn {
+    margin: 0 2px;
+    padding: 11px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: rgba(var(--t-tinte-rgb, 35, 78, 64), .035);
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--text-muted);
+  }
+  .sidebar #sidebar-user-learn:empty { display: none; }
+  .sidebar #sidebar-user-learn strong { font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
+}
+
+@media (min-width: 861px) and (prefers-reduced-motion: reduce) {
+  .sidebar .nav-btn, .sidebar .nav-btn > .dot, .sidebar .nav-btn::before { transition: none; }
+  .sidebar .nav-btn:hover > .dot, .sidebar .nav-btn:hover::before { transform: none; }
+}

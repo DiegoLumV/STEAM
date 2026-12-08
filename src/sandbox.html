@@ -6,6 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Constructor de Casa · STEAM</title>
   <link rel="stylesheet" href="./Css/casa.css">
+  <link rel="stylesheet" href="./Css/iconos.css">
+  <link rel="stylesheet" href="./Css/casa-vista.css">
+  <link rel="stylesheet" href="./Css/tutorial.css">
   <script>
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('token')) {
@@ -29,63 +32,63 @@
 
   <div id="topbar">
     <button class="btn" id="btnBack" onclick="history.back()" title="Regresar"> ⤶ Curso</button>
-    <span class="logo">🏗</span>
+    <span class="logo"><i class="ic ic-obra" aria-hidden="true"></i></span>
     <span class="title">Constructor de Casa</span>
     <div class="sep"></div>
-    <div id="objetivo-badge">
-      🎨 <strong>Objetivo:</strong> Diseña una vivienda para un habitante tranquilo que prioriza su salud emocional
+    <div id="objetivo-badge" title="Objetivo: Diseña una vivienda para un habitante tranquilo que prioriza su salud emocional">
+      <i class="ic ic-paleta" aria-hidden="true"></i> <strong>Objetivo:</strong> Diseña una vivienda para un habitante tranquilo que prioriza su salud emocional
     </div>
     <div id="opening-counters" style="display:flex;gap:8px;align-items:center;font-size:11px;">
-      <span>🚪 0/2</span><span>🪟 0/3</span>
+      <span><i class="ic ic-puerta" aria-hidden="true"></i> 0/2</span><span><i class="ic ic-ventana" aria-hidden="true"></i> 0/3</span>
     </div>
     <div class="spacer"></div>
-    <button class="btn danger" id="btnDel" onclick="deleteSelected()" style="display:none">✕ Eliminar</button>
+    <button class="btn danger" id="btnDel" onclick="deleteSelected()" style="display:none"><i class="ic ic-x" aria-hidden="true"></i> Eliminar</button>
     <div class="sep"></div>
-    <button class="btn" onclick="openMatematicasModalGuarded()" id="btnMatematicas">📐 Calcular Área</button>
+    <button class="btn" onclick="openMatematicasModalGuarded()" id="btnMatematicas"><i class="ic ic-escuadra" aria-hidden="true"></i> Calcular Área</button>
     <button class="btn" onclick="openExcavacionModal()" id="btnExcavacion"
-      title="Etapa 1: Excavación y preparación del terreno">⛏️ Excavación</button>
+      title="Etapa 1: Excavación y preparación del terreno"><i class="ic ic-pala" aria-hidden="true"></i> Excavación</button>
     <button class="btn" onclick="openConcretoModal()" id="btnStorm" disabled style="opacity:0.45"
-      title="Completa primero Calcular Área">🪨 Crear Concreto</button>
+      title="Completa primero Calcular Área"><i class="ic ic-concreto" aria-hidden="true"></i> Crear Concreto</button>
     <button class="btn" onclick="openWallBuilder()" id="btnWall" disabled style="opacity:0.45"
-      title="Crea el concreto primero">🧱 Construir</button>
+      title="Crea el concreto primero"><i class="ic ic-ladrillo" aria-hidden="true"></i> Construir</button>
     <button class="btn" onclick="openProgramar()" id="btnProgramar" disabled style="opacity:0.45"
-      title="Construye al menos 4 paredes primero">🔧 Programar</button>
+      title="Construye al menos 4 paredes primero"><i class="ic ic-bloques" aria-hidden="true"></i> Programar</button>
     <button class="btn" onclick="toggleModoLibre()" id="btnLibre" style="display:none"
-      title="Activa o desactiva el modo de construcción libre (solo esta sesión)">🔒 Construcción libre: OFF</button>
+      title="Activa o desactiva el modo de construcción libre (solo esta sesión)"><i class="ic ic-candado" aria-hidden="true"></i> Construcción libre: OFF</button>
     <span id="wall-counter-badge" style="font-size:10px;color:rgba(150,200,255,.7);white-space:nowrap"></span>
     <div class="sep"></div>
-    <button class="btn" id="btnNight" onclick="toggleNight()">🌙 Noche</button>
+    <button class="btn" id="btnNight" onclick="toggleNight()" title="Cambiar entre día y noche"><i class="ic ic-luna" aria-hidden="true"></i> Noche</button>
     <button class="btn" id="btnTutorial" onclick="window.startTutorial && window.startTutorial()"
-      title="Ver tutorial interactivo">ℹ️ Ayuda</button>
+      title="Ver tutorial interactivo"><i class="ic ic-info" aria-hidden="true"></i> Ayuda</button>
   </div>
 
   <!-- F4a · Botón del editor de plano: flotante (no va en la barra superior, que ya desborda a 1280 px y empujaría «Rayos X» fuera de pantalla) -->
   <button class="btn" onclick="openPlanoEditor()" id="btnPlano"
-    title="Editor de plano: dibuja puntos, líneas y rectángulos sobre el lote">🗺️ Plano</button>
+    title="Editor de plano: dibuja puntos, líneas y rectángulos sobre el lote"><i class="ic ic-mapa" aria-hidden="true"></i> Plano</button>
 
   <div id="catalog">
     <div id="cat-header" onclick="toggleCatalog()">
       <span>+ Materiales</span><span id="cat-arrow">▼</span>
     </div>
     <div id="cat-list">
-      <div class="cat-item" id="cat-excavacion" onclick="openExcavacionModal()"> <span class="ico">⛏️</span>Excavación
+      <div class="cat-item" id="cat-excavacion" onclick="openExcavacionModal()"> <span class="ico"><i class="ic ic-pala" aria-hidden="true"></i></span>Excavación
       </div>
-      <div class="cat-item" id="cat-block" onclick="addObjIfAllowed('block')"> <span class="ico">🧱</span>Block </div>
-      <div class="cat-item" id="cat-madera" onclick="addObjIfAllowed('madera')"> <span class="ico">🪵</span>Madera
+      <div class="cat-item" id="cat-block" onclick="addObjIfAllowed('block')"> <span class="ico"><i class="ic ic-ladrillo" aria-hidden="true"></i></span>Block </div>
+      <div class="cat-item" id="cat-madera" onclick="addObjIfAllowed('madera')"> <span class="ico"><i class="ic ic-madera" aria-hidden="true"></i></span>Madera
       </div>
-      <div class="cat-item" id="cat-lamina" onclick="addObjIfAllowed('lamina')"> <span class="ico">🛡️</span>Lámina
+      <div class="cat-item" id="cat-lamina" onclick="addObjIfAllowed('lamina')"> <span class="ico"><i class="ic ic-lamina" aria-hidden="true"></i></span>Lámina
       </div>
-      <div class="cat-item" id="cat-foco" onclick="addObjIfAllowed('foco')"> <span class="ico">💡</span>Foco </div>
-      <div class="cat-item" id="cat-puerta" onclick="addObjIfAllowed('puerta')"> <span class="ico">🚪</span>Puerta
+      <div class="cat-item" id="cat-foco" onclick="addObjIfAllowed('foco')"> <span class="ico"><i class="ic ic-foco" aria-hidden="true"></i></span>Foco </div>
+      <div class="cat-item" id="cat-puerta" onclick="addObjIfAllowed('puerta')"> <span class="ico"><i class="ic ic-puerta" aria-hidden="true"></i></span>Puerta
       </div>
-      <div class="cat-item" id="cat-ventana" onclick="addObjIfAllowed('ventana')"> <span class="ico">🪟</span>Ventana
+      <div class="cat-item" id="cat-ventana" onclick="addObjIfAllowed('ventana')"> <span class="ico"><i class="ic ic-ventana" aria-hidden="true"></i></span>Ventana
       </div>
       <div class="cat-item" id="cat-vitropiso" onclick="addObjIfAllowed('vitropiso')"><span
-          class="ico">🔷</span>Vitropiso</div>
-      <div class="cat-item" id="cat-lampara" onclick="addObjIfAllowed('lampara')"><span class="ico">🔦</span>Lámpara
+          class="ico"><i class="ic ic-vitropiso" aria-hidden="true"></i></span>Vitropiso</div>
+      <div class="cat-item" id="cat-lampara" onclick="addObjIfAllowed('lampara')"><span class="ico"><i class="ic ic-lampara" aria-hidden="true"></i></span>Lámpara
       </div>
       <div class="cat-item" id="cat-concreto" onclick="addObjIfAllowed('concreto')" style="display:none"><span
-          class="ico">🪨</span>Concreto</div>
+          class="ico"><i class="ic ic-concreto" aria-hidden="true"></i></span>Concreto</div>
     </div>
   </div>
 
@@ -133,7 +136,7 @@
   </div>
 
   <div id="tip">
-    Empieza calculando el área con el botón 📐 Calcular Área para desbloquear los siguientes pasos<br>
+    Empieza calculando el área con el botón <i class="ic ic-escuadra" aria-hidden="true"></i> Calcular Área para desbloquear los siguientes pasos<br>
     <span style="opacity:.5">Scroll = zoom · Mantén ← → ↑ ↓ para girar · Shift = más rápido · C = centrar en objeto ·
       Q/E = rotar objeto seleccionado</span>
   </div>
@@ -141,16 +144,16 @@
   <div id="concreto-overlay" onclick="closeConcretoModal(event)">
     <div id="concreto-modal">
       <div id="concreto-header">
-        <span>🪨 Crear Concreto</span>
-        <button class="btn" onclick="closeConcretoModal()">✕</button>
+        <span><i class="ic ic-concreto" aria-hidden="true"></i> Crear Concreto</span>
+        <button class="btn" onclick="closeConcretoModal()" aria-label="Cerrar"><i class="ic ic-x" aria-hidden="true"></i></button>
       </div>
       <div id="concreto-body">
         <!-- INSTRUCCIONES izquierda -->
         <div id="concreto-instrucciones">
-          <div class="ci-title">📋 Instrucciones</div>
+          <div class="ci-title"><i class="ic ic-portapapeles" aria-hidden="true"></i> Instrucciones</div>
           <div class="ci-note" id="concreto-nota-volumen"
             style="margin-bottom:14px; border-color:rgba(80,200,255,.3); background:rgba(20,80,120,.2);">
-            📐 <b>Volumen total necesario:</b><br>
+            <i class="ic ic-escuadra" aria-hidden="true"></i> <b>Volumen total necesario:</b><br>
             <span style="color:rgba(100,220,255,.9); font-size:20px; font-weight:700;">6,000 m³</span><br>
             <span style="font-size:10px; opacity:.7;">Calculado por ti en el módulo anterior</span>
           </div>
@@ -159,14 +162,14 @@
             La mezcla usa proporciones <b>1 : 2 : 3</b><br>
             — eso son <b>6 partes</b> en total —<br><br>
             Divide 6000 ÷ 6 = <b>1000 m³</b> por parte<br><br>
-            🏔️ Cemento → <b>1</b> parte<br>
-            🏖️ Arena &nbsp;&nbsp;→ <b>2</b> partes<br>
-            🪨 Grava &nbsp;&nbsp;→ <b>3</b> partes<br>
-            💧 Agua &nbsp;&nbsp;&nbsp;→ <b>10%</b> del total
+            <i class="ic ic-saco" aria-hidden="true"></i> Cemento → <b>1</b> parte<br>
+            <i class="ic ic-arena" aria-hidden="true"></i> Arena &nbsp;&nbsp;→ <b>2</b> partes<br>
+            <i class="ic ic-grava" aria-hidden="true"></i> Grava &nbsp;&nbsp;→ <b>3</b> partes<br>
+            <i class="ic ic-gota" aria-hidden="true"></i> Agua &nbsp;&nbsp;&nbsp;→ <b>10%</b> del total
           </div>
           <div class="ci-note"
             style="margin-top:10px; font-size:10.5px; border-color:rgba(255,200,80,.25); background:rgba(80,60,10,.2); color:rgba(240,210,120,.85);">
-            ✏️ Calcula cada cantidad y escríbela en los campos de la derecha.
+            <i class="ic ic-lapiz" aria-hidden="true"></i> Calcula cada cantidad y escríbela en los campos de la derecha.
           </div>
         </div>
 
@@ -233,7 +236,7 @@
 
           <div id="cmat-aviso" style="display:none; margin:8px 0; padding:8px 10px; border:1px solid rgba(255,200,80,.25); border-radius:8px; background:rgba(80,60,10,.2); color:rgba(240,210,120,.9); font-size:11px; line-height:1.5;"></div>
           <div id="cmat-error" class="mat-error" style="display:none"></div>
-          <button class="btn wb-build-btn" id="btn-mezclar" onclick="event.stopPropagation(); concretoMezclar()">🔀 Validar y Mezclar
+          <button class="btn wb-build-btn" id="btn-mezclar" onclick="event.stopPropagation(); concretoMezclar()"><i class="ic ic-mezclar" aria-hidden="true"></i> Validar y Mezclar
             Concreto</button>
         </div>
       </div>
@@ -246,14 +249,14 @@
   <div id="wall-overlay" onclick="closeWallBuilder(event)">
     <div id="wall-modal">
       <div id="wall-header">
-        <span>🧱 Construir</span>
-        <button class="btn" onclick="closeWallBuilder()">✕</button>
+        <span><i class="ic ic-ladrillo" aria-hidden="true"></i> Construir</span>
+        <button class="btn" onclick="closeWallBuilder()" aria-label="Cerrar"><i class="ic ic-x" aria-hidden="true"></i></button>
       </div>
       <div id="wall-body">
         <div id="wall-tabs">
-          <button class="wall-tab active" id="tab-pared" onclick="switchWallTab('pared')">🧱 Pared</button>
-          <button class="wall-tab" id="tab-piso" onclick="switchWallTab('piso')">🟫 Piso</button>
-          <button class="wall-tab" id="tab-techo" onclick="switchWallTab('techo')">🏠 Techo</button>
+          <button class="wall-tab active" id="tab-pared" onclick="switchWallTab('pared')"><i class="ic ic-ladrillo" aria-hidden="true"></i> Pared</button>
+          <button class="wall-tab" id="tab-piso" onclick="switchWallTab('piso')"><i class="ic ic-vitropiso" aria-hidden="true"></i> Piso</button>
+          <button class="wall-tab" id="tab-techo" onclick="switchWallTab('techo')"><i class="ic ic-casa" aria-hidden="true"></i> Techo</button>
         </div>
 
         <div id="tab-content-pared">
@@ -263,18 +266,18 @@
             <div class="wb-label">1 · ¿Qué tipo de pared vas a construir?</div>
             <div class="wb-mode-cards">
               <div class="wb-mode-card selected" id="wb-mode-simple" onclick="wbSelectMode('simple')">
-                <div class="wb-mode-icon">🧱</div>
+                <div class="wb-mode-icon"><i class="ic ic-ladrillo" aria-hidden="true"></i></div>
                 <div class="wb-mode-name">Pared Simple</div>
                 <div class="wb-mode-desc">Solo bloques, sin huecos</div>
               </div>
               <div class="wb-mode-card" id="wb-mode-puerta" onclick="wbSelectMode('puerta')">
-                <div class="wb-mode-icon">🚪</div>
+                <div class="wb-mode-icon"><i class="ic ic-puerta" aria-hidden="true"></i></div>
                 <div class="wb-mode-name">Con Puerta</div>
                 <div class="wb-mode-desc">Hueco central para puerta</div>
                 <div class="wb-mode-counter" id="wb-counter-puerta">0/2 usadas</div>
               </div>
               <div class="wb-mode-card" id="wb-mode-ventana" onclick="wbSelectMode('ventana')">
-                <div class="wb-mode-icon">🪟</div>
+                <div class="wb-mode-icon"><i class="ic ic-ventana" aria-hidden="true"></i></div>
                 <div class="wb-mode-name">Con Ventana(s)</div>
                 <div class="wb-mode-desc">1 o 2 ventanas integradas</div>
                 <div class="wb-mode-counter" id="wb-counter-ventana">0/3 usadas</div>
@@ -286,8 +289,8 @@
           <div id="wb-vent-count-row" style="display:none" class="wb-section">
             <div class="wb-label">¿Cuántas ventanas?</div>
             <div class="wb-options">
-              <div class="wb-vent-btn selected" id="wb-vent-btn-1" onclick="wbSetVentCount(1)">🪟 Una ventana</div>
-              <div class="wb-vent-btn" id="wb-vent-btn-2" onclick="wbSetVentCount(2)">🪟🪟 Dos ventanas</div>
+              <div class="wb-vent-btn selected" id="wb-vent-btn-1" onclick="wbSetVentCount(1)"><i class="ic ic-ventana" aria-hidden="true"></i> Una ventana</div>
+              <div class="wb-vent-btn" id="wb-vent-btn-2" onclick="wbSetVentCount(2)"><i class="ic ic-ventana" aria-hidden="true"></i><i class="ic ic-ventana" aria-hidden="true"></i> Dos ventanas</div>
             </div>
           </div>
 
@@ -295,9 +298,9 @@
           <div class="wb-section">
             <div class="wb-label">2 · Material</div>
             <div class="wb-options" id="wb-mat-options">
-              <div class="wb-opt selected" data-mat="block" onclick="wbSelectMat(this)">🧱 Block</div>
-              <div class="wb-opt" data-mat="madera" onclick="wbSelectMat(this)">🪵 Madera</div>
-              <div class="wb-opt" data-mat="lamina" onclick="wbSelectMat(this)">🛡️ Lámina</div>
+              <div class="wb-opt selected" data-mat="block" onclick="wbSelectMat(this)"><i class="ic ic-ladrillo" aria-hidden="true"></i> Block</div>
+              <div class="wb-opt" data-mat="madera" onclick="wbSelectMat(this)"><i class="ic ic-madera" aria-hidden="true"></i> Madera</div>
+              <div class="wb-opt" data-mat="lamina" onclick="wbSelectMat(this)"><i class="ic ic-lamina" aria-hidden="true"></i> Lámina</div>
             </div>
           </div>
 
@@ -333,14 +336,14 @@
           </div>
           <div id="wb-preview-warn"
             style="color:rgba(255,160,80,.85);font-size:11px;min-height:16px;margin-bottom:6px;text-align:center"></div>
-          <button class="btn wb-build-btn" id="wb-build-btn" onclick="buildWall()">⬆ Construir Pared</button>
+          <button class="btn wb-build-btn" id="wb-build-btn" onclick="buildWall()"><i class="ic ic-flecha-arriba" aria-hidden="true"></i> Construir Pared</button>
         </div>
 
         <div id="tab-content-piso" style="display:none">
 
           <!-- SECCIÓN: Tamaño del vitropiso -->
           <div class="wp-section-block">
-            <div class="wp-section-title">📐 Elige el tamaño del vitropiso</div>
+            <div class="wp-section-title"><i class="ic ic-escuadra" aria-hidden="true"></i> Elige el tamaño del vitropiso</div>
             <div id="wp-size-grid">
               <div class="wp-size-opt selected" data-w="20" data-d="20" onclick="wpSelectSize(this)">
                 <span class="wp-size-dim">20 × 20</span>
@@ -400,13 +403,13 @@
 
           <!-- SECCIÓN: Color — botón que abre panel flotante dentro del modal -->
           <div class="wp-section-block" id="wp-color-section">
-            <div class="wp-section-title">🎨 Color del Vitropiso</div>
+            <div class="wp-section-title"><i class="ic ic-paleta" aria-hidden="true"></i> Color del Vitropiso</div>
             <div id="wp-color-btn-row">
               <div id="wp-color-selected-preview">
                 <div id="wp-color-selected-circle" style="background:#5ba8ff"></div>
                 <span id="wp-color-selected-name">Azul</span>
               </div>
-              <button class="btn" id="wp-open-palette-btn" onclick="wpTogglePalette()">🎨 Cambiar color</button>
+              <button class="btn" id="wp-open-palette-btn" onclick="wpTogglePalette()"><i class="ic ic-paleta" aria-hidden="true"></i> Cambiar color</button>
             </div>
 
             <!-- Panel flotante de colores DENTRO del modal -->
@@ -446,12 +449,12 @@
                       class="wp-color-name">Gris</span></button>
                 </div>
                 <div id="wp-custom-color-row">
-                  <span class="wp-custom-label">🖌 Personalizado</span>
+                  <span class="wp-custom-label"><i class="ic ic-pincel" aria-hidden="true"></i> Personalizado</span>
                   <input type="color" id="wp-color-custom" value="#5ba8ff" oninput="wpSelectCustomColor(this.value)">
                   <div id="wp-color-preview" style="background:#5ba8ff"></div>
                 </div>
                 <button class="btn" style="width:100%;margin-top:8px;border-radius:10px;padding:9px"
-                  onclick="wpTogglePalette()">✓ Listo</button>
+                  onclick="wpTogglePalette()"><i class="ic ic-check" aria-hidden="true"></i> Listo</button>
               </div>
             </div>
           </div>
@@ -462,7 +465,7 @@
               <span id="wp-build-dim">20 × 20 m</span>
               <span id="wp-build-area-tag">400 m²</span>
             </div>
-            <button class="btn wb-build-btn" id="wp-build-btn" onclick="buildFloor()">⬇ Construir Piso</button>
+            <button class="btn wb-build-btn" id="wp-build-btn" onclick="buildFloor()"><i class="ic ic-flecha-abajo" aria-hidden="true"></i> Construir Piso</button>
           </div>
 
         </div>
@@ -474,22 +477,22 @@
             <div class="wb-label">1 · Elige la forma del techo</div>
             <div class="roof-shape-grid">
               <div class="roof-shape-card selected" id="roof-shape-plano" onclick="roofSelectShape('plano')">
-                <div class="roof-shape-icon">🟦</div>
+                <div class="roof-shape-icon"><i class="ic ic-techo-plano" aria-hidden="true"></i></div>
                 <div class="roof-shape-name">Techo Plano</div>
                 <div class="roof-shape-desc">Cubierta horizontal uniforme</div>
               </div>
               <div class="roof-shape-card" id="roof-shape-dos_aguas" onclick="roofSelectShape('dos_aguas')">
-                <div class="roof-shape-icon">⛺</div>
+                <div class="roof-shape-icon"><i class="ic ic-techo-dos-aguas" aria-hidden="true"></i></div>
                 <div class="roof-shape-name">A Dos Aguas</div>
                 <div class="roof-shape-desc">Dos vertientes y cumbrera central</div>
               </div>
               <div class="roof-shape-card" id="roof-shape-cuatro_aguas" onclick="roofSelectShape('cuatro_aguas')">
-                <div class="roof-shape-icon">🏛️</div>
+                <div class="roof-shape-icon"><i class="ic ic-techo-cuatro-aguas" aria-hidden="true"></i></div>
                 <div class="roof-shape-name">A Cuatro Aguas</div>
                 <div class="roof-shape-desc">Inclinada a 4 lados</div>
               </div>
               <div class="roof-shape-card" id="roof-shape-una_agua" onclick="roofSelectShape('una_agua')">
-                <div class="roof-shape-icon">📐</div>
+                <div class="roof-shape-icon"><i class="ic ic-techo-una-agua" aria-hidden="true"></i></div>
                 <div class="roof-shape-name">A Una Agua</div>
                 <div class="roof-shape-desc">Plano único inclinado</div>
               </div>
@@ -500,10 +503,10 @@
           <div class="wb-section">
             <div class="wb-label">2 · Material de la cubierta</div>
             <div class="wb-options" id="roof-mat-options">
-              <div class="wb-opt" data-mat="concreto" onclick="roofSelectMat(this)">🪨 Concreto</div>
-              <div class="wb-opt" data-mat="madera" onclick="roofSelectMat(this)">🪵 Madera</div>
-              <div class="wb-opt" data-mat="lamina" onclick="roofSelectMat(this)">🛡️ Lámina</div>
-              <div class="wb-opt selected" data-mat="teja" onclick="roofSelectMat(this)">🧱 Teja</div>
+              <div class="wb-opt" data-mat="concreto" onclick="roofSelectMat(this)"><i class="ic ic-concreto" aria-hidden="true"></i> Concreto</div>
+              <div class="wb-opt" data-mat="madera" onclick="roofSelectMat(this)"><i class="ic ic-madera" aria-hidden="true"></i> Madera</div>
+              <div class="wb-opt" data-mat="lamina" onclick="roofSelectMat(this)"><i class="ic ic-lamina" aria-hidden="true"></i> Lámina</div>
+              <div class="wb-opt selected" data-mat="teja" onclick="roofSelectMat(this)"><i class="ic ic-ladrillo" aria-hidden="true"></i> Teja</div>
             </div>
           </div>
 
@@ -512,7 +515,7 @@
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <div class="wb-label">3 · Dimensiones</div>
               <button type="button" class="btn" style="padding:4px 9px;font-size:11px;border-radius:8px"
-                onclick="roofAutoFit(true)" title="Calcula automáticamente el tamaño según las paredes colocadas">📐
+                onclick="roofAutoFit(true)" title="Calcula automáticamente el tamaño según las paredes colocadas"><i class="ic ic-escuadra" aria-hidden="true"></i>
                 Ajustar a la casa</button>
             </div>
 
@@ -563,7 +566,7 @@
             <div class="wb-prev-row"><span>Superficie cubierta:</span><span id="roof-info-area">100.0 m²</span></div>
           </div>
 
-          <button class="btn wb-build-btn" id="roof-build-btn" onclick="buildRoof()" style="margin-top:8px">⬆ Construir
+          <button class="btn wb-build-btn" id="roof-build-btn" onclick="buildRoof()" style="margin-top:8px"><i class="ic ic-flecha-arriba" aria-hidden="true"></i> Construir
             Techo</button>
         </div>
       </div>
@@ -573,8 +576,8 @@
   <div id="prog-overlay" onclick="closeProgramar(event)">
     <div id="prog-modal">
       <div id="prog-header">
-        <span>🔧 Programación por Bloques</span>
-        <button class="btn" onclick="closeProgramar()">✕</button>
+        <span><i class="ic ic-bloques" aria-hidden="true"></i> Programación por Bloques</span>
+        <button class="btn" onclick="closeProgramar()" aria-label="Cerrar"><i class="ic ic-x" aria-hidden="true"></i></button>
       </div>
       <div id="prog-body">
         <!-- Panel izquierdo: bloques disponibles -->
@@ -583,22 +586,22 @@
           <div class="prog-section-hint">Arrastra cada bloque al programa.<br>Cada bloque se usa <b>una sola vez</b>.
           </div>
 
-          <div class="prog-block-group-title">🔵 Condiciones (SI)</div>
-          <div class="prog-block condition" draggable="true" id="pb-es_dia" data-type="condition" data-val="es_dia">☀️
+          <div class="prog-block-group-title"><i class="ic ic-punto" style="color:#3b82f6" aria-hidden="true"></i> Condiciones (SI)</div>
+          <div class="prog-block condition" draggable="true" id="pb-es_dia" data-type="condition" data-val="es_dia"><i class="ic ic-sol" aria-hidden="true"></i>
             Es de día</div>
           <div class="prog-block condition" draggable="true" id="pb-es_noche" data-type="condition" data-val="es_noche">
-            🌙 Es de noche</div>
+            <i class="ic ic-luna" aria-hidden="true"></i> Es de noche</div>
 
-          <div class="prog-block-group-title">🟡 Estructura</div>
-          <div class="prog-block structure" draggable="true" id="pb-if" data-type="structure" data-val="if">🔀 Si (If)
+          <div class="prog-block-group-title"><i class="ic ic-punto" style="color:#f59e0b" aria-hidden="true"></i> Estructura</div>
+          <div class="prog-block structure" draggable="true" id="pb-if" data-type="structure" data-val="if"><i class="ic ic-bifurcacion" aria-hidden="true"></i> Si (If)
           </div>
-          <div class="prog-block structure" draggable="true" id="pb-else" data-type="structure" data-val="else">↩️ Sino
+          <div class="prog-block structure" draggable="true" id="pb-else" data-type="structure" data-val="else"><i class="ic ic-retorno" aria-hidden="true"></i> Sino
             (Else)</div>
 
-          <div class="prog-block-group-title">🟢 Acciones</div>
+          <div class="prog-block-group-title"><i class="ic ic-punto" style="color:#22c55e" aria-hidden="true"></i> Acciones</div>
           <div class="prog-block action" draggable="true" id="pb-enciende_foco" data-type="action"
-            data-val="enciende_foco">💡 Enciende el foco</div>
-          <div class="prog-block action" draggable="true" id="pb-apaga_foco" data-type="action" data-val="apaga_foco">🔆
+            data-val="enciende_foco"><i class="ic ic-foco" aria-hidden="true"></i> Enciende el foco</div>
+          <div class="prog-block action" draggable="true" id="pb-apaga_foco" data-type="action" data-val="apaga_foco"><i class="ic ic-foco-apagado" aria-hidden="true"></i>
             Apaga el foco</div>
         </div>
 
@@ -610,14 +613,14 @@
             <div id="prog-workspace-hint">Arrastra bloques aquí para construir tu programa</div>
           </div>
           <div style="display:flex;gap:8px;margin-top:10px">
-            <button class="btn prog-run-btn" onclick="runProgramNew()">▶ Ejecutar</button>
-            <button class="btn prog-clear-btn" onclick="clearProgram()">🗑 Limpiar</button>
+            <button class="btn prog-run-btn" onclick="runProgramNew()"><i class="ic ic-reproducir" aria-hidden="true"></i> Ejecutar</button>
+            <button class="btn prog-clear-btn" onclick="clearProgram()"><i class="ic ic-basura" aria-hidden="true"></i> Limpiar</button>
           </div>
         </div>
 
         <!-- Panel derecho: pseudocódigo -->
         <div id="prog-code-panel">
-          <div class="prog-section-title">📄 Pseudocódigo</div>
+          <div class="prog-section-title"><i class="ic ic-documento" aria-hidden="true"></i> Pseudocódigo</div>
           <div id="prog-pseudocode">
             <span class="pseudo-hint">El código aparecerá aquí cuando agregues bloques...</span>
           </div>
@@ -631,12 +634,12 @@
   <div id="reset-fab-group">
     <span id="save-badge" class="save-badge"></span>
     <button id="btnEntregar" onclick="entregarCasa()"
-      title="Entrega tu casa para desbloquear el cuestionario">📤</button>
-    <button id="btnResetFab" onclick="abrirConfirmReset()" title="Borra todo y empieza de nuevo">🔄</button>
+      title="Entrega tu casa para desbloquear el cuestionario"><i class="ic ic-entregar" aria-hidden="true"></i></button>
+    <button id="btnResetFab" onclick="abrirConfirmReset()" title="Borra todo y empieza de nuevo"><i class="ic ic-reiniciar" aria-hidden="true"></i></button>
   </div>
 
   <div id="color-picker-popup" style="display:none">
-    <div id="color-picker-header">🎨 Elige el color</div>
+    <div id="color-picker-header"><i class="ic ic-paleta" aria-hidden="true"></i> Elige el color</div>
     <input type="color" id="color-picker-input" value="#ff6600" oninput="applyColorPicker()">
     <div id="color-swatches">
       <div class="cswatch" style="background:#e53935" onclick="setSwatchColor('#e53935')"></div>
@@ -656,8 +659,8 @@
   <div id="reset-overlay" onclick="cerrarConfirmReset(event)">
     <div id="reset-modal">
       <div id="reset-header">
-        <span>⚠️ Reiniciar casa</span>
-        <button class="btn" onclick="cerrarConfirmReset()">✕</button>
+        <span><i class="ic ic-alerta" aria-hidden="true"></i> Reiniciar casa</span>
+        <button class="btn" onclick="cerrarConfirmReset()" aria-label="Cerrar"><i class="ic ic-x" aria-hidden="true"></i></button>
       </div>
       <div id="reset-body">
         <p>Esto <b>borrará todos los elementos</b> que colocaste y no podrás recuperarlos desde aquí.</p>
@@ -674,13 +677,13 @@
   <div id="matematicas-overlay" onclick="closeMatematicasModal(event)">
     <div id="matematicas-modal">
       <div id="matematicas-header">
-        <span>📐 Calcular Área</span>
-        <button class="btn" onclick="closeMatematicasModal()">✕</button>
+        <span><i class="ic ic-escuadra" aria-hidden="true"></i> Calcular Área</span>
+        <button class="btn" onclick="closeMatematicasModal()" aria-label="Cerrar"><i class="ic ic-x" aria-hidden="true"></i></button>
       </div>
       <div id="matematicas-body">
         <!-- Instrucciones izquierda -->
         <div id="mat-instrucciones">
-          <div class="ci-title">📏 Instrucciones</div>
+          <div class="ci-title"><i class="ic ic-regla" aria-hidden="true"></i> Instrucciones</div>
           <div class="ci-note" style="margin-bottom:14px">
             Cada cuadro individual del plano representa <b>1 metro</b> en la vida real.
           </div>
@@ -692,7 +695,7 @@
           <div class="ci-rule"><span class="ci-num">3</span><span>Calcula el <b>Volumen</b> del prisma rectangular (la
               casa tendrá <b>15 m</b> de altura)</span></div>
           <div class="ci-note" style="margin-top:10px">
-            📌 <b>Fórmulas:</b><br>
+            <i class="ic ic-pin" aria-hidden="true"></i> <b>Fórmulas:</b><br>
             Perímetro = suma de todos los lados<br>
             Área = largo × ancho<br>
             Volumen = Área × altura
@@ -700,7 +703,7 @@
         </div>
         <!-- Panel derecho con inputs -->
         <div id="mat-panel">
-          <div class="ci-title">✏️ Ingresa tus respuestas</div>
+          <div class="ci-title"><i class="ic ic-lapiz" aria-hidden="true"></i> Ingresa tus respuestas</div>
           <div class="mat-field">
             <label class="mat-label">Perímetro total</label>
             <div class="mat-input-row">
@@ -738,7 +741,7 @@
             </div>
           </div>
           <div id="mat-error" class="mat-error" style="display:none"></div>
-          <button class="btn wb-build-btn" id="btn-validar-mat" onclick="validarMatematicas()">✅ Validar
+          <button class="btn wb-build-btn" id="btn-validar-mat" onclick="validarMatematicas()"><i class="ic ic-check-circulo" aria-hidden="true"></i> Validar
             respuestas</button>
         </div>
       </div>
@@ -748,7 +751,7 @@
   <!-- F4a · Editor 2D del plano (SVG). Es un overlay modal: la cámara 3D y los atajos 3D quedan inertes mientras está abierto. -->
   <div id="plano-overlay" role="dialog" aria-modal="true" aria-label="Editor de plano" tabindex="-1">
     <div id="plano-barra">
-      <span id="plano-titulo">🗺️ Editor de plano</span>
+      <span id="plano-titulo"><i class="ic ic-mapa" aria-hidden="true"></i> Editor de plano</span>
       <div class="plano-grupo" role="group" aria-label="Herramientas">
         <button type="button" class="plano-btn" data-herr="select" title="Seleccionar y mover (V)">Seleccionar <kbd>V</kbd></button>
         <button type="button" class="plano-btn" data-herr="punto" title="Punto (P)">Punto <kbd>P</kbd></button>
@@ -775,22 +778,22 @@
       </div>
       <!-- F4d · Materializar el plano en 3D: paredes con huecos para los vanos (una pared compartida entre habitaciones adyacentes es una sola) -->
       <div class="plano-grupo" role="group" aria-label="Paredes en 3D">
-        <button type="button" class="plano-btn primary" id="plano-materializar" title="Genera en 3D las paredes del plano, con hueco para cada puerta y ventana">🧱 Materializar plano</button>
+        <button type="button" class="plano-btn primary" id="plano-materializar" title="Genera en 3D las paredes del plano, con hueco para cada puerta y ventana"><i class="ic ic-ladrillo" aria-hidden="true"></i> Materializar plano</button>
         <button type="button" class="plano-btn danger" id="plano-desmaterializar" title="Borra las paredes generadas (las piezas manuales no se tocan)" disabled>Desmaterializar</button>
-        <button type="button" class="plano-btn" id="plano-cubierta" title="Cubierta a dos aguas (pendiente 27 %, A.9) sobre las habitaciones materializadas">🏠 Añadir cubierta</button>
+        <button type="button" class="plano-btn" id="plano-cubierta" title="Cubierta a dos aguas (pendiente 27 %, A.9) sobre las habitaciones materializadas"><i class="ic ic-casa" aria-hidden="true"></i> Añadir cubierta</button>
         <span id="plano-mat-estado" class="plano-etq" role="status" aria-live="polite"></span>
       </div>
       <!-- F5 · Replanteo: estacas en las esquinas de las habitaciones guardadas, ejes numerados y verificación de medidas -->
       <div class="plano-grupo" role="group" aria-label="Replanteo">
-        <button type="button" class="plano-btn" id="plano-replantear" title="Coloca una estaca en cada esquina de las habitaciones guardadas y numera los ejes">📐 Replantear</button>
-        <button type="button" class="plano-btn" id="plano-replanteo-ver" title="Muestra u oculta en el 3D las estacas y los ejes del replanteo" disabled>🙈 Ocultar replanteo</button>
+        <button type="button" class="plano-btn" id="plano-replantear" title="Coloca una estaca en cada esquina de las habitaciones guardadas y numera los ejes"><i class="ic ic-escuadra" aria-hidden="true"></i> Replantear</button>
+        <button type="button" class="plano-btn" id="plano-replanteo-ver" title="Muestra u oculta en el 3D las estacas y los ejes del replanteo" disabled><i class="ic ic-ojo-cerrado" aria-hidden="true"></i> Ocultar replanteo</button>
         <span id="plano-replanteo-estado" class="plano-etq" role="status" aria-live="polite"></span>
       </div>
-      <!-- F6a · Zanjas de cimentación: una zanja bajo cada pared del plano guardado; las opciones, resultados y avisos están en un panel que se abre con «⚙ Zanjas» (oculto por defecto: no cubre el lienzo) -->
+      <!-- F6a · Zanjas de cimentación: una zanja bajo cada pared del plano guardado; las opciones, resultados y avisos están en un panel que se abre con «Zanjas» (oculto por defecto: no cubre el lienzo) -->
       <div class="plano-grupo" role="group" aria-label="Zanjas de cimentación">
-        <button type="button" class="plano-btn" id="plano-zanjas" title="Excava en el terreno una zanja de cimentación bajo cada pared del plano guardado">🕳️ Excavar zanjas</button>
+        <button type="button" class="plano-btn" id="plano-zanjas" title="Excava en el terreno una zanja de cimentación bajo cada pared del plano guardado"><i class="ic ic-zanja" aria-hidden="true"></i> Excavar zanjas</button>
         <button type="button" class="plano-btn danger" id="plano-zanjas-rellenar" title="Rellena las zanjas y devuelve el terreno a su estado anterior" hidden>Rellenar zanjas</button>
-        <button type="button" class="plano-btn" id="plano-zanjas-panel" aria-controls="cimentacion-panel" aria-expanded="false" title="Muestra u oculta el panel de las zanjas: pisos, profundidad, suelo, resultados y avisos">⚙ Zanjas</button>
+        <button type="button" class="plano-btn" id="plano-zanjas-panel" aria-controls="cimentacion-panel" aria-expanded="false" title="Muestra u oculta el panel de las zanjas: pisos, profundidad, suelo, resultados y avisos"><i class="ic ic-engrane" aria-hidden="true"></i> Zanjas</button>
         <span id="plano-zanjas-estado" class="plano-etq" role="status" aria-live="polite"></span>
       </div>
       <div class="plano-grupo" role="group" aria-label="Rejilla">
@@ -816,7 +819,7 @@
       <span class="plano-espacio"></span>
       <span id="plano-dirty" class="plano-etq" aria-live="polite"></span>
       <button type="button" class="plano-btn primary" id="plano-guardar" title="Guardar el plano">Guardar</button>
-      <button type="button" class="plano-btn" id="plano-cerrar" title="Cerrar (Esc)">✕ Cerrar <kbd>Esc</kbd></button>
+      <button type="button" class="plano-btn" id="plano-cerrar" title="Cerrar (Esc)"><i class="ic ic-x" aria-hidden="true"></i> Cerrar <kbd>Esc</kbd></button>
     </div>
     <!-- F4d · Aviso (una vez por sesión) al abrir el editor con paredes materializadas -->
     <div id="plano-mat-aviso" role="status" hidden>
@@ -853,7 +856,7 @@
       <!-- F5 · Panel del replanteo: desviación de cada estaca (mm) y medidas de la habitación elegida -->
       <aside id="replanteo-panel" aria-label="Replanteo" hidden>
         <details open>
-          <summary>📐 Estacas y medidas · <span id="replanteo-estado-txt" role="status"></span></summary>
+          <summary><i class="ic ic-escuadra" aria-hidden="true"></i> Estacas y medidas · <span id="replanteo-estado-txt" role="status"></span></summary>
           <p id="replanteo-aviso" role="alert" hidden></p>
           <div id="replanteo-estacas" aria-label="Estacas: desviación en mm respecto de la esquina teórica"></div>
           <label class="rep-sel">Habitación <select id="replanteo-hab" aria-label="Habitación a verificar"></select></label>
@@ -862,10 +865,10 @@
           <p id="replanteo-nota"></p>
         </details>
       </aside>
-      <!-- F6a · Panel de las zanjas de cimentación (oculto hasta pulsar «⚙ Zanjas» o excavar): opciones (pisos, profundidad, suelo, % a retirar), resultados y avisos -->
+      <!-- F6a · Panel de las zanjas de cimentación (oculto hasta pulsar «Zanjas» o excavar): opciones (pisos, profundidad, suelo, % a retirar), resultados y avisos -->
       <aside id="cimentacion-panel" aria-label="Zanjas de cimentación" hidden>
         <details open>
-          <summary>🕳️ Zanjas de cimentación · <span id="cim-estado-txt" role="status"></span></summary>
+          <summary><i class="ic ic-zanja" aria-hidden="true"></i> Zanjas de cimentación · <span id="cim-estado-txt" role="status"></span></summary>
           <label class="cim-fila" for="cim-pisos">Pisos
             <select id="cim-pisos" aria-label="Número de pisos de la casa">
               <option value="1">1 piso · zanja de 250 mm</option>
@@ -940,22 +943,22 @@
   <div id="excavacion-overlay" onclick="closeExcavacionModal(event)">
     <div id="excavacion-modal">
       <div id="excavacion-header">
-        <span>⛏️ Etapa 1 · Excavación del Terreno</span>
-        <button class="btn" onclick="closeExcavacionModal()">✕</button>
+        <span><i class="ic ic-pala" aria-hidden="true"></i> Etapa 1 · Excavación del Terreno</span>
+        <button class="btn" onclick="closeExcavacionModal()" aria-label="Cerrar"><i class="ic ic-x" aria-hidden="true"></i></button>
       </div>
       <div id="excavacion-body">
         <!-- Panel izquierdo: Instrucciones pedagógicas y Objetivo -->
         <div id="exc-instrucciones">
-          <div class="ci-title">📋 Excavación libre</div>
+          <div class="ci-title"><i class="ic ic-portapapeles" aria-hidden="true"></i> Excavación libre</div>
 
           <div class="ci-note"
             style="margin-bottom:12px; border-color:rgba(255,180,80,.35); background:rgba(80,50,15,.25); color:rgba(255,220,160,.95);">
-            🏗️ <b>Preparación del Terreno:</b><br>
+            <i class="ic ic-obra" aria-hidden="true"></i> <b>Preparación del Terreno:</b><br>
             Elige libremente el largo, ancho y profundidad de la fosa. Tú decides las medidas.
           </div>
 
           <div class="ci-note" style="margin-top:10px; font-size:11px; line-height:1.6;">
-            📐 <b>Fórmula geométrica:</b><br>
+            <i class="ic ic-escuadra" aria-hidden="true"></i> <b>Fórmula geométrica:</b><br>
             <code>V = Largo × Ancho × Profundidad</code><br>
             <span style="opacity:0.8; font-size:10px;">Límites de la herramienta: largo y ancho hasta 18 m, profundidad
               hasta 5 m.</span>
@@ -963,14 +966,14 @@
 
           <div class="ci-note"
             style="margin-top:10px; font-size:10px; border-color:rgba(80,200,255,.25); background:rgba(20,80,120,.2); color:rgba(180,230,255,.85); line-height:1.5;">
-            💡 <b>Nota técnica:</b> El cálculo corresponde al volumen geométrico en banco (terreno in situ). La tierra
+            <i class="ic ic-foco" aria-hidden="true"></i> <b>Nota técnica:</b> El cálculo corresponde al volumen geométrico en banco (terreno in situ). La tierra
             extraída se acumula a un costado.
           </div>
         </div>
 
         <!-- Panel derecho: Controles, Vista previa SVG y Comprobación -->
         <div id="exc-panel">
-          <div class="ci-title">📐 Configuración de Dimensiones</div>
+          <div class="ci-title"><i class="ic ic-escuadra" aria-hidden="true"></i> Configuración de Dimensiones</div>
 
           <!-- Inputs numéricos y sliders sincronizados -->
           <div class="exc-inputs-grid">
@@ -1094,11 +1097,11 @@
           <div style="display:flex; gap:10px; margin-top:8px;">
             <button class="btn wb-build-btn" id="btn-iniciar-excavacion" onclick="confirmarExcavacion()"
               style="flex:1;">
-              ⛏️ Iniciar Excavación
+              <i class="ic ic-pala" aria-hidden="true"></i> Iniciar Excavación
             </button>
             <button class="btn danger" id="btn-eliminar-excavacion" onclick="eliminarExcavacion()"
               style="display:none; padding:10px 16px;">
-              🗑 Rellenar / Eliminar
+              <i class="ic ic-basura" aria-hidden="true"></i> Rellenar / Eliminar
             </button>
           </div>
         </div>
@@ -1113,6 +1116,8 @@
 
   <!--Script-->
   <script type="module" src="./scripts/casa.js"></script>
+  <script type="module" src="./scripts/sim-interfaz.js"></script>
+  <script type="module" src="./scripts/presencia.js"></script>
 
 </body>
 

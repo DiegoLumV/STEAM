@@ -9,7 +9,7 @@ const sandboxHtml = readFileSync('src/sandbox.html', 'utf-8');
 const casaCss = readFileSync('src/Css/casa.css', 'utf-8');
 
 test('La pestaña Techo está integrada dentro del modal de Construir', () => {
-  assert.match(sandboxHtml, /<button class="wall-tab"[^>]*id="tab-techo"[^>]*onclick="switchWallTab\('techo'\)"[^>]*>🏠 Techo<\/button>/);
+  assert.match(sandboxHtml, /<button class="wall-tab"[^>]*id="tab-techo"[^>]*onclick="switchWallTab\('techo'\)"[^>]*><i class="ic ic-casa" aria-hidden="true"><\/i> Techo<\/button>/);
   assert.match(sandboxHtml, /id="tab-content-techo"/);
   assert.match(casaJs, /switchWallTab\(tab\)/);
   assert.match(casaJs, /\['pared',\s*'piso',\s*'techo'\]/);

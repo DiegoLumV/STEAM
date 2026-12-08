@@ -1,0 +1,131 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Imagen de portada de los proyectos (PanelAdministrativo.html).
+   - Zona para elegir/arrastrar/pegar la imagen en el modal "Nuevo / Editar Proyecto".
+   - Portada de fondo en las tarjetas de proyecto del panel y en el catálogo.
+   Lógica: scripts/administracion.js (bloque "IMAGEN DE PORTADA DEL PROYECTO").
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* El modal crece con la imagen: que nunca se salga de la pantalla */
+#modalProjectForm .modal-box { max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; }
+
+.pi-opcional {
+  margin-left: 6px; padding: 1px 7px; border-radius: 99px;
+  font: 600 9.5px 'DM Mono', monospace; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--t-texto-3, #8a9d93); background: rgba(var(--t-tinte-rgb, 35, 78, 64), .07);
+}
+
+.pi-zona {
+  --pi-marca: var(--t-marca, #234e40);
+  position: relative; overflow: hidden; cursor: pointer;
+  aspect-ratio: 16 / 9; width: 100%; border-radius: 14px;
+  border: 2px dashed rgba(var(--t-tinte-rgb, 35, 78, 64), .25);
+  background:
+    linear-gradient(135deg, rgba(46, 145, 95, .05), rgba(58, 112, 219, .05)),
+    var(--t-superficie-2, #f4f3ec);
+  display: grid; place-items: center;
+  transition: border-color .2s ease, background .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+.pi-zona:hover { border-color: rgba(46, 145, 95, .55); }
+.pi-zona:focus-visible { outline: none; border-color: #2e915f; box-shadow: 0 0 0 4px rgba(46, 145, 95, .18); }
+
+.pi-vacio { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px; text-align: center; pointer-events: none; }
+.pi-vacio svg { width: 40px; height: 40px; color: #2e915f; margin-bottom: 4px; transition: transform .3s cubic-bezier(.3, 1.5, .5, 1); }
+.pi-zona:hover .pi-vacio svg { transform: translateY(-3px) scale(1.06); }
+.pi-vacio strong { font-size: 13px; color: var(--t-texto, #1d3a31); }
+.pi-vacio span { font-size: 11.5px; color: var(--t-texto-3, #8a9d93); }
+
+.pi-vista { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: pi-aparece .35s ease; }
+.pi-zona.con-imagen { border-style: solid; border-color: transparent; }
+.pi-zona.con-imagen .pi-vacio { display: none; }
+
+/* Botones sobre la imagen */
+.pi-acciones {
+  position: absolute; right: 10px; bottom: 10px; display: none; gap: 6px;
+}
+.pi-zona.con-imagen .pi-acciones { display: flex; }
+.pi-boton {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  padding: 7px 11px; border-radius: 10px; border: 0;
+  font: 600 11.5px 'Inter', sans-serif; color: #1d3a31;
+  background: rgba(255, 255, 255, .92); backdrop-filter: blur(6px);
+  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .45);
+  transition: transform .2s cubic-bezier(.3, 1.5, .5, 1), background .2s ease, color .2s ease;
+}
+.pi-boton svg { width: 14px; height: 14px; }
+.pi-boton:hover { transform: translateY(-2px); background: #fff; }
+.pi-boton:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.pi-quitar:hover { color: #c2412d; }
+
+/* Arrastrando un archivo encima */
+.pi-soltar, .pi-procesando {
+  position: absolute; inset: 0; display: none; place-items: center; align-content: center; gap: 8px;
+  font: 600 13px 'Inter', sans-serif; color: #fff; text-align: center;
+  background: rgba(35, 78, 64, .82); backdrop-filter: blur(2px);
+}
+.pi-soltar svg { width: 34px; height: 34px; animation: pi-salta .8s ease-in-out infinite; }
+.pi-zona.arrastrando { border-color: #2e915f; transform: scale(1.01); }
+.pi-zona.arrastrando .pi-soltar { display: grid; }
+.pi-zona.procesando .pi-procesando { display: grid; grid-auto-flow: column; }
+.pi-giro { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); border-top-color: #fff; animation: pi-gira .8s linear infinite; }
+
+/* Mensaje bajo la zona: normal, listo, aviso o error */
+.pi-ayuda { margin: 2px 0 0; font-size: 11.5px; line-height: 1.4; color: var(--t-texto-3, #8a9d93); }
+.pi-ayuda.ok { color: #2e915f; }
+.pi-ayuda.aviso { color: #9a6a00; }
+.pi-ayuda.error { color: #c2412d; font-weight: 500; }
+html[data-tema="oscuro"] .pi-ayuda.aviso { color: #f0cf8e; }
+html[data-tema="oscuro"] .pi-ayuda.error { color: #f0a892; }
+html[data-tema="oscuro"] .pi-ayuda.ok { color: #8fd8b5; }
+
+/* ═════ Portada en las tarjetas de proyecto del panel ═════ */
+.course-card-banner.con-portada {
+  height: 150px;
+  background:
+    linear-gradient(180deg, rgba(10, 24, 19, .35) 0%, rgba(10, 24, 19, .15) 40%, rgba(10, 24, 19, .78) 100%),
+    var(--portada) center / cover no-repeat;
+}
+.course-card-banner.con-portada .course-card-title { text-shadow: 0 2px 10px rgba(0, 0, 0, .45); }
+
+/* ═════ Portada en el encabezado de la vista de un proyecto (PanelAdministrativo.html?proyecto=ID) ═════
+   !important: el encabezado trae su degradado azul escrito en el propio HTML */
+/* Nitidez: la foto nítida ocupa solo la parte derecha (no se estira a todo el ancho, que la hacía borrosa);
+   de fondo va la misma imagen desenfocada a propósito, como ambiente, y el texto queda sobre la parte oscura. */
+.classroom-hero-banner.con-portada {
+  min-height: 240px; display: flex; align-items: center;
+  background: #0f2233 !important;
+  isolation: isolate;
+}
+.classroom-hero-banner.con-portada::after,
+.classroom-hero-banner.con-portada::before,
+.classroom-hero-banner.con-portada > :not(.hero-banner-content):not(.portada-fondo):not(.portada-foto) { display: none; }
+.portada-fondo, .portada-foto { position: absolute; pointer-events: none; background: var(--portada) center / cover no-repeat; }
+.portada-fondo {
+  inset: -40px; z-index: -2;
+  filter: blur(28px) saturate(1.25) brightness(.5);
+}
+.portada-foto {
+  top: 0; right: 0; bottom: 0; width: min(56%, 820px); z-index: -1;
+  /* Se funde con el fondo hacia la izquierda */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 34%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 34%);
+  animation: pi-portada-entra .7s ease both;
+}
+.classroom-hero-banner.con-portada .hero-banner-content { position: relative; z-index: 1; max-width: 56%; }
+.classroom-hero-banner.con-portada .hero-banner-title,
+.classroom-hero-banner.con-portada .hero-banner-subtitle { text-shadow: 0 2px 14px rgba(0, 0, 0, .5); }
+@keyframes pi-portada-entra { from { opacity: 0; transform: scale(1.03); } to { opacity: 1; transform: none; } }
+@media (max-width: 760px) {
+  /* Sin animación aquí: su "opacity: 1" final pisaría esta opacidad y el texto no se leería */
+  .portada-foto { width: 100%; -webkit-mask-image: linear-gradient(0deg, transparent 5%, #000 75%); mask-image: linear-gradient(0deg, transparent 5%, #000 75%); opacity: .38; animation: none; }
+  .classroom-hero-banner.con-portada .hero-banner-content { max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) { .portada-foto { animation: none; } }
+
+/* La portada en el catálogo (alumno, maestro y admin) está en Css/catalogo-panel.css */
+
+@keyframes pi-aparece { from { opacity: 0; transform: scale(1.03); } to { opacity: 1; transform: none; } }
+@keyframes pi-salta { 50% { transform: translateY(-5px); } }
+@keyframes pi-gira { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .pi-vista, .pi-soltar svg { animation: none; }
+}

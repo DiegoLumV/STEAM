@@ -108,10 +108,13 @@ Navegador ──► Vite :3000 (root = src/, 9 páginas HTML, módulos ES)
 | `cimentacion.js` | 333 | puro (mm enteros) | Zanjas, unión de rectángulos, volumen, avisos, terreno (F6a). |
 | `cubierta_lite.js` | 127 | Babylon | Cubierta a dos aguas (pendiente 27 %, alero 0.5 m). |
 | `material_render.js` | 200 | Babylon | Texturas procedurales (ladrillo, tierra, techo, madera, cerámica, concreto). |
-| `materiales.js` | 17 | datos | `MATERIALES` (label, emoji, resistencia) de 12 tipos. |
+| `materiales.js` | 18 | datos | `MATERIALES` (label, icono, resistencia) de 12 tipos. `icono` es el nombre del icono SVG (antes era un emoji). |
+| `iconos.js` | 5 | UI | `icono(nombre)` arma `<i class="ic ic-nombre">`. Los dibujos están en `Css/iconos.css` (SVG de trazo como máscara; toman el color y tamaño del texto). El sistema no usa emojis. |
 | `guardado.js` | 230 | cliente | Serialización, autoguardado, beacon, reinicio, vista docente. |
 | `telemetria.js` | 171 | cliente | Sesión, búfer de eventos, cámara, inactividad. |
+| `presencia.js` | 35 | cliente | «Sigo aquí» cada 15 s (`POST /presencia`) y «me fui» al cerrar (`POST /presencia/salir`, `keepalive`). Se incluye en todas las páginas con sesión (no en `index.html`). |
 | `tutorial.js` | 153 | UI | Recorrido guiado (se marca en `localStorage.tutorial_completado_<userId>`). |
+| `soporte-chat.js`, `soporte.js`, `soporte-admin.js` | — | cliente | Soporte técnico (§6). `soporte-chat.js`: API, tiempo real (lee el SSE con `fetch` para mandar el token) y la clase `ChatSoporte`. `soporte.js`: botón flotante «Ayuda» en `alumno.html` y `maestro.html`. `soporte-admin.js`: pestaña `#tab-soporte` del panel. Estilos: `Css/soporte.css`. |
 | `autenticacion.js`, `proyectos.js`, `alumno.js`, `maestro.js`, `administracion.js` | — | UI | Páginas de §4.1. |
 | `inicio-animaciones.js` | — | UI | **Sin commit**: animaciones decorativas de la portada. |
 
@@ -122,9 +125,9 @@ Navegador ──► Vite :3000 (root = src/, 9 páginas HTML, módulos ES)
 | `index.js` | Express, CORS, `/api/health`, `/api/config` (solo `googleClientId`), monta rutas, aplica migraciones y escucha. |
 | `db.js` | `pg.Pool` + `query(text, params)`. |
 | `middleware/auth.js` | `verifyToken` (JWT → `req.user`), `requireRole(...roles)` (consulta el rol **en la BD** por `rol_id`), `requireAdmin`. |
-| `migraciones.js` | Arreglo `MIGRACIONES` (ids 002–014), todo idempotente; corre en cada arranque. **Agregar migración = añadir objeto al final (requiere aprobación).** |
+| `migraciones.js` | Arreglo `MIGRACIONES` (ids 002–015), todo idempotente; corre en cada arranque. **Agregar migración = añadir objeto al final (requiere aprobación).** |
 | `actividad.js` | `registrarActividad(usuarioId, tipo, detalle)` → `registro_actividad` (nunca lanza). |
-| `routes/*.js` | `auth`, `admin`, `maestro`, `alumno`, `guardado`, `cuestionario` (entrega + preguntas), `telemetria`, `evaluacion`, `progreso`, `proyectos`. |
+| `routes/*.js` | `auth`, `admin`, `maestro`, `alumno`, `guardado`, `cuestionario` (entrega + preguntas), `telemetria`, `evaluacion`, `progreso`, `proyectos`, `presencia` (quién está en línea, **en memoria**, sin BD: se vacía al reiniciar y se rellena en 15 s), `soporte` (reportes y chat con el admin; avisos en tiempo real y «escribiendo…» en memoria; adjuntos en `server/uploads/soporte/`). |
 | `seed.js`, `steam_seed.js`, `migrar.js`, `migrar_una.js`, `migrar_014_produccion.js` | Scripts de instalación/mantenimiento. |
 | `steam_tables.sql`, `steam_proyectos_patch.sql`, `steam_migraciones/003_guardados.sql` | SQL antiguos (no usar en instalación normal). |
 
@@ -185,6 +188,19 @@ Todas bajo `/api`. «Token» = `verifyToken`. Rol «(BD)» = `requireRole`, veri
 | `GET /dashboard/steam-stats` | admin | Estadísticas agregadas. |
 | `GET/PUT /progreso-modulos` | token | Progreso de `learn.html` (ruta «Constructor de Casa»). |
 | `GET /proyectos` | token | Proyectos con `activo = true`. |
+| `POST /presencia`, `POST /presencia/salir` | token | Presencia por pestaña `{ pestana }`; vence a los 40 s sin aviso. |
+| `GET /presencia/admin` | admin (BD) | `{ en_linea: [ids] }`. El panel lo consulta cada 5 s (`cargarPresencia` en `administracion.js`): punto verde y etiqueta «En línea» en el directorio y en «Usuarios recientes», y el conteo en el encabezado. |
+
+**Soporte técnico** (`server/routes/soporte.js`, todo con token; rol leído de la BD):
+
+| Método y ruta | Acceso | Qué hace |
+|---|---|---|
+| `GET /soporte/mios`, `POST /soporte/tickets` | token | Mis reportes (con `sin_leer` y último mensaje) / crear `{categoria, descripcion}` (10–2000 caracteres, máx. 5 sin resolver). |
+| `GET /soporte/tickets/:id`, `POST …/:id/mensajes`, `POST …/:id/adjunto`, `POST …/:id/escribiendo` | dueño del reporte | Ver (marca leído lo del admin), escribir (≤1000; **resuelto = conversación cerrada**: mensajes y adjuntos dan 409 para los dos lados; solo el admin puede reabrir con `PATCH`), adjuntar (cuerpo binario, tipo por firma: foto o PDF ≤20 MB, video MP4/WEBM/MOV ≤25 MB servido con rangos; texto y nombre en `X-Texto`/`X-Nombre`), «escribiendo…». Límite: 20 mensajes/min. |
+| `GET /soporte/admin/tickets?estado&q`, `GET/POST /soporte/admin/tickets/:id[/mensajes\|/adjunto\|/escribiendo]` | admin (BD) | Lista con conteos; lo mismo que el dueño desde el lado admin (responder pasa «pendiente» → «revisado»). |
+| `PATCH /soporte/admin/tickets/:id`, `DELETE …/:id`, `GET /soporte/admin/exportar.csv` | admin (BD) | Estado/prioridad (deja mensaje de sistema; en el panel hay un solo botón «Marcar como resuelto» con confirmación, y «Reabrir» en el aviso de cerrado), eliminar (con sus archivos), CSV (BOM + protección de fórmulas). |
+| `GET /soporte/archivo/:mensajeId` | dueño o admin | Sirve el adjunto (`nosniff`). |
+| `GET /soporte/stream` | token | SSE: `mensaje`, `ticket`, `leido`, `escribiendo`. |
 
 Rutas reservadas sin implementar (comentadas al final de `maestro.js`): actividades, entregas por actividad, comentarios (integración tipo Google Classroom).
 
@@ -208,6 +224,7 @@ Rutas reservadas sin implementar (comentadas al final de `maestro.js`): activida
 | 010 | `proyectos.activo`. |
 | 013 | `_hist.progreso` (fase 2, estado v2). |
 | 014 | `evaluaciones_habilidad.alumno_id`, `actividad_id`, `fecha` (rellena desde la sesión). |
+| 015 | Soporte técnico (aprobado 1-dic-2026): `soporte_tickets` (categoría, descripción, estado pendiente/revisado/resuelto, prioridad, dispositivo, fechas) y `soporte_mensajes` (autor usuario/admin/sistema, texto, adjunto, leído). |
 
 **Mapa conceptual:** `rutas_aprendizaje` = **cursos** (dueño `profesor_id`) · `avance_rutas` = **inscripción** alumno↔curso **y** progreso de módulos (`detalle_avance.completed`) · `practicas` «Examen Final…» = ancla de la calificación · `calificaciones` = nota del maestro (NULL = pendiente) · `proyecto_guardados` = la casa · `registro_actividad` = bitácora para dashboards.
 
@@ -329,7 +346,7 @@ Programar además exige `validateHouse()`: concreto + al menos una pared + un co
 | Líneas | Bloque |
 |---|---|
 | 1–60 | Imports (telemetría, tutorial, guardado, materiales, manipulación, cálculos, referencias, texturas, cubierta, replanteo, cimentación, Babylon). |
-| 60–440 | Estado global, materiales, suelo, `BUILDERS`, `LABELS/EMOJIS/RESISTANCE`. |
+| 60–440 | Estado global, materiales, suelo, `BUILDERS`, `LABELS/EMOJIS/RESISTANCE` (`EMOJIS` y `.emoji` conservan el nombre, pero guardan el nombre del icono; se pintan con `icono()`). |
 | 440–620 | Zona, hitbox, colisión OBB, `colocarSinSolapar`. |
 | 620–770 | Fases (`unlockPhase1/2`, `unlockAll`), modo libre, `addObj` + `alturaNacimiento` (F2.4a). |
 | 771–840 | **F1** cámara libre + Rayos X. |

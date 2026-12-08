@@ -4,10 +4,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>/* Tema claro/oscuro antes de pintar, sin destello (ver scripts/tema.js y Css/tema.css) */(function(){try{var t=localStorage.getItem('steam-tema');document.documentElement.dataset.tema=(t==='claro'||t==='oscuro')?t:(matchMedia('(prefers-color-scheme: dark)').matches?'oscuro':'claro')}catch(e){document.documentElement.dataset.tema='claro'}})();</script>
   <link rel="stylesheet" href="./Css/styles.css">
+  <link rel="stylesheet" href="./Css/iconos.css">
   <link rel="stylesheet" href="./Css/PanelAdministrativo.css">
   <link rel="stylesheet" href="./Css/steam-theme.css">
   <link rel="stylesheet" href="./Css/dashboard-classroom.css">
+  <link rel="stylesheet" href="./Css/panel-animaciones.css">
+  <link rel="stylesheet" href="./Css/catalogo-panel.css">
   <link rel="icon" href="img/icon.png">
   <title>Panel del Maestro · STEAM</title>
   <style>
@@ -42,7 +46,7 @@
 
     .calif-input:focus {
       border-color: #234e40;
-      background: #fff;
+      background: var(--t-superficie, #fff);
     }
 
     .btn-mini {
@@ -63,8 +67,8 @@
 
     .curso-pill {
       font-size: 11px;
-      color: #234e40;
-      background: rgba(35, 78, 64, .08);
+      color: var(--t-marca, #234e40);
+      background: rgba(var(--t-tinte-rgb, 35, 78, 64), .08);
       padding: 3px 8px;
       border-radius: 20px;
       font-weight: 600;
@@ -80,6 +84,13 @@
       background: var(--surface);
     }
   </style>
+  <link rel="stylesheet" href="./Css/tema.css">
+  <link rel="stylesheet" href="./Css/tipografia.css">
+  <link rel="stylesheet" href="./Css/soporte.css">
+  <!-- Mismo diseño que el Panel Administrativo: tarjetas de números (kpi-admin) y ajustes propios del docente -->
+  <link rel="stylesheet" href="./Css/kpi-admin.css">
+  <link rel="stylesheet" href="./Css/maestro-diseno.css">
+  <link rel="stylesheet" href="./Css/maestro-vistas.css">
 </head>
 
 <body>
@@ -143,11 +154,19 @@
 
         <div class="nav-category">
           <div class="nav-category-title">Plataforma</div>
-          <a class="nav-item-btn" href="proyectos.html">
+          <!-- Antes llevaba a proyectos.html (otra página, sin este menú); ahora es una pestaña del panel -->
+          <button class="nav-item-btn" data-tab="tab-catalogo" id="nav-catalogo">
             <span class="nav-icon">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
             </span>
             <span>Simuladores 3D</span>
+          </button>
+          <!-- Volver a la portada pública (index.html) sin perder el estilo del menú -->
+          <a class="nav-item-btn" href="index.html" id="nav-portada">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>
+            </span>
+            <span>Página de inicio</span>
           </a>
         </div>
       </div>
@@ -211,7 +230,7 @@
           <!-- Botón primario: Asignar alumno -->
           <button class="btn-classroom-dark" id="btnAddUser">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-            + Asignar alumno
+            Asignar alumno
           </button>
         </div>
       </header>
@@ -240,8 +259,8 @@
           </div>
 
           <!-- KPIs métricas del docente -->
-          <div class="kpi-grid">
-            <div class="kpi-card">
+          <div class="kpi-grid kpi-admin kpi-docente">
+            <div class="kpi-card" data-destino="tab-alumnos">
               <div class="kpi-top">
                 <div class="kpi-icon-pill green">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
@@ -252,7 +271,7 @@
               <div class="kpi-label">Alumnos totales</div>
             </div>
 
-            <div class="kpi-card">
+            <div class="kpi-card" data-destino="tab-entregas">
               <div class="kpi-top">
                 <div class="kpi-icon-pill blue">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
@@ -263,7 +282,7 @@
               <div class="kpi-label">Entregaron la casa 3D</div>
             </div>
 
-            <div class="kpi-card">
+            <div class="kpi-card" data-destino="tab-entregas">
               <div class="kpi-top">
                 <div class="kpi-icon-pill yellow">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
@@ -274,7 +293,7 @@
               <div class="kpi-label">Por calificar</div>
             </div>
 
-            <div class="kpi-card">
+            <div class="kpi-card" data-destino="tab-entregas">
               <div class="kpi-top">
                 <div class="kpi-icon-pill purple">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>
@@ -419,30 +438,62 @@
 
         <!-- VISTA 5: CALENDARIO & FECHAS -->
         <section class="dash-view" id="tab-calendario">
-          <div class="classroom-table-card" style="padding:28px;">
-            <h2 style="font-family:'Syne',sans-serif;margin-top:0;">Calendario de Actividades</h2>
-            <p style="color:var(--text-muted);font-size:13px;margin-bottom:24px;">Fechas límite y periodos escolares activos</p>
-            
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;">
-              <div style="background:var(--surface-2);padding:22px;border-radius:16px;border:1px solid rgba(35,78,64,0.12);">
-                <div style="font-size:11px;font-weight:700;color:#234e40;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;">Periodo Activo</div>
-                <h3 style="margin:0 0 8px;font-family:'Syne',sans-serif;">Examen Final STEAM: Casa Sustentable</h3>
-                <p style="font-size:13px;color:var(--text-muted);margin:0 0 16px;line-height:1.5;">Modelado 3D con Babylon.js, aplicación de proporciones y colocación de puertas, ventanas y techos.</p>
-                <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;background:rgba(35,78,64,0.1);color:#234e40;font-size:11.5px;font-weight:600;">
-                  📅 Abierto durante el ciclo escolar
-                </div>
+          <!-- Estilos en Css/maestro-vistas.css (mismo diseño que las tarjetas del Panel Administrativo) -->
+          <div class="classroom-table-card mv-cal">
+            <div class="mv-cab">
+              <span class="mv-cab-icono morado" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 15 2 2 4-4"/></svg>
+              </span>
+              <div class="table-title-area">
+                <h2>Calendario de Actividades</h2>
+                <p>Fechas límite y periodos escolares activos</p>
               </div>
+            </div>
 
-              <div style="background:var(--surface-2);padding:22px;border-radius:16px;border:1px solid rgba(35,78,64,0.12);">
-                <div style="font-size:11px;font-weight:700;color:#3a6fa8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;">Revisión de Trabajos</div>
-                <h3 style="margin:0 0 8px;font-family:'Syne',sans-serif;">Calificaciones del Simulador</h3>
-                <p style="font-size:13px;color:var(--text-muted);margin:0 0 16px;line-height:1.5;">Las entregas recibidas se evalúan directamente sobre la escena 3D generada por cada estudiante.</p>
-                <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;background:rgba(58,111,168,0.1);color:#3a6fa8;font-size:11.5px;font-weight:600;">
-                  ⏱️ Evaluación continua
-                </div>
+            <div class="mv-cal-grid">
+              <article class="mv-cal-card">
+                <span class="mv-cab-icono" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>
+                </span>
+                <span class="mv-cal-eti">Periodo activo</span>
+                <h3>Examen Final STEAM: Casa Sustentable</h3>
+                <p>Modelado 3D con Babylon.js, aplicación de proporciones y colocación de puertas, ventanas y techos.</p>
+                <span class="mv-pill"><i class="ic ic-calendario" aria-hidden="true"></i> Abierto durante el ciclo escolar</span>
+                <svg class="mv-cal-marca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+              </article>
+
+              <article class="mv-cal-card azul">
+                <span class="mv-cab-icono" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.48 12.89 17 22l-5-3-5 3 1.52-9.11"/></svg>
+                </span>
+                <span class="mv-cal-eti">Revisión de trabajos</span>
+                <h3>Calificaciones del Simulador</h3>
+                <p>Las entregas recibidas se evalúan directamente sobre la escena 3D generada por cada estudiante.</p>
+                <span class="mv-pill"><i class="ic ic-cronometro" aria-hidden="true"></i> Evaluación continua</span>
+                <svg class="mv-cal-marca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.48 12.89 17 22l-5-3-5 3 1.52-9.11"/></svg>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- VISTA: SIMULADORES 3D / CATÁLOGO DE PROYECTOS (lo que ven los alumnos), dentro del panel.
+             La pinta scripts/catalogo-panel.js al abrirla; estilos en Css/catalogo-panel.css. -->
+        <section class="dash-view" id="tab-catalogo" data-catalogo="docente" data-hash="catalogo">
+          <div class="classroom-hero-banner ex-portada">
+            <div class="hero-banner-content">
+              <span class="hero-banner-eyebrow">Simuladores 3D</span>
+              <h1 class="hero-banner-title">Los proyectos de tus alumnos</h1>
+              <p class="hero-banner-subtitle">Los proyectos STEAM activos tal como los ven tus alumnos. Ábrelos para conocer el recorrido de lecciones y el simulador.</p>
+              <div class="ex-disciplinas" aria-label="Ciencia, tecnología, ingeniería, arte y matemáticas">
+                <span>Ciencia</span><span>Tecnología</span><span>Ingeniería</span><span>Arte</span><span>Matemáticas</span>
               </div>
             </div>
           </div>
+          <div class="ex-cabecera">
+            <h3>Proyectos disponibles</h3>
+            <span class="ex-cuenta"></span>
+          </div>
+          <div class="ex-lista"></div>
         </section>
       </main>
     </div>
@@ -484,6 +535,15 @@
   </div>
 
   <script type="module" src="scripts/maestro.js"></script>
+  <script type="module" src="scripts/panel-animaciones.js"></script>
+  <script type="module" src="scripts/maestro-diseno.js"></script>
+  <script type="module" src="scripts/maestro-vistas.js"></script>
+  <script type="module" src="scripts/maestro-buscador.js"></script>
+  <script type="module" src="scripts/catalogo-panel.js"></script>
+  <script type="module" src="./scripts/tema.js"></script>
+  <script type="module" src="./scripts/presencia.js"></script>
+  <script type="module" src="./scripts/soporte.js"></script>
+  <script type="module" src="./scripts/graficas-tema.js"></script>
 </body>
 
 </html>

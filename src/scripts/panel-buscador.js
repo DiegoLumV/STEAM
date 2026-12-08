@@ -3,66 +3,10 @@
 // Solo lee datos con las mismas rutas GET que ya usa el panel (no cambia nada del servidor) y,
 // al elegir un resultado, usa lo que ya existe: window.switchTab, el filtro de la tabla de usuarios y los botones.
 // Estilos en Css/panel-animaciones.css (sección "Buscador con resultados").
+// La comparación tolerante a acentos y errores está en busqueda-difusa.js (la comparte con el buscador del alumno).
+import { normalizar, puntuar } from './busqueda-difusa.js';
 
 const reducirMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-/* ── Comparación tolerante a errores ── */
-// Minúsculas y sin acentos: "Estadísticas" y "estadisticas" son lo mismo.
-const normalizar = (texto) => (texto ?? '').toString().normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-
-// Distancia entre dos palabras: cuántas letras hay que cambiar, quitar, poner o intercambiar (Damerau-Levenshtein).
-// Se corta en cuanto supera "maximo" para que sea rápida.
-function distancia(a, b, maximo) {
-  if (Math.abs(a.length - b.length) > maximo) return maximo + 1;
-  let anterior2 = null;
-  let anterior = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    const actual = [i];
-    let menorDeLaFila = i;
-    for (let j = 1; j <= b.length; j++) {
-      const costo = a[i - 1] === b[j - 1] ? 0 : 1;
-      let valor = Math.min(anterior[j] + 1, actual[j - 1] + 1, anterior[j - 1] + costo);
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) valor = Math.min(valor, anterior2[j - 2] + 1);
-      actual[j] = valor;
-      if (valor < menorDeLaFila) menorDeLaFila = valor;
-    }
-    if (menorDeLaFila > maximo) return maximo + 1;
-    anterior2 = anterior;
-    anterior = actual;
-  }
-  return anterior[b.length];
-}
-
-// Cuántos errores se perdonan según el largo de la palabra escrita.
-const erroresPermitidos = (largo) => (largo <= 3 ? 0 : largo <= 5 ? 1 : largo <= 9 ? 2 : 3);
-
-// Puntúa qué tan bien coincide la búsqueda con un texto. Devuelve null si no coincide.
-function puntuar(consulta, texto) {
-  if (!consulta || !texto) return null;
-  const posicion = texto.indexOf(consulta);
-  if (posicion === 0) return { puntos: 100, aproximado: false };
-  if (posicion > 0) return { puntos: /[\s@._-]/.test(texto[posicion - 1]) ? 90 : 75, aproximado: false };
-  // Palabra por palabra: cada palabra buscada debe parecerse a alguna palabra del texto.
-  const buscadas = consulta.split(/\s+/).filter(Boolean);
-  const delTexto = texto.split(/[\s@._/-]+/).filter(Boolean);
-  let total = 0;
-  for (const buscada of buscadas) {
-    let mejor = 0;
-    for (const palabra of delTexto) {
-      if (palabra.startsWith(buscada)) { mejor = Math.max(mejor, 70); continue; }
-      const permitidos = erroresPermitidos(buscada.length);
-      if (!permitidos) continue;
-      // Se compara con la palabra completa y con su inicio (por si aún no se termina de escribir).
-      for (const candidata of [palabra, palabra.slice(0, buscada.length), palabra.slice(0, buscada.length + 1)]) {
-        const d = distancia(buscada, candidata, permitidos);
-        if (d <= permitidos) mejor = Math.max(mejor, 60 - d * 12);
-      }
-    }
-    if (!mejor) return null;
-    total += mejor;
-  }
-  return { puntos: total / buscadas.length, aproximado: true };
-}
 
 /* ── Qué se puede buscar ── */
 const ir = (pestana) => window.switchTab?.(pestana);
@@ -74,6 +18,7 @@ const SECCIONES = [
   { titulo: 'Proyectos', sub: 'Catálogo de proyectos STEAM', claves: 'proyectos simuladores catalogo rutas cursos', icono: 'seccion', accion: () => ir('tab-proyectos') },
   { titulo: 'Estadísticas', sub: 'Gráficas y reporte de calificaciones', claves: 'estadisticas graficas metricas reporte calificaciones', icono: 'seccion', accion: () => ir('tab-estadisticas') },
   { titulo: 'Actividad y Logs', sub: 'Registro de actividad del sistema', claves: 'actividad logs registro auditoria historial bitacora', icono: 'seccion', accion: () => ir('tab-actividad') },
+  { titulo: 'Catálogo de proyectos', sub: 'Lo que ven los alumnos', claves: 'catalogo proyectos alumnos explorar simuladores vista', icono: 'seccion', accion: () => ir('tab-catalogo') },
   { titulo: 'Configuración', sub: 'Parámetros del sistema y tu perfil', claves: 'configuracion ajustes perfil sistema parametros', icono: 'seccion', accion: () => ir('tab-configuracion') },
   { titulo: 'Nuevo usuario', sub: 'Acción · abre el formulario', claves: 'nuevo usuario agregar crear alta registrar cuenta', icono: 'accion', accion: () => pulsar('#btnAddUser') },
   { titulo: 'Nuevo proyecto', sub: 'Acción · abre el formulario', claves: 'nuevo proyecto agregar crear simulador', icono: 'accion', accion: () => { ir('tab-proyectos'); pulsar('#btnCreateProject'); } },
@@ -139,9 +84,19 @@ function indice() {
 
 const LIMITE_POR_GRUPO = { 'Secciones y acciones': 4, Usuarios: 5, Proyectos: 4, Actividad: 3 };
 
+// Lo que se muestra al abrir el buscador sin haber escrito nada: accesos rápidos y lo último que pasó
+const ACCESOS_RAPIDOS = ['Nuevo usuario', 'Usuarios', 'Estadísticas', 'Exportar reporte (CSV)'];
+function sugerencias() {
+  const accesos = ACCESOS_RAPIDOS.map((t) => SECCIONES.find((s) => s.titulo === t)).filter(Boolean);
+  const recientes = indice().filter((e) => e.grupo === 'Actividad').slice(0, 3);
+  const grupos = [{ nombre: 'Accesos rápidos', items: accesos }];
+  if (recientes.length) grupos.push({ nombre: 'Actividad reciente', items: recientes });
+  return { grupos, total: accesos.length + recientes.length, aproximado: false };
+}
+
 function buscar(consultaOriginal) {
   const consulta = normalizar(consultaOriginal);
-  if (!consulta) return { grupos: [], aproximado: false, total: 0 };
+  if (!consulta) return sugerencias();
   const encontrados = [];
   for (const item of indice()) {
     let mejor = null;
@@ -153,12 +108,17 @@ function buscar(consultaOriginal) {
     });
     if (mejor) encontrados.push({ ...item, ...mejor });
   }
-  encontrados.sort((a, b) => b.puntos - a.puntos);
+  // Si algo coincide tal cual, no se mezclan los parecidos (p. ej. "mario" no debe traer también a "maria").
+  const hayExactos = encontrados.some((e) => !e.aproximado);
+  const validos = hayExactos ? encontrados.filter((e) => !e.aproximado) : encontrados;
+  validos.sort((a, b) => b.puntos - a.puntos);
   const grupos = [];
   for (const nombre of Object.keys(LIMITE_POR_GRUPO)) {
-    const items = encontrados.filter((e) => e.grupo === nombre).slice(0, LIMITE_POR_GRUPO[nombre]);
+    const items = validos.filter((e) => e.grupo === nombre).slice(0, LIMITE_POR_GRUPO[nombre]);
     if (items.length) grupos.push({ nombre, items });
   }
+  // El grupo con la mejor coincidencia va primero, así Enter abre lo más parecido a lo escrito
+  grupos.sort((a, b) => b.items[0].puntos - a.items[0].puntos);
   const mostrados = grupos.flatMap((g) => g.items);
   return { grupos, total: mostrados.length, aproximado: mostrados.length > 0 && mostrados.every((e) => e.aproximado) };
 }
@@ -272,14 +232,15 @@ function iniciarBuscador() {
     cerrar();
     // Se limpia el buscador (y con él el filtro de la tabla que administracion.js le copia) antes de ir al resultado.
     buscador.value = '';
+    buscador.blur(); // antes del "input": así las sugerencias no vuelven a abrirse al limpiar
     buscador.dispatchEvent(new Event('input'));
-    buscador.blur();
     opcion.item.accion();
   };
 
   const pintar = () => {
     const consulta = buscador.value;
-    if (!normalizar(consulta)) { cerrar(); return; }
+    // Vacío: sugerencias solo mientras el buscador tiene el foco
+    if (!normalizar(consulta) && document.activeElement !== buscador) { cerrar(); return; }
     const { grupos, total, aproximado } = buscar(consulta);
     panel.replaceChildren();
     opciones = [];
@@ -343,8 +304,8 @@ function iniciarBuscador() {
   };
 
   buscador.addEventListener('focus', () => {
+    pintar(); // sugerencias al instante; se repinta cuando llegan los datos (actividad reciente)
     cargarDatos().then(() => { if (document.activeElement === buscador) pintar(); });
-    if (buscador.value) pintar();
   });
   buscador.addEventListener('input', () => {
     pintar();

@@ -50,13 +50,13 @@ export async function iniciarSesion() {
     if (!res.ok) throw new Error(`Sesión: HTTP ${res.status}`);
     const data = await res.json();
     sesionId = data.sesion_id;
-    console.log('📡 Telemetría iniciada. Sesión:', sesionId);
+    console.log('Telemetría iniciada. Sesión:', sesionId);
     startFlushInterval();
     startCameraSampling();
     startInactivityDetection();
     return sesionId;
   } catch (err) {
-    console.warn('⚠️ No se pudo iniciar telemetría:', err.message);
+    console.warn('No se pudo iniciar telemetría:', err.message);
     return null;
   }
 }
@@ -75,9 +75,9 @@ export async function cerrarSesion() {
       method: 'POST',
       headers: getHeaders()
     });
-    console.log('📡 Sesión cerrada y evaluación calculada.');
+    console.log('Sesión cerrada y evaluación calculada.');
   } catch (err) {
-    console.warn('⚠️ Error cerrando sesión:', err.message);
+    console.warn('Error cerrando sesión:', err.message);
   } finally {
     stopIntervals();
     sesionId = null;
@@ -116,7 +116,7 @@ async function flushBuffer() {
   } catch (err) {
     // Put events back if send failed
     eventBuffer = [...eventos, ...eventBuffer];
-    console.warn('⚠️ Error enviando telemetría, reintentando...', err.message);
+    console.warn('Error enviando telemetría, reintentando...', err.message);
   }
 }
 

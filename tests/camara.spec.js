@@ -50,7 +50,7 @@ test('límites nuevos: radio mínimo 1.2 m y vista casi a nivel; colisión activ
   expect(c.betaMaximo).toBeCloseTo(Math.PI / 2 - 0.02, 5);
   expect(c.colision).toBe(true);
   expect(c.rayosX).toBe(false);
-  await expect(page.locator('#btnRayosX')).toHaveText('🩻 Rayos X: OFF');
+  await expect(page.locator('#btnRayosX')).toHaveText('Rayos X: OFF');
   expect(reg.errores).toEqual([]);
 });
 
@@ -146,12 +146,12 @@ test('la cámara no atraviesa un muro sólido por defecto', async ({ page }) => 
 test('«rayos X» permite atravesar el muro y al apagarlo vuelve la colisión', async ({ page }) => {
   await abrirSimulador(page, casaMuros());
   await page.locator('#btnRayosX').click();
-  await expect(page.locator('#btnRayosX')).toHaveText('🩻 Rayos X: ON');
+  await expect(page.locator('#btnRayosX')).toHaveText('Rayos X: ON');
   const { b, c } = await intentarCruzarMuro(page);
   expect(c.colision).toBe(false);
   expect(c.posicion.x).toBeGreaterThan(b.max.x); // cruzó al otro lado
   await page.locator('#btnRayosX').click();
-  await expect(page.locator('#btnRayosX')).toHaveText('🩻 Rayos X: OFF');
+  await expect(page.locator('#btnRayosX')).toHaveText('Rayos X: OFF');
   expect((await cam(page)).colision).toBe(true);
   // Es solo de sesión: no aparece en lo que se guarda.
   expect(JSON.stringify(await instantanea(page))).not.toMatch(/rayos/i);
@@ -214,7 +214,7 @@ test('?libre=1: el interruptor sigue visible y funcional, y la cámara orbita', 
   const btn = page.locator('#btnLibre');
   await expect(btn).toBeVisible();
   await btn.click();
-  await expect(btn).toHaveText('🔓 Construcción libre: ON');
+  await expect(btn).toHaveText('Construcción libre: ON');
   const antes = await cam(page);
   const c = await centroCanvas(page);
   await arrastrar(page, { x: c.x, y: c.y - 150 }, 200, 0);

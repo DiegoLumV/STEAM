@@ -1,0 +1,118 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Catálogo de proyectos dentro de los paneles (alumno, docente y administrador).
+   Acompaña a scripts/catalogo-panel.js: portada, "donde te quedaste" (alumno), tarjetas grandes con la
+   ilustración que flota al pasar el cursor, barra de objetivos y el camino de 4 pasos.
+   Usa clases del tablero (dashboard-classroom.css): classroom-hero-banner, status-pill, btn-classroom-*.
+   ────────────────────────────────────────────────────────────────────────── */
+.ex-portada { margin-bottom: 22px; }
+.ex-disciplinas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.ex-disciplinas span { padding: 5px 12px; border-radius: 20px; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .18); color: #fff; font-size: 12px; font-weight: 600; transition: background .2s ease, transform .2s ease; }
+.ex-disciplinas span:hover { background: rgba(255, 255, 255, .26); transform: translateY(-2px); }
+.ex-continuar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 22px;
+  padding: 16px 20px;
+  border-radius: 18px;
+  background: linear-gradient(120deg, var(--t-aviso, #fbf5e6), var(--t-superficie, #fff));
+  border: 1px solid rgba(194, 149, 64, .3);
+  animation: cat-sube .5s cubic-bezier(.2, .8, .2, 1) backwards;
+}
+.ex-continuar[hidden] { display: none; }
+.ex-continuar-icono { width: 46px; height: 46px; flex: none; display: grid; place-items: center; border-radius: 14px; background: #c29540; color: #fff; font-size: 20px; animation: cat-flota 3s ease-in-out infinite; }
+.ex-continuar > div { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.ex-continuar-ceja { font: 600 10.5px 'DM Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: #9a7330; }
+.ex-continuar strong { font: 700 17px 'Syne', sans-serif; color: var(--t-texto, #203e35); }
+.ex-continuar > div > span:last-child { font-size: 12.5px; color: var(--text-muted, #53665e); }
+.ex-continuar .btn-classroom-primary { background: #234e40; color: #fff; white-space: nowrap; }
+.ex-cabecera { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 4px 0 14px; }
+.ex-cabecera h3 { margin: 0; font: 700 18px 'Syne', sans-serif; color: var(--t-texto, #203e35); }
+.ex-cuenta { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--text-muted, #53665e); }
+.ex-cuenta::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #2f9e64; animation: cat-pulso 1.8s ease-out infinite; }
+.ex-cuenta:empty::before { display: none; }
+.ex-aviso { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; padding: 10px 14px; border-radius: 12px; background: #fbf5e6; border: 1px solid rgba(194, 149, 64, .3); color: #7a5b16; font-size: 13px; }
+.ex-aviso[hidden] { display: none; }
+.ex-aviso > span { flex: 1; }
+.ex-reintentar { padding: 6px 12px; border-radius: 9px; border: 1px solid rgba(122, 91, 22, .3); background: var(--t-superficie, #fff); color: #7a5b16; font: 600 12px 'Inter', system-ui, sans-serif; cursor: pointer; transition: background .2s ease, color .2s ease; }
+.ex-reintentar:hover { background: #7a5b16; color: #fff; }
+/* Tarjeta de proyecto */
+.ex-lista { display: grid; gap: 20px; margin-bottom: 28px; }
+.ex-proyecto {
+  display: grid;
+  grid-template-columns: minmax(260px, 44%) 1fr;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--t-superficie, #fff);
+  border: 1px solid rgba(var(--t-tinte-rgb, 35, 78, 64), .12);
+  box-shadow: 0 4px 16px rgba(var(--t-sombra-rgb, 35, 78, 64), .04);
+  transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s ease, border-color .3s ease;
+  animation: cat-entra .5s cubic-bezier(.2, .8, .2, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+.ex-proyecto:hover { transform: translateY(-4px); box-shadow: 0 18px 38px rgba(var(--t-sombra-rgb, 35, 78, 64), .12); border-color: rgba(var(--t-tinte-rgb, 35, 78, 64), .25); }
+.ex-proyecto.en-curso { border-color: rgba(58, 111, 168, .3); }
+.ex-proyecto.entregado { border-color: rgba(47, 158, 100, .35); }
+.ex-proyecto.cargando { min-height: 300px; background: linear-gradient(90deg, #f1f3ee 25%, #e4eae2 40%, #f1f3ee 60%); background-size: 300% 100%; animation: cat-esqueleto 1.4s ease-in-out infinite; }
+.ex-arte { position: relative; display: grid; place-items: center; min-height: 260px; padding: 18px; background: var(--t-superficie-2, #eef2e6); overflow: hidden; }
+.ex-arte svg { width: 100%; max-width: 400px; height: auto; transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+.ex-proyecto:hover .ex-arte svg { transform: translateY(-6px) scale(1.03); }
+.ex-arte-icono { font-size: 72px; color: #7a5a96; }
+/* Portada subida por el administrador (server/imagenesProyectos.js): ocupa todo el recuadro */
+.ex-arte.con-portada { padding: 0; }
+.ex-arte-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+.ex-proyecto:hover .ex-arte-foto { transform: scale(1.04); }
+.ex-arte.con-portada .ex-arte-etiqueta { z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .ex-proyecto:hover .ex-arte-foto { transform: none; } }
+.ex-arte-etiqueta { position: absolute; left: 18px; bottom: 14px; padding: 4px 10px; border-radius: 20px; background: rgba(255, 255, 255, .85); font: 600 10.5px 'DM Mono', monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--t-texto-2, #53665e); }
+.ex-cuerpo { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 26px 28px; }
+.ex-cuerpo h3 { margin: 2px 0 0; font: 700 22px 'Syne', sans-serif; color: var(--t-texto, #203e35); }
+.ex-descripcion { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--text-muted, #53665e); }
+.ex-etiquetas { display: flex; flex-wrap: wrap; gap: 6px; }
+.ex-etiquetas span { padding: 4px 10px; border-radius: 20px; border: 1px solid rgba(var(--t-tinte-rgb, 35, 78, 64), .14); font-size: 11.5px; font-weight: 600; color: var(--t-marca, #234e40); transition: background .2s ease, color .2s ease, transform .2s ease; }
+.ex-etiquetas span:hover { background: #234e40; color: #fff; transform: translateY(-2px); }
+.ex-avance { width: 100%; max-width: 360px; }
+.ex-avance-texto { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted, #53665e); margin-bottom: 5px; }
+.ex-avance-texto strong { color: var(--t-texto, #203e35); }
+.ex-barra { height: 7px; border-radius: 7px; background: rgba(var(--t-tinte-rgb, 35, 78, 64), .08); overflow: hidden; }
+.ex-barra span { display: block; height: 100%; width: calc(var(--avance) * 1%); border-radius: inherit; background: #3a6fa8; animation: cat-llena 1s cubic-bezier(.2, .8, .2, 1) .3s backwards; }
+.ex-proyecto.entregado .ex-barra span { background: #2f9e64; }
+.ex-detalles { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-muted, #53665e); }
+.ex-detalles li::before { content: '•'; margin-right: 6px; color: #c29540; }
+.ex-acciones { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
+.ex-principal span { display: inline-block; transition: transform .25s ease; }
+.ex-principal:hover span { transform: translateX(3px); }
+.ex-sin-acceso { font-size: 12.5px; color: var(--text-light, #8a9d93); font-style: italic; }
+.ex-vacio { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 40px 20px; border-radius: 18px; background: var(--t-superficie, #fff); border: 1px dashed rgba(var(--t-tinte-rgb, 35, 78, 64), .2); text-align: center; color: var(--text-muted, #53665e); font-size: 13px; }
+.ex-vacio .ic { font-size: 34px; color: var(--t-marca, #234e40); }
+.ex-vacio strong { font: 700 15px 'Syne', sans-serif; color: var(--t-texto, #203e35); }
+.ex-vacio.error .ic, .ex-vacio.error strong { color: #991b1b; }
+/* El camino de 4 pasos */
+.ex-camino { padding: 22px 24px; border-radius: 18px; background: var(--t-superficie, #fff); border: 1px solid rgba(var(--t-tinte-rgb, 35, 78, 64), .1); margin-bottom: 24px; }
+.ex-camino h3 { margin: 0 0 16px; font: 700 16px 'Syne', sans-serif; color: var(--t-texto, #203e35); }
+.ex-camino ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.ex-camino li { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 14px; background: var(--t-superficie-2, #f7f6f1); transition: transform .25s ease, background .25s ease; }
+.ex-camino li:hover { transform: translateY(-3px); background: var(--t-superficie-2, #eef2e6); }
+.ex-paso-icono { width: 38px; height: 38px; display: grid; place-items: center; margin-bottom: 4px; border-radius: 11px; background: #234e40; color: #fff; font-size: 18px; transition: transform .45s cubic-bezier(.3, 1.6, .5, 1); }
+.ex-camino li:hover .ex-paso-icono { transform: rotate(-10deg) scale(1.1); }
+.ex-camino b { font-size: 13px; color: var(--t-texto, #203e35); }
+.ex-camino li > span:last-child { font-size: 12px; color: var(--text-muted, #53665e); }
+.ex-pronto { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; font-size: 12.5px; color: var(--text-light, #8a9d93); }
+.ex-pronto .ic { color: #c29540; }
+@media (max-width: 860px) {
+  .ex-proyecto { grid-template-columns: 1fr; }
+  .ex-arte { min-height: 200px; }
+  .ex-continuar { flex-wrap: wrap; }
+}
+
+@keyframes cat-entra { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+@keyframes cat-sube { from { opacity: 0; transform: translateY(8px); } }
+@keyframes cat-esqueleto { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes cat-flota { 50% { transform: translateY(-3px) rotate(-4deg); } }
+@keyframes cat-llena { from { width: 0; } }
+@keyframes cat-pulso { 0% { box-shadow: 0 0 0 0 rgba(47, 158, 100, .55); } 100% { box-shadow: 0 0 0 7px rgba(47, 158, 100, 0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-catalogo] *, [data-catalogo] *::before, [data-catalogo] *::after { animation: none !important; transition: none !important; }
+  .ex-proyecto:hover, .ex-proyecto:hover .ex-arte svg, .ex-camino li:hover, .ex-disciplinas span:hover { transform: none; }
+}

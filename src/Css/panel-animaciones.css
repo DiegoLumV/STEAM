@@ -77,7 +77,7 @@
 .kpi-card:hover {
   transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px);
   border-color: color-mix(in srgb, var(--acento) 35%, transparent);
-  box-shadow: 0 14px 30px rgba(35, 78, 64, .12);
+  box-shadow: 0 14px 30px rgba(var(--t-sombra-rgb, 35, 78, 64), .12);
 }
 .kpi-card:hover::before { opacity: 1; }
 .kpi-card:hover::after { transform: scaleX(1); }
@@ -112,9 +112,9 @@
   left: 0;
   z-index: 0;
   border-radius: 12px;
-  background: rgba(35, 78, 64, .10);
-  border: 1px solid rgba(35, 78, 64, .15);
-  box-shadow: 0 4px 14px rgba(35, 78, 64, .08);
+  background: rgba(var(--t-tinte-rgb, 35, 78, 64), .10);
+  border: 1px solid rgba(var(--t-tinte-rgb, 35, 78, 64), .15);
+  box-shadow: 0 4px 14px rgba(var(--t-sombra-rgb, 35, 78, 64), .08);
   pointer-events: none;
   opacity: 0;
 }
@@ -168,7 +168,7 @@
 .btn-classroom-primary, .btn-classroom-ghost, .btn-classroom-dark { transition: transform .2s ease, box-shadow .2s ease, background .2s ease; }
 .btn-classroom-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0, 0, 0, .16); }
 .btn-classroom-ghost:hover { transform: translateY(-2px); }
-.btn-classroom-dark:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(35, 78, 64, .3); }
+.btn-classroom-dark:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(var(--t-sombra-rgb, 35, 78, 64), .3); }
 .btn-classroom-primary:active, .btn-classroom-ghost:active, .btn-classroom-dark:active { transform: scale(.97); }
 .btn-classroom-dark svg { transition: transform .4s cubic-bezier(.3, 1.6, .5, 1); }
 #btnAddUser:hover svg, #btnCreateProject:hover svg { transform: rotate(90deg) scale(1.1); }
@@ -178,16 +178,16 @@
 .topbar-search-wrapper:focus-within { max-width: 520px; }
 .topbar-search-input { padding-right: 72px; }
 .topbar-search-icon { transition: color .2s ease, transform .3s cubic-bezier(.3, 1.6, .5, 1); }
-.topbar-search-wrapper:focus-within .topbar-search-icon { color: #234e40; transform: translateY(-50%) scale(1.15); }
+.topbar-search-wrapper:focus-within .topbar-search-icon { color: var(--t-marca, #234e40); transform: translateY(-50%) scale(1.15); }
 .buscador-atajo {
   position: absolute;
   right: 12px;
   top: 50%;
   transform: translateY(-50%);
   font: 600 10.5px 'DM Mono', monospace;
-  color: #6f8379;
-  background: #fff;
-  border: 1px solid rgba(35, 78, 64, .16);
+  color: var(--t-texto-3, #6f8379);
+  background: var(--t-superficie, #fff);
+  border: 1px solid rgba(var(--t-tinte-rgb, 35, 78, 64), .16);
   border-bottom-width: 2px;
   border-radius: 6px;
   padding: 2px 7px;
@@ -216,7 +216,7 @@
 .popover-card { transform-origin: top right; animation: panel-popover .3s cubic-bezier(.2, .9, .3, 1.2); }
 @keyframes panel-popover { from { opacity: 0; transform: translateY(-8px) scale(.96); } }
 .topbar-user-chip { transition: transform .2s ease, box-shadow .2s ease; }
-.topbar-user-chip:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(35, 78, 64, .1); }
+.topbar-user-chip:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(var(--t-sombra-rgb, 35, 78, 64), .1); }
 .topbar-avatar { transition: transform .4s cubic-bezier(.3, 1.6, .5, 1); }
 .topbar-user-chip:hover .topbar-avatar { transform: rotate(-12deg) scale(1.08); }
 
@@ -306,7 +306,7 @@
    la aplastaba de 68px a ~43px cuando el contenido era largo, y todo quedaba pegado a los bordes. */
 /* Barra amplia: 88px de alto, más margen a los lados y elementos de 46px */
 .classroom-topbar { flex-shrink: 0; height: 88px; padding: 0 40px; gap: 28px; transition: box-shadow .25s ease, background .25s ease; }
-.classroom-topbar.con-sombra { background: rgba(255, 255, 255, .97); box-shadow: 0 6px 20px rgba(35, 78, 64, .08); }
+.classroom-topbar.con-sombra { background: rgba(255, 255, 255, .97); box-shadow: 0 6px 20px rgba(var(--t-sombra-rgb, 35, 78, 64), .08); }
 .topbar-right { gap: 12px; flex-shrink: 0; }
 /* Todo a la misma altura (46px) y centrado */
 .topbar-search-wrapper { max-width: 480px; }
@@ -323,7 +323,7 @@
   top: 9px;
   bottom: 9px;
   width: 1px;
-  background: rgba(35, 78, 64, .14);
+  background: rgba(var(--t-tinte-rgb, 35, 78, 64), .14);
 }
 .topbar-avatar { width: 34px; height: 34px; font-size: 12px; }
 .topbar-user-name { white-space: nowrap; max-width: 200px; overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; }
@@ -353,11 +353,11 @@
 :is(.classroom-layout, .modal-overlay) :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):focus-visible {
   outline: none;
   border-color: #234e40;
-  box-shadow: 0 0 0 4px rgba(35, 78, 64, .12);
+  box-shadow: 0 0 0 4px rgba(var(--t-sombra-rgb, 35, 78, 64), .12);
 }
-.topbar-search-input:focus { background: #ffffff; }
+.topbar-search-input:focus { background: var(--t-superficie, #ffffff); }
 :is(.classroom-layout, .modal-overlay) :is(a, button, [role="button"], input[type="checkbox"], input[type="radio"]):focus-visible {
-  outline: 2px solid rgba(35, 78, 64, .55);
+  outline: 2px solid rgba(var(--t-tinte-rgb, 35, 78, 64), .55);
   outline-offset: 2px;
 }
 .classroom-layout .kpi-card.kpi-enlace:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
@@ -405,7 +405,9 @@
 @keyframes icono-manecillas { to { transform: rotate(360deg); } }
 @keyframes icono-latido { 50% { transform: scale(1.1); } }
 /* Catálogo Proyectos: el botón de reproducir se "pulsa" hacia adelante */
-.nav-item-btn[href="proyectos.html"]:hover polygon { animation: icono-play .6s cubic-bezier(.3, 1.6, .5, 1) both; }
+#nav-catalogo:is(:hover, .active) polygon { animation: icono-play .6s cubic-bezier(.3, 1.6, .5, 1) both; }
+/* Página de inicio: la casita da un saltito */
+#nav-portada:hover path { animation: icono-saltito .6s ease both; }
 @keyframes icono-play { 40% { transform: translateX(3px) scale(.82); } }
 /* Configuración: el engrane gira */
 #nav-configuracion:is(:hover, .active) svg > * { transform-box: view-box; transform-origin: 12px 12px; animation: icono-engrane 1s cubic-bezier(.5, 0, .3, 1) both; }
@@ -421,16 +423,16 @@
   max-height: min(70vh, 500px);
   overflow-y: auto;
   padding: 8px;
-  background: #ffffff;
-  border: 1px solid rgba(35, 78, 64, .14);
+  background: var(--t-superficie, #ffffff);
+  border: 1px solid rgba(var(--t-tinte-rgb, 35, 78, 64), .14);
   border-radius: 16px;
-  box-shadow: 0 18px 44px rgba(35, 78, 64, .16);
+  box-shadow: 0 18px 44px rgba(var(--t-sombra-rgb, 35, 78, 64), .16);
   transform-origin: top center;
   animation: panel-popover .22s cubic-bezier(.2, .9, .3, 1.2);
 }
 .buscador-resultados[hidden] { display: none; }
 .res-aviso { margin: 2px 2px 6px; padding: 8px 10px; border-radius: 10px; background: #fbf5e6; color: #7a5b16; font-size: 12px; }
-.res-grupo { padding: 8px 10px 4px; font: 600 10.5px 'DM Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: #8a9d93; }
+.res-grupo { padding: 8px 10px 4px; font: 600 10.5px 'DM Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--t-texto-3, #8a9d93); }
 .res-item {
   display: flex;
   align-items: center;
@@ -442,7 +444,7 @@
   animation-delay: calc(var(--i, 0) * 25ms);
   transition: background .15s ease;
 }
-.res-item.activo { background: rgba(35, 78, 64, .08); }
+.res-item.activo { background: rgba(var(--t-tinte-rgb, 35, 78, 64), .08); }
 .res-icono {
   width: 34px;
   height: 34px;
@@ -450,8 +452,8 @@
   display: grid;
   place-items: center;
   border-radius: 10px;
-  background: rgba(35, 78, 64, .08);
-  color: #234e40;
+  background: rgba(var(--t-tinte-rgb, 35, 78, 64), .08);
+  color: var(--t-marca, #234e40);
   font: 700 12px 'Syne', sans-serif;
 }
 .res-icono svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -464,16 +466,16 @@
 .res-item.activo .res-icono { transform: scale(1.06); }
 .res-icono { transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); }
 .res-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.res-titulo { font-size: 13.5px; font-weight: 600; color: #203e35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.res-titulo { font-size: 13.5px; font-weight: 600; color: var(--t-texto, #203e35); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .res-titulo mark { background: rgba(194, 149, 64, .3); color: inherit; border-radius: 3px; padding: 0 1px; }
-.res-sub { font-size: 11.5px; color: #6f8379; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.res-ir { flex: none; font: 600 10.5px 'DM Mono', monospace; color: #8a9d93; opacity: 0; transform: translateX(-4px); transition: opacity .15s ease, transform .2s ease; }
+.res-sub { font-size: 11.5px; color: var(--t-texto-3, #6f8379); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.res-ir { flex: none; font: 600 10.5px 'DM Mono', monospace; color: var(--t-texto-3, #8a9d93); opacity: 0; transform: translateX(-4px); transition: opacity .15s ease, transform .2s ease; }
 .res-item.activo .res-ir { opacity: 1; transform: none; }
-.res-vacio { padding: 20px 14px; text-align: center; color: #6f8379; font-size: 13px; }
-.res-pie { display: flex; justify-content: flex-end; gap: 14px; margin-top: 6px; padding: 9px 10px 3px; border-top: 1px solid rgba(35, 78, 64, .08); font-size: 11px; color: #8a9d93; }
-.res-pie kbd { margin-right: 3px; padding: 1px 5px; border: 1px solid rgba(35, 78, 64, .16); border-bottom-width: 2px; border-radius: 5px; background: #fff; font: 600 10px 'DM Mono', monospace; color: #5b6f66; }
+.res-vacio { padding: 20px 14px; text-align: center; color: var(--t-texto-3, #6f8379); font-size: 13px; }
+.res-pie { display: flex; justify-content: flex-end; gap: 14px; margin-top: 6px; padding: 9px 10px 3px; border-top: 1px solid rgba(var(--t-tinte-rgb, 35, 78, 64), .08); font-size: 11px; color: var(--t-texto-3, #8a9d93); }
+.res-pie kbd { margin-right: 3px; padding: 1px 5px; border: 1px solid rgba(var(--t-tinte-rgb, 35, 78, 64), .16); border-bottom-width: 2px; border-radius: 5px; background: var(--t-superficie, #fff); font: 600 10px 'DM Mono', monospace; color: #5b6f66; }
 /* Al elegir un resultado, su fila o tarjeta se ilumina un momento */
 .fila-destacada td { animation: panel-destacar 1.8s ease; }
 @keyframes panel-destacar { 0%, 35% { background: rgba(194, 149, 64, .22); } 100% { background: transparent; } }
 .tarjeta-destacada { animation: panel-destacar-tarjeta 1.8s ease; }
-@keyframes panel-destacar-tarjeta { 0%, 40% { box-shadow: 0 0 0 3px rgba(194, 149, 64, .65), 0 12px 30px rgba(35, 78, 64, .12); } 100% { box-shadow: 0 0 0 0 rgba(194, 149, 64, 0); } }
+@keyframes panel-destacar-tarjeta { 0%, 40% { box-shadow: 0 0 0 3px rgba(194, 149, 64, .65), 0 12px 30px rgba(var(--t-sombra-rgb, 35, 78, 64), .12); } 100% { box-shadow: 0 0 0 0 rgba(194, 149, 64, 0); } }

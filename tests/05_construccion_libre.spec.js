@@ -198,7 +198,9 @@ test('F3-E validaciones técnicas se mantienen: losa duplicada y entrega en modo
   expect(await overlayAbierto(page, 'concreto-overlay')).toBe(false);
 
   // Entrega: guarda y llama a /api/entrega igual que en modo normal
-  await page.evaluate(() => entregarCasa());
+  // Sin await dentro: entregarCasa espera la confirmación del simulador, que se acepta con el clic de abajo
+  await page.evaluate(() => { entregarCasa(); });
+  await page.click('#confirma-si');
   await expect(page.locator('#btnEntregar')).toHaveClass(/entregado/);
   expect(reg.entregas).toEqual([{ proyecto_id: 1 }]);
   expect(reg.errores).toEqual([]);

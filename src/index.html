@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="es">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="description" content="Conecta ciencia, tecnología, ingeniería, arte y matemáticas a través de proyectos. Explora, experimenta y construye tu aprendizaje."><title>STEAM · Conecta ideas, crea soluciones</title><link rel="stylesheet" href="./Css/styles.css"><link rel="stylesheet" href="./Css/inicio.css">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><script>/* Tema claro/oscuro antes de pintar, sin destello (ver scripts/tema.js y Css/tema.css) */(function(){try{var t=localStorage.getItem('steam-tema');document.documentElement.dataset.tema=(t==='claro'||t==='oscuro')?t:(matchMedia('(prefers-color-scheme: dark)').matches?'oscuro':'claro')}catch(e){document.documentElement.dataset.tema='claro'}})();</script><meta name="description" content="Conecta ciencia, tecnología, ingeniería, arte y matemáticas a través de proyectos. Explora, experimenta y construye tu aprendizaje."><title>STEAM · Conecta ideas, crea soluciones</title><link rel="stylesheet" href="./Css/styles.css"><link rel="stylesheet" href="./Css/iconos.css"><link rel="stylesheet" href="./Css/inicio.css">
 <!-- Oculta el título y la descripción mientras arrancan sus animaciones (scripts/inicio-animaciones.js); el CSS los muestra solos a los 2.5 s si el script fallara -->
 <script>document.documentElement.classList.add('escritura-pendiente')</script>
 <!-- Google Identity Services -->
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link rel="stylesheet" href="./Css/tema.css">
+  <link rel="stylesheet" href="./Css/tipografia.css">
 </head>
 <body class="steam-home">
 <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -241,7 +243,7 @@
         <!-- 4. Autorización para compartir información -->
         <div class="auth-consent-section">
           <div class="consent-header">
-            <h4>📋 Autorización para compartir información</h4>
+            <h4><i class="ic ic-portapapeles" aria-hidden="true"></i> Autorización para compartir información</h4>
           </div>
           <div class="consent-info-box">
             <p><strong>Datos que se recopilan:</strong> Tu nombre, correo de Google, edad, género, carrera académica y métricas de desempeño o telemetría en el simulador STEAM.</p>
@@ -254,7 +256,7 @@
             <label class="consent-card" id="cardAutorizar">
               <input type="radio" name="consentimientoGoogle" value="autorizar">
               <div class="consent-card-content">
-                <span class="consent-title">✅ Autorizar</span>
+                <span class="consent-title"><i class="ic ic-check-circulo" aria-hidden="true"></i> Autorizar</span>
                 <span class="consent-desc">Acepto el uso y la compartición de mis datos para seguimiento académico y pedagógico en STEAM.</span>
               </div>
             </label>
@@ -262,7 +264,7 @@
             <label class="consent-card" id="cardNoAutorizar">
               <input type="radio" name="consentimientoGoogle" value="no_autorizar">
               <div class="consent-card-content">
-                <span class="consent-title">🚫 No autorizar</span>
+                <span class="consent-title"><i class="ic ic-prohibido" aria-hidden="true"></i> No autorizar</span>
                 <span class="consent-desc">Rechazo compartir mis datos con terceros. Mis datos solo se usarán internamente para el funcionamiento básico de mi cuenta.</span>
               </div>
             </label>
@@ -282,4 +284,5 @@
   </div>
 
 <script type="module" src="./scripts/autenticacion.js"></script>
-<script type="module" src="./scripts/inicio-animaciones.js"></script></body></html>
+<script type="module" src="./scripts/inicio-animaciones.js"></script>  <script type="module" src="./scripts/tema.js"></script>
+</body></html>

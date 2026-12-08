@@ -3,6 +3,7 @@ import { iniciarSesion, cerrarSesion, registrar, setCameraRef } from './telemetr
 import { checkTutorial, startTutorial } from './tutorial.js';
 import { iniciarAutoguardado, marcarSucio, cargar, serializarEscena, reiniciar, haySinGuardar, iniciarSyncMaestro, asegurarGuardado } from './guardado.js';
 import { MATERIALES } from './materiales.js';
+import { icono } from './iconos.js';   // iconos SVG (Css/iconos.css) en lugar de emojis
 // F2.1 / F2.2: clasificación pura de la colocación de una pieza (solo se importa; no se modifica).
 import { clasificarColocacion, buscarApoyo, limitesCaja, desplazamientoParaApoyar } from './manipulacion.js';
 // Cálculos puros extraídos (Fase 1). Las fórmulas originales quedan comentadas junto a cada uso.
@@ -305,7 +306,7 @@ function buildMeasurementUI() {
   const card = document.createElement('div');
   card.id = 'measure-panel';
   card.innerHTML = `
-    <div class="mp-title">📐 Zona de Construcción</div>
+    <div class="mp-title">${icono('escuadra')} Zona de Construcción</div>
     <div class="mp-grid">
       <div class="mp-side"><span class="mp-icon">↔</span><span class="mp-val">20 m</span><span class="mp-sub">Ancho</span></div>
       <div class="mp-divider"></div>
@@ -432,8 +433,9 @@ const BUILDERS = {
 };
 
 // Fase 4: los datos vienen de materiales.js; se conservan las mismas formas de acceso LABELS[tipo], EMOJIS[tipo] y RESISTANCE[tipo].
+// EMOJIS y la propiedad .emoji conservan su nombre histórico, pero ahora guardan el NOMBRE del icono (p. ej. 'ladrillo'); se pinta con icono().
 const LABELS = Object.fromEntries(Object.entries(MATERIALES).map(([k, m]) => [k, m.label]));
-const EMOJIS = Object.fromEntries(Object.entries(MATERIALES).map(([k, m]) => [k, m.emoji]));
+const EMOJIS = Object.fromEntries(Object.entries(MATERIALES).map(([k, m]) => [k, m.icono]));
 const RESISTANCE = Object.fromEntries(Object.entries(MATERIALES).filter(([, m]) => m.resistencia !== null).map(([k, m]) => [k, m.resistencia]));
 
 // límites de la zona de construcción y mínimo en Y
@@ -617,7 +619,7 @@ function enforceBlockCollision(node) {
   guardarValido();
   if (Date.now() - blockAvisoTs > 1500) {
     blockAvisoTs = Date.now();
-    setTip('🧱 No se puede colocar ahí: el bloque se superpondría con otro bloque');
+    setTip(icono('ladrillo') + ' No se puede colocar ahí: el bloque se superpondría con otro bloque');
   }
 }
 
@@ -663,7 +665,7 @@ function aplicarEstadoBotonesEtapas() {
     b.title = habilitado ? '' : titulo;
   };
   fijar('btnStorm', !slab && (modoLibreActivo || buildPhase >= 1),
-    slab ? '🪨 Ya tienes el concreto creado. Elimínalo primero para poder crearlo de nuevo.' : 'Completa primero Calcular Área');
+    slab ? 'Ya tienes el concreto creado. Elimínalo primero para poder crearlo de nuevo.' : 'Completa primero Calcular Área');
   fijar('btnWall', modoLibreActivo || concretoUnlocked, 'Crea el concreto primero');
   if (modoLibreActivo || buildPhase >= 4) {
     fijar('btnProgramar', true, '');
@@ -676,12 +678,24 @@ function toggleModoLibre() {
   modoLibreActivo = !modoLibreActivo;
   const btn = document.getElementById('btnLibre');
   if (btn) {
-    btn.textContent = modoLibreActivo ? '🔓 Construcción libre: ON' : '🔒 Construcción libre: OFF';
+    btn.innerHTML = modoLibreActivo ? icono('candado-abierto') + ' Construcción libre: ON' : icono('candado') + ' Construcción libre: OFF';
     btn.classList.toggle('active', modoLibreActivo);
   }
   aplicarEstadoBotonesEtapas();
 }
 window.toggleModoLibre = toggleModoLibre;
+
+// Barra de etapas (scripts/sim-interfaz.js): foto de SOLO LECTURA del avance. No cambia nada ni se guarda;
+// devuelve copias de valores primitivos para que nadie pueda alterar el estado desde fuera.
+window.steamEtapas = () => ({
+  area: matematicasValidadas || buildPhase >= 1,
+  excavacion: !!(excavacionData && excavacionData.activa),
+  concreto: concretoUnlocked || buildPhase >= 2 || objList.some(o => o.type === 'concreto_slab_20'),
+  paredes: countWalls(),
+  programar: buildPhase >= 4 || modoLibreActivo,
+  programa: Array.isArray(progSequence) && progSequence.length > 0,
+  libre: modoLibreActivo,
+});
 // Cuenta solo paredes reales (wall_block, wall_madera o wall_lamina)
 function countWalls() {
   return objList.filter(o => o.type === 'wall_block' || o.type === 'wall_madera' || o.type === 'wall_lamina').length;
@@ -693,7 +707,7 @@ function addObjIfAllowed(type) {
     const existing = objList.find(o => o.type === 'lampara');
     if (existing) {
       selectObject(existing.node);
-      setTip('🔦 Ya tienes una lámpara · Arrastra las flechas de colores para moverla');
+      setTip(icono('lampara') + ' Ya tienes una lámpara · Arrastra las flechas de colores para moverla');
       return;
     }
   }
@@ -749,7 +763,7 @@ function addObj(type) {
     if (!colocarSinSolapar(root, otros)) {
       root.getChildMeshes().forEach(m => { if (shadowGen) shadowGen.removeShadowCaster(m); });
       root.dispose();
-      showLockedMessage('🧱 No hay espacio libre para colocar otro bloque sin que se superponga con los existentes.');
+      showLockedMessage(icono('ladrillo') + ' No hay espacio libre para colocar otro bloque sin que se superponga con los existentes.');
       return;
     }
   }
@@ -757,7 +771,7 @@ function addObj(type) {
   if (yNacimiento !== null) root.position.y = yNacimiento;
   objList.push({ id, type, label: LABELS[type], emoji: EMOJIS[type], node: root });
   updateObjListUI(); selectObject(root);
-  setTip(`<b>${EMOJIS[type]} ${LABELS[type]}</b> añadido · Arrastra las flechas de colores para moverlo · Q/E para rotar`);
+  setTip(`<b>${icono(EMOJIS[type])} ${LABELS[type]}</b> añadido · Arrastra las flechas de colores para moverlo · Q/E para rotar`);
   if (COLORABLE_TYPES.includes(type)) openColorPicker(root);
   try {
     registrar('objeto_colocado', {
@@ -809,7 +823,7 @@ function sincronizarColisionesCamara() {
 function actualizarBotonRayosX() {
   const btn = document.getElementById('btnRayosX');
   if (!btn) return;
-  btn.textContent = rayosXActivo ? '🩻 Rayos X: ON' : '🩻 Rayos X: OFF';
+  btn.innerHTML = icono('rayos-x') + (rayosXActivo ? ' Rayos X: ON' : ' Rayos X: OFF');
   btn.classList.toggle('active', rayosXActivo);
 }
 
@@ -818,8 +832,8 @@ function toggleRayosX() {
   if (camera) camera.checkCollisions = !rayosXActivo;
   actualizarBotonRayosX();
   setTip(rayosXActivo
-    ? '🩻 <b>Rayos X activado:</b> la cámara puede atravesar muros para inspeccionar la vivienda.'
-    : '🧱 <b>Rayos X desactivado:</b> la cámara vuelve a detenerse en los muros.');
+    ? icono('rayos-x') + ' <b>Rayos X activado:</b> la cámara puede atravesar muros para inspeccionar la vivienda.'
+    : icono('ladrillo') + ' <b>Rayos X desactivado:</b> la cámara vuelve a detenerse en los muros.');
 }
 window.toggleRayosX = toggleRayosX;
 
@@ -1579,7 +1593,7 @@ function setupGizmos() {
 // selecciona o deselecciona un objeto, maneja el highlight y los gizmos
 function selectObject(node) {
   // F4d: las paredes generadas del plano no se seleccionan (ni gizmo, ni teclas Q/E/R/F/T/G/X, ni borrado pieza a pieza): se gestionan desde el editor de plano.
-  if (node?.userData?.type === 'paredes_plano') { setTip('🧱 <b>Paredes del plano</b> · Se gestionan desde el editor de plano (Materializar / Desmaterializar).'); return; }
+  if (node?.userData?.type === 'paredes_plano') { setTip(icono('ladrillo') + ' <b>Paredes del plano</b> · Se gestionan desde el editor de plano (Materializar / Desmaterializar).'); return; }
   apoyarAlCambiarSeleccion(node); // F2.4c (gancho 1/5): cancela animación y aviso de caída; limpia el deshacer si cambia la pieza
   if (selectedMesh && highlightLayer) {
     try {
@@ -1607,10 +1621,10 @@ function selectObject(node) {
   }
   if (node.userData?.type === 'concreto_slab_20') {
     gizmoMgr.attachToMesh(null);
-    setTip('🪨 Concreto 20×20 · Estático — solo se puede eliminar desde la lista de objetos');
+    setTip(icono('concreto') + ' Concreto 20×20 · Estático — solo se puede eliminar desde la lista de objetos');
   } else {
     gizmoMgr.attachToNode(node);
-    setTip('✦ Arrastra flechas para mover · <b>Q/E</b> rotar · <b>R/F</b> inclinar eje X · <b>T/G</b> inclinar eje Z · <b>X</b> enderezar');
+    setTip(icono('destellos') + ' Arrastra flechas para mover · <b>Q/E</b> rotar · <b>R/F</b> inclinar eje X · <b>T/G</b> inclinar eje Z · <b>X</b> enderezar');
   }
   document.getElementById('btnDel').style.display = 'inline-block';
   document.getElementById('xinfo').style.display = 'block';
@@ -1632,7 +1646,7 @@ function setupPicking() {
     if (mesh.name.startsWith('exc_') || node?.userData?.type === 'excavacion') {
       selectObject(null);
       if (excavacionData && excavacionData.activa) {
-        setTip(`⛏️ <b>Excavación:</b> ${excavacionData.largo.toFixed(1)}×${excavacionData.ancho.toFixed(1)}×${excavacionData.profundidad.toFixed(1)} m · Volumen: <b>${excavacionData.volumen.toFixed(1)} m³</b> · Clic en el botón ⛏️ Excavación para ver o ajustar.`);
+        setTip(`${icono('pala')} <b>Excavación:</b> ${excavacionData.largo.toFixed(1)}×${excavacionData.ancho.toFixed(1)}×${excavacionData.profundidad.toFixed(1)} m · Volumen: <b>${excavacionData.volumen.toFixed(1)} m³</b> · Clic en el botón «Excavación» para ver o ajustar.`);
       }
       return;
     }
@@ -1650,7 +1664,7 @@ function deleteSelected() {
   if (!selectedMesh) return;
   // El concreto 20x20 NO se puede eliminar con el botón ✕
   if (selectedMesh.userData?.type === 'concreto_slab_20') {
-    showLockedMessage('🪨 El concreto no se puede eliminar directamente. Usa el botón "🗑 Eliminar concreto" en la lista de objetos si deseas rehacerlo.');
+    showLockedMessage(icono('concreto') + ' El concreto no se puede eliminar directamente. Usa el botón "Eliminar concreto" en la lista de objetos si deseas rehacerlo.');
     return;
   }
   apoyarAlBorrar(); // F2.4c (gancho 2/5): la pieza desaparece; no queda animación, aviso ni deshacer
@@ -1717,16 +1731,29 @@ function updateObjListUI() {
         ? `No se puede duplicar: la copia no reproduce el hueco de ${o.node.userData.wallMode}.`
         : '';
     const actionBtn = isSlab
+<<<<<<< HEAD
       ? `<span class="obj-clone-hint" style="color:rgba(255,100,100,.8)" title="Eliminar concreto" onclick="event.stopPropagation();deleteConcreto(${o.id})">🗑</span>`
       : isPared
         ? ''
         : motivoNoDuplicar
           ? `<span class="obj-clone-hint obj-clone-off" title="${motivoNoDuplicar}" onclick="event.stopPropagation();cloneObj(${o.id})">⧉</span>`
           : `<span class="obj-clone-hint" onclick="event.stopPropagation();cloneObj(${o.id})">⧉</span>`;
+=======
+      ? `<span class="obj-clone-hint" style="color:rgba(255,100,100,.8)" title="Eliminar concreto" onclick="event.stopPropagation();deleteConcreto(${o.id})">${icono('basura')}</span>`
+      : (isLamp || isWallWithOpening || isPared)
+        ? ''
+        : `<span class="obj-clone-hint" onclick="event.stopPropagation();cloneObj(${o.id})">${icono('copiar')}</span>`;
+>>>>>>> Angel
     return `<div class="obj-item ${isSel ? 'sel' : ''}" title="Clic para seleccionar" onclick="selectFromList(${o.id})">
-      <span>${o.emoji}</span><span>${o.label}${num}</span>${actionBtn}
+      <span>${icono(o.emoji)}</span><span>${o.label}${num}</span>${actionBtn}
     </div>`;
   }).join('');
+
+  // Desbloquear Programar al llegar a 4 paredes, venga de donde venga la pared. Antes solo se revisaba al terminar
+  // una pared con «Construir» (ver buildWall: `if (buildPhase < 4 && countWalls() >= 4) unlockAll();`), así que
+  // las paredes duplicadas desde la lista o restauradas de una casa guardada dejaban el botón bloqueado con «8/4 paredes».
+  // Misma regla de siempre: concreto creado (fase 2) y al menos 4 paredes reales.
+  if (buildPhase >= 2 && buildPhase < 4 && countWalls() >= 4) unlockAll();
 
   if (buildPhase >= 4 || modoLibreActivo) checkAndUpdateProgramarBtn();
 
@@ -1738,7 +1765,8 @@ function updateObjListUI() {
       wallBadge.style.display = 'none';
     } else if (buildPhase >= 2) {
       wallBadge.style.display = '';
-      wallBadge.textContent = String.fromCodePoint(0x1F9F1) + ' ' + wc + '/4 paredes';
+      // Respaldo original (emoji): wallBadge.textContent = String.fromCodePoint(0x1F9F1) + ' ' + wc + '/4 paredes';
+      wallBadge.innerHTML = icono('ladrillo') + ' ' + wc + '/4 paredes';
       wallBadge.style.color = wc >= 4 ? 'rgba(80,220,120,.9)' : 'rgba(150,200,255,.7)';
     } else {
       wallBadge.style.display = 'none';
@@ -1756,7 +1784,7 @@ function selectFromList(id) {
       openColorPicker(e.node);
     } else {
       closeColorPicker();
-      setTip(`<b>${e.emoji} ${e.label}</b> seleccionado · Arrastra flechas de colores para mover · Q/E para rotar`);
+      setTip(`<b>${icono(e.emoji)} ${e.label}</b> seleccionado · Arrastra flechas de colores para mover · Q/E para rotar`);
     }
   }
 }
@@ -1772,17 +1800,17 @@ function cloneObj(id) {
   }
   // El concreto 20×20 no se puede duplicar
   if (src.type === 'concreto_slab_20') {
-    showLockedMessage('🪨 El concreto 20×20 no se puede duplicar. Si quieres uno nuevo, elimina el actual primero.');
+    showLockedMessage(icono('concreto') + ' El concreto 20×20 no se puede duplicar. Si quieres uno nuevo, elimina el actual primero.');
     return;
   }
   // Paredes con puerta o hueco de puerta NO se pueden duplicar
   if ((src.type === 'wall_block' || src.type === 'wall_madera') && src.node.userData?.wallMode === 'puerta') {
-    showLockedMessage('🚪 Las paredes con puerta o hueco de puerta no se pueden duplicar.');
+    showLockedMessage(icono('puerta') + ' Las paredes con puerta o hueco de puerta no se pueden duplicar.');
     return;
   }
   // Paredes con ventana o hueco de ventana NO se pueden duplicar
   if ((src.type === 'wall_block' || src.type === 'wall_madera') && src.node.userData?.wallMode === 'ventana') {
-    showLockedMessage('🪟 Las paredes con ventana o hueco de ventana no se pueden duplicar.');
+    showLockedMessage(icono('ventana') + ' Las paredes con ventana o hueco de ventana no se pueden duplicar.');
     return;
   }
   // Vitropiso: validar que no exceda los 400 m²
@@ -1790,7 +1818,7 @@ function cloneObj(id) {
     const srcArea = src.area || 0;
     const coveredArea = getVitropisoArea();
     if (coveredArea + srcArea > 400) {
-      showLockedMessage(`⚠ No se puede duplicar. Ya tienes ${coveredArea} m² cubiertos y este vitropiso añadiría ${srcArea} m² más, excediendo los 400 m².`);
+      showLockedMessage(`${icono('alerta')} No se puede duplicar. Ya tienes ${coveredArea} m² cubiertos y este vitropiso añadiría ${srcArea} m² más, excediendo los 400 m².`);
       return;
     }
   }
@@ -1905,7 +1933,7 @@ function cloneObj(id) {
     if (!colocarSinSolapar(root, cercanos)) {
       root.getChildMeshes().forEach(m => { if (shadowGen) shadowGen.removeShadowCaster(m); });
       root.dispose();
-      showLockedMessage('🧱 No hay espacio libre para clonar esto sin que se superponga con otro bloque o pared.');
+      showLockedMessage(icono('ladrillo') + ' No hay espacio libre para clonar esto sin que se superponga con otro bloque o pared.');
       return;
     }
   }
@@ -1926,7 +1954,7 @@ function cloneObj(id) {
   if (COLORABLE_TYPES.includes(src.type) || COLORABLE_TYPES.includes(src.type.replace('wall_', ''))) {
     openColorPicker(root);
   }
-  setTip(`<b>${src.emoji} ${src.label}</b> clonado · Muévelo con las flechas o teclas`);
+  setTip(`<b>${icono(src.emoji)} ${src.label}</b> clonado · Muévelo con las flechas o teclas`);
   recalcularObjetivos();
   marcarSucio();
 }
@@ -1966,7 +1994,7 @@ function deleteConcreto(id) {
     if (btnProg) { btnProg.disabled = true; btnProg.style.opacity = '0.45'; btnProg.title = 'Completa los pasos anteriores'; }
   }
   updateObjListUI();
-  setTip('🪨 Concreto eliminado. Vuelve a crearlo con el botón 🪨 Crear Concreto.');
+  setTip(icono('concreto') + ' Concreto eliminado. Vuelve a crearlo con el botón «Crear Concreto».');
   marcarSucio();
 }
 
@@ -1985,7 +2013,7 @@ function toggleNight() {
   isNight = !isNight;
   const btn = document.getElementById('btnNight');
   if (btn) {
-    btn.textContent = isNight ? '🌙 Noche' : '☀️ Día';
+    btn.innerHTML = isNight ? icono('luna') + ' Noche' : icono('sol') + ' Día';
     btn.classList.toggle('active', isNight);
   }
   applyLighting();
@@ -2017,13 +2045,13 @@ function applyLighting() {
 function openConcretoModal() {
   try { registrar('modal_abierto', { contexto: { modal: 'concreto' } }); } catch (e) { }
   if (!matematicasValidadas && !modoLibreActivo) {
-    showLockedMessage('⚠ Debes completar primero el módulo de Matemáticas. Haz clic en 📐 Calcular Área para desbloquear esta función.');
+    showLockedMessage(icono('alerta') + ' Debes completar primero el módulo de Matemáticas. Haz clic en «Calcular Área» para desbloquear esta función.');
     return;
   }
   // Verificar si ya existe la losa 20×20
   const slabExists = objList.some(o => o.type === 'concreto_slab_20');
   if (slabExists) {
-    showLockedMessage('🪨 ¡Ya tienes el concreto creado! Si quieres poner uno nuevo, elimínalo primero para poder volver a crearlo.');
+    showLockedMessage(icono('concreto') + ' ¡Ya tienes el concreto creado! Si quieres poner uno nuevo, elimínalo primero para poder volver a crearlo.');
     return;
   }
   // limpiar inputs
@@ -2083,16 +2111,16 @@ function concretoMezclar() {
 
   const errores = [];
   if (isNaN(vals.cemento) || vals.cemento !== CONCRETO_CORRECTO.cemento) {
-    errores.push(`❌ Cemento: debes ingresar <b>${CONCRETO_CORRECTO.cemento} m³</b> (1/6 de 6,000 m³)`);
+    errores.push(`${icono('x-circulo')} Cemento: debes ingresar <b>${CONCRETO_CORRECTO.cemento} m³</b> (1/6 de 6,000 m³)`);
   }
   if (isNaN(vals.arena) || vals.arena !== CONCRETO_CORRECTO.arena) {
-    errores.push(`❌ Arena: debes ingresar <b>${CONCRETO_CORRECTO.arena} m³</b> (2/6 de 6,000 m³)`);
+    errores.push(`${icono('x-circulo')} Arena: debes ingresar <b>${CONCRETO_CORRECTO.arena} m³</b> (2/6 de 6,000 m³)`);
   }
   if (isNaN(vals.grava) || vals.grava !== CONCRETO_CORRECTO.grava) {
-    errores.push(`❌ Grava: debes ingresar <b>${CONCRETO_CORRECTO.grava} m³</b> (3/6 de 6,000 m³)`);
+    errores.push(`${icono('x-circulo')} Grava: debes ingresar <b>${CONCRETO_CORRECTO.grava} m³</b> (3/6 de 6,000 m³)`);
   }
   if (isNaN(vals.agua) || vals.agua !== CONCRETO_CORRECTO.agua) {
-    errores.push(`❌ Agua: debes ingresar <b>${CONCRETO_CORRECTO.agua} m³</b> (10% de 6,000 m³)`);
+    errores.push(`${icono('x-circulo')} Agua: debes ingresar <b>${CONCRETO_CORRECTO.agua} m³</b> (10% de 6,000 m³)`);
   }
 
   const errEl = document.getElementById('cmat-error');
@@ -2164,7 +2192,7 @@ function concretoActualizarBarraLibre() {
 
 function concretoMezclarLibre() {
   if (objList.some(o => o.type === 'concreto_slab_20')) {
-    showLockedMessage('🪨 ¡Ya tienes el concreto creado! Si quieres poner uno nuevo, elimínalo primero para poder volver a crearlo.');
+    showLockedMessage(icono('concreto') + ' ¡Ya tienes el concreto creado! Si quieres poner uno nuevo, elimínalo primero para poder volver a crearlo.');
     return;
   }
   const entradas = concretoLeerEntradasLibre();
@@ -2183,7 +2211,7 @@ function concretoMezclarLibre() {
       });
     } catch (e) { }
     errEl.style.display = 'block';
-    errEl.innerHTML = r.errores.map(e => '❌ ' + e.mensaje).join('<br>');
+    errEl.innerHTML = r.errores.map(e => icono('x-circulo') + ' ' + e.mensaje).join('<br>');
     return;
   }
   errEl.style.display = 'none';
@@ -2212,7 +2240,7 @@ function aplicarTextosModalConcreto() {
   }
   const libre = modoLibreActivo;
   const nuevos = [
-    '📐 <b>Cantidad de material</b><br><span style="color:rgba(100,220,255,.9); font-size:16px; font-weight:700;">La eliges tú</span><br>' +
+    icono('escuadra') + ' <b>Cantidad de material</b><br><span style="color:rgba(100,220,255,.9); font-size:16px; font-weight:700;">La eliges tú</span><br>' +
     '<span style="font-size:10px; opacity:.7;">En construcción libre no hay un volumen obligatorio</span>',
     'Tú decides las cantidades',
     'Escribe cuántos m³ de cemento, arena, grava y agua quieres mezclar.<br><br>' +
@@ -2255,7 +2283,7 @@ function concretoFinalizar() {
   if (btnStormCreate) {
     btnStormCreate.disabled = true;
     btnStormCreate.style.opacity = '0.45';
-    btnStormCreate.title = '🪨 Ya tienes el concreto creado. Elimínalo primero para poder crearlo de nuevo.';
+    btnStormCreate.title = 'Ya tienes el concreto creado. Elimínalo primero para poder crearlo de nuevo.';
   }
   unlockPhase2();
   closeConcretoModal();
@@ -2268,11 +2296,11 @@ function validateHouse() {
   const hasCemento = objList.some(o =>
     o.type === 'concreto' || o.type === 'concreto_slab' || o.type === 'concreto_slab_20'
   );
-  if (!hasCemento) return { ok: false, msg: '⚠ La casa necesita el concreto base.' };
+  if (!hasCemento) return { ok: false, msg: 'La casa necesita el concreto base.' };
 
   // Requiere al menos una pared
   const hasParedes = objList.some(o => o.type === 'wall_block' || o.type === 'wall_madera');
-  if (!hasParedes) return { ok: false, msg: '⚠ La casa necesita al menos una pared.' };
+  if (!hasParedes) return { ok: false, msg: 'La casa necesita al menos una pared.' };
 
   // Requiere al menos un color aplicado — detecta cualquier material clonado/personalizado en paredes
   const hasColor = objList.some(o => {
@@ -2287,7 +2315,7 @@ function validateHouse() {
         (matName !== defaultName && matName !== '' && !matName.startsWith('wall'));
     });
   });
-  if (!hasColor) return { ok: false, msg: '⚠ La casa necesita al menos un color aplicado. Selecciona una pared y usa el selector de color.' };
+  if (!hasColor) return { ok: false, msg: 'La casa necesita al menos un color aplicado. Selecciona una pared y usa el selector de color.' };
 
   return { ok: true };
 }
@@ -2308,19 +2336,19 @@ let progBlocksUsed = new Set(); // IDs de bloques ya usados
 let progSequence = []; // secuencia de bloques arrastrados al workspace
 
 const BLOCK_META = {
-  if: { type: 'structure', label: '🔀 Si (If)', color: '#f59e0b', desc: 'if' },
-  else: { type: 'structure', label: '↩️ Sino (Else)', color: '#f59e0b', desc: 'else' },
-  es_dia: { type: 'condition', label: '☀️ Es de día', color: '#3b82f6', desc: 'esDia()' },
-  es_noche: { type: 'condition', label: '🌙 Es de noche', color: '#3b82f6', desc: 'esNoche()' },
-  enciende_foco: { type: 'action', label: '💡 Enciende foco', color: '#22c55e', desc: 'encendeFoco()' },
-  apaga_foco: { type: 'action', label: '🔆 Apaga foco', color: '#22c55e', desc: 'apagaFoco()' },
+  if: { type: 'structure', label: icono('bifurcacion') + ' Si (If)', color: '#f59e0b', desc: 'if' },
+  else: { type: 'structure', label: icono('retorno') + ' Sino (Else)', color: '#f59e0b', desc: 'else' },
+  es_dia: { type: 'condition', label: icono('sol') + ' Es de día', color: '#3b82f6', desc: 'esDia()' },
+  es_noche: { type: 'condition', label: icono('luna') + ' Es de noche', color: '#3b82f6', desc: 'esNoche()' },
+  enciende_foco: { type: 'action', label: icono('foco') + ' Enciende foco', color: '#22c55e', desc: 'encendeFoco()' },
+  apaga_foco: { type: 'action', label: icono('foco-apagado') + ' Apaga foco', color: '#22c55e', desc: 'apagaFoco()' },
 };
 
 function openProgramar() {
   if (buildPhase < 4 && !modoLibreActivo) {
     const walls = countWalls();
     const remaining = 4 - walls;
-    showLockedMessage('🔒 Necesitas construir al menos 4 paredes para desbloquear la programación. Te faltan ' + remaining + ' pared(es).');
+    showLockedMessage(icono('candado') + ' Necesitas construir al menos 4 paredes para desbloquear la programación. Te faltan ' + remaining + ' pared(es).');
     return;
   }
   document.getElementById('prog-overlay').classList.add('open');
@@ -2348,7 +2376,7 @@ function dropBlockNew(e) {
   const blockId = e.dataTransfer.getData('prog-block-id');
   if (!blockId || !BLOCK_META[blockId]) return;
   if (progBlocksUsed.has(blockId)) {
-    showLockedMessage('⚠ Este bloque ya fue usado. Cada bloque solo puede usarse una vez.');
+    showLockedMessage(icono('alerta') + ' Este bloque ya fue usado. Cada bloque solo puede usarse una vez.');
     return;
   }
   progBlocksUsed.add(blockId);
@@ -2373,7 +2401,7 @@ function renderProgWorkspace() {
     const meta = BLOCK_META[bid];
     return `<div class="prog-ws-block ${meta.type}" style="--bcolor:${meta.color}">
       <span>${meta.label}</span>
-      <button class="prog-ws-del" onclick="removeProgBlock(${i})" title="Quitar">✕</button>
+      <button class="prog-ws-del" onclick="removeProgBlock(${i})" title="Quitar">${icono('x')}</button>
     </div>`;
   }).join('');
 }
@@ -2447,7 +2475,7 @@ function renderPseudocode() {
 function runProgramNew() {
   const outEl = document.getElementById('prog-output-new');
   if (progSequence.length === 0) {
-    outEl.innerHTML = '<div class="prog-out-warn">⚠ Agrega bloques al programa antes de ejecutar.</div>';
+    outEl.innerHTML = '<div class="prog-out-warn">' + icono('alerta') + ' Agrega bloques al programa antes de ejecutar.</div>';
     return;
   }
   // Parsear la secuencia: buscar pares if/condicion/accion y else/accion
@@ -2462,26 +2490,26 @@ function runProgramNew() {
         const action = progSequence[i + 2];
         if (condTrue && action && BLOCK_META[action]?.type === 'action') {
           execActionNew(action);
-          msgs.push(`<div class="prog-out-ok">✅ <b>${BLOCK_META[b].label}</b> ${BLOCK_META[cond].label} → <b>${BLOCK_META[action].label}</b> ejecutado</div>`);
+          msgs.push(`<div class="prog-out-ok">${icono('check-circulo')} <b>${BLOCK_META[b].label}</b> ${BLOCK_META[cond].label} → <b>${BLOCK_META[action].label}</b> ejecutado</div>`);
           executed = true;
           i += 3;
           // check else
           if (progSequence[i] === 'else') {
             const elseAction = progSequence[i + 1];
             if (elseAction && BLOCK_META[elseAction]?.type === 'action') {
-              msgs.push(`<div class="prog-out-skip">⏭ Sino → ${BLOCK_META[elseAction].label} (no ejecutado)</div>`);
+              msgs.push(`<div class="prog-out-skip">${icono('saltar')} Sino → ${BLOCK_META[elseAction].label} (no ejecutado)</div>`);
               i += 2;
             } else { i++; }
           }
         } else if (!condTrue) {
-          msgs.push(`<div class="prog-out-skip">⏭ <b>${BLOCK_META[b].label}</b> ${BLOCK_META[cond].label} → condición falsa</div>`);
+          msgs.push(`<div class="prog-out-skip">${icono('saltar')} <b>${BLOCK_META[b].label}</b> ${BLOCK_META[cond].label} → condición falsa</div>`);
           i += 3;
           // execute else
           if (progSequence[i] === 'else') {
             const elseAction = progSequence[i + 1];
             if (elseAction && BLOCK_META[elseAction]?.type === 'action') {
               execActionNew(elseAction);
-              msgs.push(`<div class="prog-out-ok">✅ Sino → <b>${BLOCK_META[elseAction].label}</b> ejecutado</div>`);
+              msgs.push(`<div class="prog-out-ok">${icono('check-circulo')} Sino → <b>${BLOCK_META[elseAction].label}</b> ejecutado</div>`);
               executed = true;
               i += 2;
             } else { i++; }
@@ -2491,9 +2519,9 @@ function runProgramNew() {
     } else { i++; }
   }
   if (msgs.length === 0) {
-    outEl.innerHTML = '<div class="prog-out-warn">⚠ El programa no tiene estructura válida. Usa: Si → Condición → Acción</div>';
+    outEl.innerHTML = '<div class="prog-out-warn">' + icono('alerta') + ' El programa no tiene estructura válida. Usa: Si → Condición → Acción</div>';
   } else {
-    outEl.innerHTML = msgs.join('') + (executed ? '<div class="prog-out-ok" style="margin-top:6px">🎉 ¡Programa ejecutado!</div>' : '');
+    outEl.innerHTML = msgs.join('') + (executed ? '<div class="prog-out-ok" style="margin-top:6px">' + icono('destellos') + ' ¡Programa ejecutado!</div>' : '');
   }
   try {
     registrar('programa_ejecutado', {
@@ -2570,10 +2598,10 @@ function execRulesByTriggerNew(trigger) {
 
 // ─── SISTEMA ANTIGUO (compatibilidad) ────────────────────────────────────────
 const TRIGGER_LABELS = {
-  puerta_abre: '🚪 Puerta se abre', puerta_cierra: '🚪 Puerta se cierra', es_de_noche: '🌙 Es de noche'
+  puerta_abre: 'Puerta se abre', puerta_cierra: 'Puerta se cierra', es_de_noche: 'Es de noche'
 };
 const ACTION_LABELS = {
-  encender_luz: '💡 Encender luz', apagar_luz: '🔆 Apagar luz', activar_alarma: '🚨 Activar alarma'
+  encender_luz: 'Encender luz', apagar_luz: 'Apagar luz', activar_alarma: 'Activar alarma'
 };
 
 function dropBlock(e) {
@@ -2719,7 +2747,7 @@ function wpUpdate() {
 
   if (cobertura.estado === 'completo') {
     if (previewEl) { previewEl.style.left = '100%'; previewEl.style.width = '0%'; }
-    if (msgEl) { msgEl.textContent = '✅ ¡Piso completo! 400 / 400 m²'; msgEl.className = 'ok'; }
+    if (msgEl) { msgEl.textContent = '¡Piso completo! 400 / 400 m²'; msgEl.className = 'ok'; }
     if (btn) btn.disabled = true;
   } else if (cobertura.estado === 'excede') {
     const maxAllowed = cobertura.maxPermitido;
@@ -2728,7 +2756,7 @@ function wpUpdate() {
       previewEl.style.width = Math.min((newArea / total) * 100, 100) + '%';
       previewEl.style.background = 'rgba(255,80,80,.3)';
     }
-    if (msgEl) { msgEl.textContent = `⚠ Se excede el área. Solo quedan ${maxAllowed} m² libres.`; msgEl.className = 'over'; }
+    if (msgEl) { msgEl.textContent = `Se excede el área. Solo quedan ${maxAllowed} m² libres.`; msgEl.className = 'over'; }
     if (btn) btn.disabled = true;
   } else {
     if (previewEl) {
@@ -2738,7 +2766,7 @@ function wpUpdate() {
     }
     if (msgEl) {
       msgEl.textContent = cobertura.exacto
-        ? `✅ ¡Perfecto! Completarás los 400 m²`
+        ? `¡Perfecto! Completarás los 400 m²`
         : `Quedarán ${cobertura.quedan} m² por cubrir`;
       msgEl.className = cobertura.exacto ? 'ok' : '';
     }
@@ -2771,7 +2799,7 @@ function buildFloor() {
   const coveredArea = getVitropisoArea();
 
   if (coveredArea + newArea > 400) {
-    showLockedMessage(`⚠ No cabe. Solo quedan ${400 - coveredArea} m² libres de los 400 m² totales.`);
+    showLockedMessage(`${icono('alerta')} No cabe. Solo quedan ${400 - coveredArea} m² libres de los 400 m² totales.`);
     return;
   }
 
@@ -2782,7 +2810,7 @@ function buildFloor() {
   for (const existing of existingFloors) {
     const eb = getFloorBounds(existing);
     if (boundsOverlap(newBounds, eb)) {
-      showLockedMessage('⚠ Se empalmaría con un vitropiso ya colocado. Mueve el anterior antes de colocar otro.');
+      showLockedMessage(icono('alerta') + ' Se empalmaría con un vitropiso ya colocado. Mueve el anterior antes de colocar otro.');
       return;
     }
   }
@@ -2831,10 +2859,10 @@ function buildFloor() {
 
   const totalCovered = getVitropisoArea();
   if (totalCovered >= 400) {
-    setTip('✅ ¡Vitropiso completo! Toda la losa está cubierta. Ya puedes construir las paredes.');
+    setTip(icono('check-circulo') + ' ¡Vitropiso completo! Toda la losa está cubierta. Ya puedes construir las paredes.');
     unlockPhase2();
   } else {
-    setTip(`🔷 Vitropiso ${w}×${d} colocado · Faltan ${400 - totalCovered} m² por cubrir`);
+    setTip(`${icono('vitropiso')} Vitropiso ${w}×${d} colocado · Faltan ${400 - totalCovered} m² por cubrir`);
   }
   closeWallBuilder();
   try {
@@ -2888,7 +2916,7 @@ function applyColorPicker() {
 function confirmColorPicker() {
   applyColorPicker();
   closeColorPicker();
-  setTip('🎨 Color aplicado · Selecciona otro elemento para cambiar su color');
+  setTip(icono('paleta') + ' Color aplicado · Selecciona otro elemento para cambiar su color');
   marcarSucio();
 }
 
@@ -2915,7 +2943,7 @@ function openWallBuilder() {
   const vr = document.getElementById('wb-vent-count-row');
   if (vr) vr.style.display = 'none';
   const btn = document.getElementById('wb-build-btn');
-  if (btn) btn.textContent = '⬆ Construir Pared';
+  if (btn) btn.innerHTML = icono('flecha-arriba') + ' Construir Pared';
   // Actualizar estado de tarjetas según disponibilidad
   updateModeCardStates();
   wbUpdate();
@@ -2955,10 +2983,10 @@ function wbUpdate() {
   const btn = document.getElementById('wb-build-btn');
   if (wbWallMode === 'puerta' && w < 3) {
     btn.disabled = true;
-    document.getElementById('wb-preview-warn').textContent = '⚠ Necesitas al menos 3 columnas para una pared con puerta.';
+    document.getElementById('wb-preview-warn').textContent = 'Necesitas al menos 3 columnas para una pared con puerta.';
   } else if (wbWallMode === 'ventana' && w < (wbVentanasCount === 2 ? 5 : 3)) {
     btn.disabled = true;
-    document.getElementById('wb-preview-warn').textContent = '⚠ Necesitas más columnas para ' + wbVentanasCount + ' ventana(s).';
+    document.getElementById('wb-preview-warn').textContent = 'Necesitas más columnas para ' + wbVentanasCount + ' ventana(s).';
   } else {
     btn.disabled = false;
     document.getElementById('wb-preview-warn').textContent = '';
@@ -3011,9 +3039,9 @@ function renderWallPreview(w, h, mat, mode, ventCount) {
         cells += `<rect x="${x + 1}" y="${y + 1}" width="${cellW - 2}" height="${cellH - 2}" fill="${hColor}" fill-opacity="0.35" stroke="${hStroke}" stroke-width="1" rx="1"/>`;
         // Icono pequeño en el centro del hueco
         if (mode === 'puerta' && row === 0 && col === Math.floor(w / 2)) {
-          cells += `<text x="${x + cellW / 2}" y="${y + cellH / 2 + 3}" font-size="${Math.min(10, cellH - 2)}" text-anchor="middle" fill="#fbbf24">🚪</text>`;
+          { const s = Math.min(10, cellH - 2); cells += `<svg x="${x + (cellW - s) / 2}" y="${y + (cellH - s) / 2}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"><path d="M18 20V6a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v14M2 20h20M14 12v.01"/></svg>`; }
         } else if (mode === 'ventana' && row === Math.max(1, h - 2)) {
-          cells += `<text x="${x + cellW / 2}" y="${y + cellH / 2 + 3}" font-size="${Math.min(9, cellH - 2)}" text-anchor="middle" fill="#67e8f9">🪟</text>`;
+          { const s = Math.min(9, cellH - 2); cells += `<svg x="${x + (cellW - s) / 2}" y="${y + (cellH - s) / 2}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="#67e8f9" stroke-width="2.5" stroke-linecap="round"><path d="M4 3h16v16H4zM12 3v16M4 11h16"/></svg>`; }
         }
       } else {
         cells += `<rect x="${x + 1}" y="${y + 1}" width="${cellW - 2}" height="${cellH - 2}" fill="${blockColor}" stroke="${blockStroke}" stroke-width="0.8" rx="1"/>`;
@@ -3026,11 +3054,11 @@ function renderWallPreview(w, h, mat, mode, ventCount) {
 function wbSelectMode(mode) {
   // Verificar límites antes de seleccionar
   if (mode === 'puerta' && puertas_colocadas >= MAX_PUERTAS) {
-    showLockedMessage('🚪 Ya usaste las ' + MAX_PUERTAS + ' puertas permitidas. No puedes agregar más.');
+    showLockedMessage(icono('puerta') + ' Ya usaste las ' + MAX_PUERTAS + ' puertas permitidas. No puedes agregar más.');
     return;
   }
   if (mode === 'ventana' && ventanas_colocadas >= MAX_VENTANAS) {
-    showLockedMessage('🪟 Ya usaste las ' + MAX_VENTANAS + ' ventanas permitidas. No puedes agregar más.');
+    showLockedMessage(icono('ventana') + ' Ya usaste las ' + MAX_VENTANAS + ' ventanas permitidas. No puedes agregar más.');
     return;
   }
   wbWallMode = mode;
@@ -3054,9 +3082,9 @@ function wbSelectMode(mode) {
   // Actualizar etiqueta del botón
   const btn = document.getElementById('wb-build-btn');
   if (btn) {
-    btn.textContent = mode === 'simple' ? '⬆ Construir Pared'
-      : mode === 'puerta' ? '⬆ Construir Pared con Puerta'
-        : '⬆ Construir Pared con Ventana(s)';
+    btn.innerHTML = icono('flecha-arriba') + (mode === 'simple' ? ' Construir Pared'
+      : mode === 'puerta' ? ' Construir Pared con Puerta'
+        : ' Construir Pared con Ventana(s)');
   }
   wbUpdate();
 }
@@ -3081,17 +3109,17 @@ function buildWall() {
   // Validaciones de modo
   if (mode === 'puerta') {
     if (puertas_colocadas >= MAX_PUERTAS) {
-      showLockedMessage('🚪 Ya alcanzaste el límite de ' + MAX_PUERTAS + ' puertas.'); return;
+      showLockedMessage(icono('puerta') + ' Ya alcanzaste el límite de ' + MAX_PUERTAS + ' puertas.'); return;
     }
-    if (w < 3) { showLockedMessage('⚠ La pared con puerta necesita al menos 3 columnas de ancho.'); return; }
-    if (h < 4) { showLockedMessage('⚠ La pared con puerta necesita al menos 4 filas de alto.'); return; }
+    if (w < 3) { showLockedMessage(icono('alerta') + ' La pared con puerta necesita al menos 3 columnas de ancho.'); return; }
+    if (h < 4) { showLockedMessage(icono('alerta') + ' La pared con puerta necesita al menos 4 filas de alto.'); return; }
   }
   if (mode === 'ventana') {
     if (ventanas_colocadas >= MAX_VENTANAS) {
-      showLockedMessage('🪟 Ya alcanzaste el límite de ' + MAX_VENTANAS + ' ventanas.'); return;
+      showLockedMessage(icono('ventana') + ' Ya alcanzaste el límite de ' + MAX_VENTANAS + ' ventanas.'); return;
     }
     const minW = wbVentanasCount === 2 ? 5 : 3;
-    if (w < minW) { showLockedMessage('⚠ Necesitas al menos ' + minW + ' columnas para ' + wbVentanasCount + ' ventana(s).'); return; }
+    if (w < minW) { showLockedMessage(icono('alerta') + ' Necesitas al menos ' + minW + ' columnas para ' + wbVentanasCount + ' ventana(s).'); return; }
   }
 
   const id = objIdCounter++;
@@ -3154,7 +3182,7 @@ function buildWall() {
   if (!colocarSinSolapar(root, huecosLibres)) {
     root.getChildMeshes().forEach(m => { if (shadowGen) shadowGen.removeShadowCaster(m); });
     root.dispose();
-    showLockedMessage('🧱 No hay espacio libre para construir otra pared sin que se superponga con las existentes.');
+    showLockedMessage(icono('ladrillo') + ' No hay espacio libre para construir otra pared sin que se superponga con las existentes.');
     return;
   }
 
@@ -3209,7 +3237,7 @@ function buildWall() {
 
   updateOpeningCounters();
 
-  const modeTag = mode === 'puerta' ? ' + 🚪 Puerta' : mode === 'ventana' ? ` + 🪟 ${wbVentanasCount} Ventana(s)` : '';
+  const modeTag = mode === 'puerta' ? ' + Puerta' : mode === 'ventana' ? ` + ${wbVentanasCount} Ventana(s)` : '';
   const matName = LABELS[type];
   const label = `Pared ${matName} ${w}×${h}${modeTag}`;
   const emoji = EMOJIS[type];
@@ -3220,10 +3248,10 @@ function buildWall() {
   const doorH = (Math.min(4, h) * bH).toFixed(2);
   const winH = (Math.min(2, h - 1) * bH).toFixed(2);
   const dimMsg = mode === 'puerta'
-    ? `📐 <b>Puerta:</b> 1.00 m ancho × ${doorH} m alto · <b>La pared:</b> ${(w * bW).toFixed(1)} m × ${(h * bH).toFixed(1)} m`
+    ? `${icono('escuadra')} <b>Puerta:</b> 1.00 m ancho × ${doorH} m alto · <b>La pared:</b> ${(w * bW).toFixed(1)} m × ${(h * bH).toFixed(1)} m`
     : mode === 'ventana'
-      ? `📐 <b>Ventana(s):</b> 1.00 m ancho × ${winH} m alto · <b>La pared:</b> ${(w * bW).toFixed(1)} m × ${(h * bH).toFixed(1)} m`
-      : `📐 <b>Pared:</b> ${(w * bW).toFixed(1)} m ancho × ${(h * bH).toFixed(1)} m alto · ${w * h} bloques`;
+      ? `${icono('escuadra')} <b>Ventana(s):</b> 1.00 m ancho × ${winH} m alto · <b>La pared:</b> ${(w * bW).toFixed(1)} m × ${(h * bH).toFixed(1)} m`
+      : `${icono('escuadra')} <b>Pared:</b> ${(w * bW).toFixed(1)} m ancho × ${(h * bH).toFixed(1)} m alto · ${w * h} bloques`;
 
   clampToZone(root);
   updateObjListUI();
@@ -3232,7 +3260,7 @@ function buildWall() {
   // Desbloquear Programar cuando haya al menos 4 paredes
   if (buildPhase < 4 && countWalls() >= 4) unlockAll();
 
-  showSuccessMessage('✅ ¡Pared construida!<br>' + dimMsg);
+  showSuccessMessage(icono('check-circulo') + ' ¡Pared construida!<br>' + dimMsg);
   setTip(`<b>${emoji} ${label}</b> lista · Q/E rotar · R/F inclinar · Arrastra flechas para mover`);
   try {
     registrar('pared_construida', {
@@ -3256,38 +3284,38 @@ const ROOF_SHAPES = {
     id: 'plano',
     label: 'Techo Plano',
     desc: 'Cubierta horizontal uniforme con alero perimetral',
-    icon: '🟦',
+    icon: 'techo-plano',
     isFlat: true
   },
   dos_aguas: {
     id: 'dos_aguas',
     label: 'A Dos Aguas',
     desc: 'Dos vertientes inclinadas unidas en cumbrera central',
-    icon: '⛺',
+    icon: 'techo-dos-aguas',
     isFlat: false
   },
   cuatro_aguas: {
     id: 'cuatro_aguas',
     label: 'A Cuatro Aguas',
     desc: 'Cubierta inclinada hacia los cuatro costados con limatesas',
-    icon: '🏛️',
+    icon: 'techo-cuatro-aguas',
     isFlat: false
   },
   una_agua: {
     id: 'una_agua',
     label: 'A Una Agua',
     desc: 'Superficie única inclinada para rápido desagüe',
-    icon: '📐',
+    icon: 'techo-una-agua',
     isFlat: false
   }
 };
 
 const ROOF_MATERIALS = {
   // Fase 4: label e icon salen de MATERIALES (mismos valores); id y colorHex son propios del techo.
-  concreto: { id: 'concreto', label: MATERIALES.concreto.label, icon: MATERIALES.concreto.emoji, colorHex: '#9ca3af' },
-  madera: { id: 'madera', label: MATERIALES.madera.label, icon: MATERIALES.madera.emoji, colorHex: '#92400e' },
-  lamina: { id: 'lamina', label: MATERIALES.lamina.label, icon: MATERIALES.lamina.emoji, colorHex: '#64748b' },
-  teja: { id: 'teja', label: MATERIALES.teja.label, icon: MATERIALES.teja.emoji, colorHex: '#ea580c' }
+  concreto: { id: 'concreto', label: MATERIALES.concreto.label, icon: MATERIALES.concreto.icono, colorHex: '#9ca3af' },
+  madera: { id: 'madera', label: MATERIALES.madera.label, icon: MATERIALES.madera.icono, colorHex: '#92400e' },
+  lamina: { id: 'lamina', label: MATERIALES.lamina.label, icon: MATERIALES.lamina.icono, colorHex: '#64748b' },
+  teja: { id: 'teja', label: MATERIALES.teja.label, icon: MATERIALES.teja.icono, colorHex: '#ea580c' }
 };
 
 function getRoofMaterial(matKey) {
@@ -3824,7 +3852,7 @@ function buildRoof() {
   const shapeConfig = ROOF_SHAPES[shape] || ROOF_SHAPES.plano;
   const matConfig = ROOF_MATERIALS[matKey] || ROOF_MATERIALS.teja;
   const label = `${shapeConfig.label} (${matConfig.label}) ${w.toFixed(1)}×${d.toFixed(1)}`;
-  const emoji = '🏠';
+  const emoji = 'casa';
 
   let calcArea = w * d;
   if (shape === 'dos_aguas') calcArea = 2 * Math.hypot(w / 2, h) * d;
@@ -3863,8 +3891,8 @@ function buildRoof() {
   selectObject(root);
   closeWallBuilder();
 
-  showSuccessMessage(`✅ ¡Techo construido!<br>📐 <b>${label}</b> · Cubierta: ${calcArea.toFixed(1)} m²`);
-  setTip(`<b>🏠 ${label}</b> colocada sobre la vivienda · Arrastra flechas para ajustar posición · Q/E rotar · ✕ Eliminar para rehacer`);
+  showSuccessMessage(`${icono('check-circulo')} ¡Techo construido!<br>${icono('escuadra')} <b>${label}</b> · Cubierta: ${calcArea.toFixed(1)} m²`);
+  setTip(`<b>${icono('casa')} ${label}</b> colocada sobre la vivienda · Arrastra flechas para ajustar posición · Q/E rotar · ${icono('x')} Eliminar para rehacer`);
 
   try {
     registrar('techo_construido', {
@@ -3910,7 +3938,7 @@ function reconstructRoof(o) {
   const shapeConfig = ROOF_SHAPES[shape] || ROOF_SHAPES.plano;
   const matConfig = ROOF_MATERIALS[matKey] || ROOF_MATERIALS.teja;
   const label = `${shapeConfig.label} (${matConfig.label}) ${w}×${d}`;
-  const emoji = '🏠';
+  const emoji = 'casa';
 
   root.userData = {
     id: o.id,
@@ -3975,7 +4003,7 @@ function setSaveBadge(estado) {
   const el = document.getElementById('save-badge');
   if (!el) return;
   el.className = 'save-badge ' + estado;
-  el.textContent = { guardando: '⏳ Guardando…', ok: '✓ Guardado', pendiente: '● Cambios sin guardar', error: '⚠ Error al guardar' }[estado] || '';
+  el.innerHTML = { guardando: icono('reloj-arena') + ' Guardando…', ok: icono('check') + ' Guardado', pendiente: icono('punto') + ' Cambios sin guardar', error: icono('alerta') + ' Error al guardar' }[estado] || '';
 }
 document.addEventListener('guardado:guardando', () => setSaveBadge('guardando'));
 document.addEventListener('guardado:ok', () => setSaveBadge('ok'));
@@ -4009,6 +4037,13 @@ document.addEventListener('guardado:error', () => setSaveBadge('error'));
   window.addEventListener('pointerup', () => { dragging = false; });
 })();
 
+// Confirmación con la ventana del simulador (scripts/sim-interfaz.js → window.steamConfirmar); si ese módulo no cargó,
+// usa el confirm() del navegador de siempre con el texto original. Devuelve una promesa con true/false.
+function confirmarSimulador(opciones, textoNativo) {
+  if (typeof window.steamConfirmar === 'function') return window.steamConfirmar(opciones);
+  return Promise.resolve(confirm(textoNativo));
+}
+
 // ── Entrega de la casa (desbloquea el Cuestionario en learn.html) ──
 let entregando = false; // evita entregas simultáneas (doble clic)
 async function entregarCasa() {
@@ -4018,7 +4053,12 @@ async function entregarCasa() {
     return;
   }
   if (entregando) return;
-  if (!confirm('¿Entregar tu casa? Esto desbloqueará el Cuestionario del Proyecto en tu ruta de aprendizaje. Podrás seguir editando después si quieres.')) return;
+  // Respaldo original: if (!confirm('¿Entregar tu casa? Esto desbloqueará el Cuestionario del Proyecto en tu ruta de aprendizaje. Podrás seguir editando después si quieres.')) return;
+  const entregar = await confirmarSimulador({
+    titulo: '¿Entregar tu casa?', icono: 'entregar', aceptar: 'Sí, entregar', cancelar: 'Todavía no',
+    mensaje: 'Esto desbloqueará el Cuestionario del Proyecto en tu ruta de aprendizaje. Podrás seguir editando después si quieres.',
+  }, '¿Entregar tu casa? Esto desbloqueará el Cuestionario del Proyecto en tu ruta de aprendizaje. Podrás seguir editando después si quieres.');
+  if (!entregar || entregando) return;
 
   entregando = true;
   try {
@@ -4032,9 +4072,10 @@ async function entregarCasa() {
     if (!res.ok) throw new Error((await res.json()).error || res.status);
     btn.classList.add('entregado');
     btn.title = 'Ya entregada';
-    showSuccessMessage('🎉 ¡Casa entregada! Ya puedes ir al Cuestionario del Proyecto.');
+    showSuccessMessage(icono('destellos') + ' ¡Casa entregada! Ya puedes ir al Cuestionario del Proyecto.');
   } catch (e) {
-    showLockedMessage('No se pudo entregar: ' + e.message + '. Verifica que tu casa esté guardada.');
+    const detalle = String(e.message).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); // showLockedMessage usa innerHTML
+    showLockedMessage(icono('alerta') + ' No se pudo entregar: ' + detalle + '. Verifica que tu casa esté guardada.');
   } finally {
     entregando = false;
   }
@@ -4049,7 +4090,7 @@ function sincronizarCatalogoVisual(doc = document, datos = MATERIALES) {
     const m = datos[clave];
     if (!item || !m) return;
     const ico = item.querySelector('.ico');
-    if (ico) ico.textContent = m.emoji;
+    if (ico) ico.innerHTML = icono(m.icono);
     for (const n of item.childNodes) {
       if (n.nodeType === 3 && n.nodeValue.trim()) { n.nodeValue = n.nodeValue.replace(/\S(?:[\s\S]*\S)?/, () => m.label); break; }
     }
@@ -4057,7 +4098,7 @@ function sincronizarCatalogoVisual(doc = document, datos = MATERIALES) {
   ['#wb-mat-options', '#roof-mat-options'].forEach(sel => {
     doc.querySelectorAll(sel + ' .wb-opt[data-mat]').forEach(el => {
       const m = datos[el.dataset.mat];
-      if (m) el.textContent = `${m.emoji} ${m.label}`;
+      if (m) el.innerHTML = `${icono(m.icono)} ${m.label}`;
     });
   });
   const info = doc.getElementById('roof-info-mat'); // la selección inicial del techo es 'teja'
@@ -4095,7 +4136,7 @@ function showLockedMessage(msg) {
     `;
     document.body.appendChild(toast);
   }
-  toast.textContent = msg;
+  toast.innerHTML = msg;   // admite iconos (icono()); los mensajes son textos fijos del simulador
   toast.style.opacity = '1';
   toast.style.display = 'block';
   clearTimeout(toast._timer);
@@ -4192,7 +4233,7 @@ function setupBlockContextMenu() {
     display:flex; align-items:center; gap:8px; transition:background .15s;
     border-radius:8px; margin:2px 4px;
   `;
-  cutBtn.textContent = '✂️ Cortar bloque';
+  cutBtn.innerHTML = icono('tijeras') + ' Cortar bloque';
   cutBtn.addEventListener('mouseenter', () => { cutBtn.style.background = 'rgba(80,140,255,.25)'; });
   cutBtn.addEventListener('mouseleave', () => { cutBtn.style.background = 'transparent'; });
   menu.appendChild(cutBtn);
@@ -4253,7 +4294,7 @@ function setupBlockContextMenu() {
     ">
       <!-- Título -->
       <div style="font-size:15px; font-weight:600; margin-bottom:6px; display:flex; align-items:center; gap:8px;">
-        ✂️ Cortar bloque
+        ${icono('tijeras')} Cortar bloque
       </div>
       <div style="margin-bottom:14px; color:rgba(180,195,225,.7); font-size:12px;">
         Desliza para elegir el tamaño del bloque resultante:
@@ -4328,7 +4369,7 @@ function setupBlockContextMenu() {
         background:rgba(255,60,60,.12); border:1px solid rgba(255,80,80,.35);
         color:rgba(255,170,170,.95); font-size:11px; text-align:center;
       ">
-        ⚠️ Este tamaño causa colisión con otro bloque
+        ${icono('alerta')} Este tamaño causa colisión con otro bloque
       </div>
 
       <!-- Botones -->
@@ -4342,7 +4383,7 @@ function setupBlockContextMenu() {
           padding:8px 18px; border-radius:8px; border:1px solid rgba(90,140,255,.5);
           background:rgba(60,110,220,.5); color:rgba(230,240,255,.95); cursor:pointer;
           font-size:12px; font-weight:600; transition:background .15s;
-        ">✂️ Cortar</button>
+        ">${icono('tijeras')} Cortar</button>
       </div>
     </div>
   `;
@@ -4509,7 +4550,7 @@ function setupBlockContextMenu() {
     selectObject(ctxTarget);
     const realSize = (currentOrigWidth * factor).toFixed(2);
     const lbl = ctxTarget.userData?.type === 'block' ? 'Block' : 'Madera';
-    setTip(`✂️ <b>${lbl}</b> cortado a ${realSize} m (${pct}% del ancho original)`);
+    setTip(`${icono('tijeras')} <b>${lbl}</b> cortado a ${realSize} m (${pct}% del ancho original)`);
     closeCutModal();
   });
 
@@ -4638,8 +4679,8 @@ function updateOpeningCounters() {
   const badge = document.getElementById('opening-counters');
   if (badge) {
     badge.innerHTML =
-      `<span class="${puertas_colocadas >= MAX_PUERTAS ? 'oc-done' : ''}">🚪 ${puertas_colocadas}/${MAX_PUERTAS}</span>` +
-      `<span class="${ventanas_colocadas >= MAX_VENTANAS ? 'oc-done' : ''}">🪟 ${ventanas_colocadas}/${MAX_VENTANAS}</span>`;
+      `<span class="${puertas_colocadas >= MAX_PUERTAS ? 'oc-done' : ''}">${icono('puerta')} ${puertas_colocadas}/${MAX_PUERTAS}</span>` +
+      `<span class="${ventanas_colocadas >= MAX_VENTANAS ? 'oc-done' : ''}">${icono('ventana')} ${ventanas_colocadas}/${MAX_VENTANAS}</span>`;
   }
   updateModeCardStates();
 }
@@ -4662,7 +4703,7 @@ function updateModeCardStates() {
 
 function openMatematicasModalGuarded() {
   if (matematicasValidadas) {
-    showSuccessMessage(' ¡Ya completaste este objetivo! Las matemáticas están validadas. Continúa construyendo tu casa 😊');
+    showSuccessMessage(icono('check-circulo') + ' ¡Ya completaste este objetivo! Las matemáticas están validadas. Continúa construyendo tu casa.');
     return;
   }
   openMatematicasModal();
@@ -4934,16 +4975,16 @@ function crearGeometriaExcavacion(largo, ancho, profundidad, conFeedback = true,
   const btnExc = document.getElementById('btnExcavacion');
   if (btnExc) {
     btnExc.classList.add('completed');
-    btnExc.innerHTML = '⛏️ Excavación ✓';
+    btnExc.innerHTML = icono('pala') + ' Excavación ' + icono('check');
     btnExc.title = `Excavación activa: ${L.toFixed(1)}×${W.toFixed(1)}×${D.toFixed(1)} m (${vol.toFixed(1)} m³)`;
   }
 
   if (conFeedback) {
     showSuccessMessage(
-      `⛏️ <b>¡Excavación realizada con éxito!</b><br>` +
+      `${icono('pala')} <b>¡Excavación realizada con éxito!</b><br>` +
       `Dimensiones: <b>${L.toFixed(2)} × ${W.toFixed(2)} × ${D.toFixed(2)} m</b> · Volumen retirado: <b>${vol.toFixed(2)} m³</b>`
     );
-    setTip(`⛏️ Excavación completada · Volumen: <b>${vol.toFixed(1)} m³</b> · Tierra retirada apilada a un costado.`);
+    setTip(`${icono('pala')} Excavación completada · Volumen: <b>${vol.toFixed(1)} m³</b> · Tierra retirada apilada a un costado.`);
     try {
       registrar('excavacion_realizada', {
         contexto: { largo: L, ancho: W, profundidad: D, volumen: vol, ...contextoSueloExcavacion(excavacionData) } // F3: tipo_suelo, porcentaje_retiro, volumen_suelto, viajes
@@ -4969,7 +5010,7 @@ function eliminarGeometriaExcavacion(notificar = true) {
   const btnExc = document.getElementById('btnExcavacion');
   if (btnExc) {
     btnExc.classList.remove('completed');
-    btnExc.innerHTML = '⛏️ Excavación';
+    btnExc.innerHTML = icono('pala') + ' Excavación';
     btnExc.title = 'Etapa 1: Excavación y preparación del terreno';
   }
 
@@ -5001,7 +5042,7 @@ function openExcavacionModal() {
   const btnDel = document.getElementById('btn-eliminar-excavacion');
   const btnInit = document.getElementById('btn-iniciar-excavacion');
   if (btnDel) btnDel.style.display = excavacionData?.activa ? 'block' : 'none';
-  if (btnInit) btnInit.textContent = excavacionData?.activa ? '🔄 Actualizar Excavación' : '⛏️ Iniciar Excavación';
+  if (btnInit) btnInit.innerHTML = excavacionData?.activa ? icono('actualizar') + ' Actualizar Excavación' : icono('pala') + ' Iniciar Excavación';
 }
 
 function closeExcavacionModal(e) {
@@ -5181,9 +5222,14 @@ function confirmarExcavacion() {
   montonTierraMostrar(true); // recién excavado: el montón se ve hasta que se avance a otra etapa o función
 }
 
-function eliminarExcavacion() {
+async function eliminarExcavacion() {
   if (!excavacionData) return;
-  if (!confirm('¿Deseas rellenar la excavación y restaurar el terreno original?')) return;
+  // Respaldo original: if (!confirm('¿Deseas rellenar la excavación y restaurar el terreno original?')) return;
+  const rellenar = await confirmarSimulador({
+    titulo: '¿Rellenar la excavación?', icono: 'pala', tipo: 'peligro', aceptar: 'Sí, rellenar', cancelar: 'Cancelar',
+    mensaje: 'Se quitará la excavación y el terreno volverá a su estado original. Puedes volver a excavar cuando quieras.',
+  }, '¿Deseas rellenar la excavación y restaurar el terreno original?');
+  if (!rellenar || !excavacionData) return;
   eliminarGeometriaExcavacion(true);
   closeExcavacionModal();
 }
@@ -5591,7 +5637,7 @@ function planoActualizarUI() {
   planoEl('plano-lote-largo').disabled = lectura;
   const sucio = planoHayCambios();
   const d = planoEl('plano-dirty');
-  d.textContent = lectura ? 'Solo lectura' : sucio ? '● Cambios sin guardar' : '✓ Guardado';
+  d.innerHTML = lectura ? 'Solo lectura' : sucio ? icono('punto') + ' Cambios sin guardar' : icono('check') + ' Guardado';
   d.classList.toggle('sucio', sucio && !lectura);
   planoEl('plano-ayuda').textContent = planoInicio
     ? (planoHerr === 'linea' ? 'Línea: haz clic en el punto final. Esc cancela.'
@@ -6207,7 +6253,7 @@ function configurarPlano() {
 //     Desmaterializar). Sus mallas no son «pickables»: un clic sobre una pared generada atraviesa hasta lo que haya detrás.
 const PARED_PLANO_TIPO = 'paredes_plano';
 const PARED_PLANO_ETIQUETA = 'Paredes del plano';
-const PARED_PLANO_EMOJI = '🧱';
+const PARED_PLANO_EMOJI = 'ladrillo';   // nombre del icono (Css/iconos.css)
 const PARED_PLANO_COLOR = '#B0B0B0';                                  // P4: gris claro neutro (materiales realistas: F12)
 const MAT_LIMITE_BYTES = 90 * 1024;                                    // P5: el servidor rechaza cuerpos de más de 100 KB (express.json()); se rechaza antes de llegar
 const MAT_OPCIONES = Object.freeze({ altura: PARED_ALTURA_DEFECTO, grosor: PARED_GROSOR_DEFECTO, alfeizar: PARED_ALFEIZAR_DEFECTO });   // P3: sin interfaz en F4d
@@ -6499,7 +6545,7 @@ function cubiertaActualizarUI() {
   const b = planoEl('plano-cubierta');
   if (!b) return;
   b.disabled = planoSoloLectura();
-  b.textContent = cubiertaObjeto ? '🏠 Quitar cubierta' : '🏠 Añadir cubierta';
+  b.innerHTML = icono('casa') + (cubiertaObjeto ? ' Quitar cubierta' : ' Añadir cubierta');
 }
 
 function cubiertaPulsada() {
@@ -6839,7 +6885,7 @@ function repConstruir3D() {
 const repNum = n => n.toFixed(4);
 function repTablaMedidas(m) {
   const fila = x => `<tr class="${x.ok ? 'ok' : 'repetir'}" title="${repEsc(TEXTO_FORMULA_T)}"><th scope="row">${repEsc(x.nombre)}</th><td>${repNum(x.medido)}</td><td>${repNum(x.calculado)}</td>` +
-    `<td>${repNum(x.E)}</td><td>${repNum(x.T)}</td><td>${x.ok ? '✓ Se acepta' : '✗ Repetir la medición'}</td></tr>`;
+    `<td>${repNum(x.E)}</td><td>${repNum(x.T)}</td><td>${x.ok ? icono('check') + ' Se acepta' : icono('x') + ' Repetir la medición'}</td></tr>`;
   const grupo = t => `<tr class="grupo"><th colspan="6" scope="colgroup">${t}</th></tr>`;
   const esc = m.escuadras.map(x => (x.aplicable ? fila(x) : `<tr class="na"><th scope="row">${repEsc(x.nombre)}</th><td colspan="5">No aplicable: no caben ${x.orientacion === 'a' ? '3 m en x y 4 m en z' : '4 m en x y 3 m en z'}</td></tr>`));
   return `<table><thead><tr><th>Medida</th><th>Medido (m)</th><th>Calculado (m)</th><th>E (m)</th><th>T (m)</th><th>Veredicto</th></tr></thead><tbody>` +
@@ -6876,9 +6922,9 @@ function replanteoActualizarUI() {
   if (!b) return;
   const lectura = planoSoloLectura(), hay = repEstacas.length > 0, estado = repEstado();
   b.disabled = lectura;
-  b.textContent = hay ? '📐 Volver a replantear' : '📐 Replantear';
+  b.innerHTML = icono('escuadra') + (hay ? ' Volver a replantear' : ' Replantear');
   const v = planoEl('plano-replanteo-ver');
-  v.disabled = !hay; v.textContent = repOculto ? '👁 Ver replanteo' : '🙈 Ocultar replanteo';
+  v.disabled = !hay; v.innerHTML = repOculto ? icono('ojo') + ' Ver replanteo' : icono('ojo-cerrado') + ' Ocultar replanteo';
   const e = planoEl('plano-replanteo-estado');
   e.textContent = TEXTOS_ESTADO[estado]; e.dataset.estado = estado;
   planoEl('replanteo-panel').hidden = !hay;
@@ -7193,7 +7239,7 @@ function cimActualizarUI() {
   if (!b) return;
   const lectura = planoSoloLectura(), hay = cimZ !== null, estado = cimEstado();
   b.disabled = lectura;
-  b.textContent = hay ? '🕳️ Volver a excavar' : '🕳️ Excavar zanjas';
+  b.innerHTML = icono('zanja') + (hay ? ' Volver a excavar' : ' Excavar zanjas');
   const rell = planoEl('plano-zanjas-rellenar');
   rell.hidden = !hay; rell.disabled = lectura || !hay;
   const e = planoEl('plano-zanjas-estado');
@@ -7226,7 +7272,7 @@ function cimExcavar() {
   planoMostrarTip(`Zanjas: ${r.zanjas} ${r.zanjas === 1 ? 'zanja' : 'zanjas'}, ${cimN(r.volumen)} m³ en banco. Cierra el editor para verlas en 3D.`);
 }
 
-// El panel está oculto por defecto (cerrado no debe cubrir ni un píxel del lienzo): se abre con «⚙ Zanjas» y al excavar.
+// El panel está oculto por defecto (cerrado no debe cubrir ni un píxel del lienzo): se abre con «Zanjas» y al excavar.
 function cimMostrarPanel(ver) {
   const panel = planoEl('cimentacion-panel'), btn = planoEl('plano-zanjas-panel');
   if (!panel) return;
@@ -7615,7 +7661,7 @@ async function restaurarProgreso() {
       if (btnStormCreate) {
         btnStormCreate.disabled = true;
         btnStormCreate.style.opacity = '0.45';
-        btnStormCreate.title = '🪨 Ya tienes el concreto creado. Elimínalo primero para poder crearlo de nuevo.';
+        btnStormCreate.title = 'Ya tienes el concreto creado. Elimínalo primero para poder crearlo de nuevo.';
       }
     } else if (o.type === 'floor_vitropiso') {
       const w = o.w || 5;
@@ -7722,7 +7768,7 @@ async function restaurarProgreso() {
         }
       }
 
-      const modeTag = mode === 'puerta' ? ' + 🚪 Puerta' : mode === 'ventana' ? ` + 🪟 ${ventCount} Ventana(s)` : '';
+      const modeTag = mode === 'puerta' ? ' + Puerta' : mode === 'ventana' ? ` + ${ventCount} Ventana(s)` : '';
       const matName = LABELS[matType];
       const label = `Pared ${matName} ${w}×${h}${modeTag}`;
       const emoji = EMOJIS[matType];
@@ -7759,7 +7805,7 @@ async function restaurarProgreso() {
           });
         }
         const embLabel = LABELS[emb.type] || emb.type;
-        const embEmoji = EMOJIS[emb.type] || '📦';
+        const embEmoji = EMOJIS[emb.type] || 'caja';
         embRoot.userData = { id: emb.id, type: emb.type, label: embLabel, emoji: embEmoji, embeddedInWall: o.id };
         if (emb.color) embRoot.userData.color = emb.color;
         objList.push({ id: emb.id, type: emb.type, label: embLabel, emoji: embEmoji, node: embRoot });
@@ -7793,7 +7839,7 @@ async function restaurarProgreso() {
         });
       }
       const label = LABELS[o.type] || o.type;
-      const emoji = EMOJIS[o.type] || '📦';
+      const emoji = EMOJIS[o.type] || 'caja';
       root.userData = { id: o.id, type: o.type, label, emoji };
       if (o.type === 'lampara') root.userData.isLampara = true;
       if (o.color) root.userData.color = o.color;
@@ -7960,7 +8006,7 @@ const init = () => {
     objList.forEach(o => { if (o.type !== 'paredes_plano') clampToZone(o.node); });   // F4d: las paredes del plano no se encajan en la zona de construcción
     if (selectedMesh) {
       document.getElementById('xinfo').textContent =
-        `${selectedMesh.userData?.emoji || ''} ${selectedMesh.userData?.label || ''}` +
+        `${selectedMesh.userData?.label || ''}` +
         `  ·  X:${selectedMesh.position.x.toFixed(1)}` +
         `  Z:${selectedMesh.position.z.toFixed(1)}` +
         `  Y:${selectedMesh.position.y.toFixed(1)}` +
