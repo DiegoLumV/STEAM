@@ -5,12 +5,80 @@
   <meta charset="UTF-8" />
   <script src="/seguridad.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>/* Tema claro/oscuro antes de pintar, sin destello (ver scripts/tema.js y Css/tema.css) */(function(){try{var t=localStorage.getItem('steam-tema');document.documentElement.dataset.tema=(t==='claro'||t==='oscuro')?t:(matchMedia('(prefers-color-scheme: dark)').matches?'oscuro':'claro')}catch(e){document.documentElement.dataset.tema='claro'}})();</script>
   <link rel="stylesheet" href="./Css/styles.css">
+  <link rel="stylesheet" href="./Css/iconos.css">
   <link rel="stylesheet" href="./Css/steam-theme.css">
   <link rel="icon" href="img/icon.png">
   <title>Aprende a Construir · STEAM</title>
   <meta name="description" content="Lecciones interactivas para aprender a construir una casa: terreno, mezclas, estructura, acabados y casa inteligente.">
   <link rel="canonical" href="https://homelab.tail626100.ts.net/learn.html">
+  <style>
+    /* Orden de aprendizaje (ver «Orden de aprendizaje» en el script): candados que explican el motivo,
+       módulos que aún no tocan atenuados y la lección que toca "salta" para señalarla. */
+    .lesson-cube.locked { cursor: not-allowed; }
+    .lesson-cube.locked[data-bloqueo]::after { content: attr(data-bloqueo); }
+    .module-section.modulo-bloqueado .lesson-nodes { opacity: .55; filter: grayscale(.35); transition: opacity .3s ease, filter .3s ease; }
+    .module-section.modulo-bloqueado .lesson-nodes:hover { opacity: .75; }
+    .progress-chip.bloqueado { display: inline-flex; align-items: center; gap: 6px; color: #8a6a2e; background: rgba(194, 149, 64, .12); border-color: rgba(194, 149, 64, .3); }
+    .lesson-cube.te-toca { animation: leccion-te-toca .9s cubic-bezier(.3, 1.6, .5, 1) 2; }
+    @keyframes leccion-te-toca { 35% { transform: scale(1.14); } 70% { transform: scale(.96); } }
+    @media (prefers-reduced-motion: reduce) { .lesson-cube.te-toca { animation: none; outline: 3px solid #c29540; outline-offset: 4px; } }
+
+    /* Camino entre lecciones (dibujarCaminos en el script): curva SVG que une el centro de cada lección con la
+       siguiente. Reemplaza las líneas de largo fijo de styles.css, que no llegaban a la siguiente lección y
+       pasaban por encima de los nombres. La base va tenue; el tramo recorrido, del color del módulo. */
+    .lesson-nodes.con-camino .node-col::before { display: none; }
+    .camino-lecciones { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; overflow: visible; }
+    .camino-lecciones path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .camino-base { stroke: rgba(var(--t-tinte-rgb, 35, 78, 64), .13); stroke-width: 10; }
+    .camino-guia { stroke: rgba(var(--t-tinte-rgb, 35, 78, 64), .28); stroke-width: 2; stroke-dasharray: 2 10; }
+    .camino-avance { stroke-width: 10; stroke-dasharray: 1 1.01; stroke-dashoffset: 1; transition: stroke-dashoffset 1.1s cubic-bezier(.3, .7, .3, 1); }
+    .camino-avance.listo { stroke-dashoffset: 0; }
+    .intro .camino-avance { stroke: var(--intro-accent); }
+    .math .camino-avance { stroke: var(--math-accent); }
+    .science .camino-avance { stroke: var(--science-accent); }
+    .engineering .camino-avance { stroke: var(--eng-accent); }
+    .tech .camino-avance { stroke: var(--tech-accent); }
+    .arts .camino-avance { stroke: var(--arts-accent); }
+    /* Los nombres de las lecciones se leen por encima del camino */
+    .lesson-nodes.con-camino .node-subtitle { position: relative; z-index: 1; padding: 5px 9px; border-radius: 10px; background: var(--t-fondo, var(--bg, #f6f5ef)); box-shadow: 0 0 0 1px rgba(var(--t-tinte-rgb, 35, 78, 64), .06); }
+    .lesson-nodes.con-camino .lesson-cube { z-index: 1; }
+    @media (prefers-reduced-motion: reduce) { .camino-avance { transition: none; } }
+
+    /* Celular y tablet: el menú lateral pasa a ser una barra horizontal fija arriba, con los módulos como
+       botones que se desplazan de lado (el del módulo que ves se mantiene a la vista: ver marcarModuloVisible).
+       Antes el menú medía siempre 210 px y dejaba el contenido aplastado. */
+    @media (max-width: 860px) {
+      body { flex-direction: column; }
+      .sidebar {
+        position: sticky; top: 0; z-index: 30;
+        width: 100%; min-width: 0; height: auto;
+        flex-direction: row; align-items: center; gap: 6px;
+        padding: 8px 12px;
+        overflow-x: auto; overflow-y: hidden;
+        border-right: 0; border-bottom: 1px solid var(--border);
+        scroll-snap-type: x proximity; scrollbar-width: none;
+        box-shadow: 0 6px 16px rgba(var(--t-sombra-rgb, 35, 78, 64), .08);
+      }
+      .sidebar::-webkit-scrollbar { display: none; }
+      .sidebar .logo-block { flex: none; padding: 0 8px 0 2px; margin: 0; border: 0; }
+      .sidebar .steam-wordmark { font-size: 1.05rem; }
+      .sidebar .nav-label, .sidebar > div[style*="flex:1"], #sidebar-user-learn { display: none; }
+      .sidebar > a { flex: none; }
+      .sidebar .nav-btn { flex: none; width: auto; margin: 0; padding: 8px 12px; white-space: nowrap; scroll-snap-align: center; font-size: .8rem; }
+      .main { width: 100%; overflow: visible; }
+      .learn-topbar { position: static; height: 52px; padding: 0 16px; }
+      .module-section { padding: 32px 16px 24px; }
+      .module-header { gap: 10px; margin-bottom: 18px; }
+      .module-title { font-size: clamp(1.25rem, 6vw, 1.6rem); }
+      .modal-content { width: 100%; max-height: 92vh; padding: 28px 18px; border-radius: 20px; }
+    }
+  </style>
+  <link rel="stylesheet" href="./Css/tema.css">
+  <link rel="stylesheet" href="./Css/tipografia.css">
+  <link rel="stylesheet" href="./Css/learn-mapa.css">
+  <link rel="stylesheet" href="./Css/learn-menu.css">
 </head>
 
 <body>
@@ -42,23 +110,27 @@
       <span class="dot"></span>Acabados y Decoración
     </button>
 
+    <div class="nav-label">Evaluación</div>
+
     <a href="sandbox.html" style="all: unset;">
       <button class="nav-btn inactive-exam" id="btn-examen">
-        <span class="dot"></span>Examen Final
+        <span class="dot"></span><i class="ic ic-trofeo" aria-hidden="true"></i> Examen Final
       </button>
     </a>
     <button class="nav-btn locked" id="btn-cuestionario" title="Entrega tu casa en el simulador para desbloquearlo">
-      <span class="dot"></span>🔒 Cuestionario del Proyecto
+      <span class="dot"></span><i class="ic ic-candado" aria-hidden="true"></i> Cuestionario del Proyecto
     </button>
     <a href="mis-calificaciones.html" style="all:unset">
-      <button class="nav-btn active-quiz">
-        <span class="dot"></span>📊 Mis Calificaciones
+      <button class="nav-btn active-quiz nav-calif">
+        <span class="dot"></span><i class="ic ic-grafica" aria-hidden="true"></i> Mis Calificaciones
       </button>
     </a>
+    <div class="nav-label">Mi panel</div>
+
     <!-- Dashboard del alumno (oculto por defecto) -->
     <a href="alumno.html" style="all: unset;" id="link-dash-alumno">
       <button class="nav-btn active-quiz" id="btn-dash-alumno" style="display:none;">
-        <span class="dot"></span>📋 Mi Dashboard
+        <span class="dot"></span><i class="ic ic-portapapeles" aria-hidden="true"></i> Mi Dashboard
       </button>
     </a>
     <!-- Ajustes del perfil: solo para alumnos (oculto por defecto) -->
@@ -70,23 +142,22 @@
     <!-- Opción solo visible para administradores (oculta por defecto) -->
     <a href="PanelAdministrativo.html" style="all: unset;" id="link-admin">
       <button class="nav-btn inactive-admin" id="btn-admin" style="display:none;">
-        <span class="dot"></span>Administrador
+        <span class="dot"></span><i class="ic ic-engrane" aria-hidden="true"></i> Administrador
       </button>
     </a>
     <!-- Opción solo visible para maestros (oculta por defecto) -->
     <a href="maestro.html" style="all: unset;" id="link-maestro">
       <button class="nav-btn inactive-admin" id="btn-maestro" style="display:none;">
-        <span class="dot"></span>Panel del Maestro
+        <span class="dot"></span><i class="ic ic-libro" aria-hidden="true"></i> Panel del Maestro
       </button>
     </a>
 
     <div style="flex:1;"></div>
 
     <div class="nav-label">Sesión</div>
-    <div id="sidebar-user-learn" style="padding:8px 12px;font-size:0.75rem;color:var(--text-muted);line-height:1.5;">
-    </div>
-    <button id="btn-logout-learn" class="nav-btn" style="color:var(--math-accent);margin-top:4px;">
-      <span class="dot" style="background:var(--math-accent);"></span>Cerrar sesión
+    <div id="sidebar-user-learn"></div>
+    <button id="btn-logout-learn" class="nav-btn nav-salir">
+      <span class="dot"></span><i class="ic ic-retorno" aria-hidden="true"></i> Cerrar sesión
     </button>
   </aside>
 
@@ -130,7 +201,7 @@
           </div>
           <div class="node-col left">
             <div class="lesson-cube locked" data-module="intro" data-lesson="2">
-              <span class="lock-icon">🔒</span><span class="lesson-num">2</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">2</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 2</div>
@@ -139,7 +210,7 @@
           </div>
           <div class="node-col center">
             <div class="lesson-cube locked" data-module="intro" data-lesson="3">
-              <span class="lock-icon">🔒</span><span class="lesson-num">3</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">3</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 3</div>
@@ -148,7 +219,7 @@
           </div>
           <div class="node-col right">
             <div class="lesson-cube locked" data-module="intro" data-lesson="4">
-              <span class="lock-icon">🔒</span><span class="lesson-num">4</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">4</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 4</div>
@@ -157,7 +228,7 @@
           </div>
           <div class="node-col center">
             <div class="lesson-cube locked" data-module="intro" data-lesson="5">
-              <span class="lock-icon">🔒</span><span class="lesson-num">5</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">5</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 5</div>
@@ -166,7 +237,7 @@
           </div>
           <div class="node-col left">
             <div class="lesson-cube locked" data-module="intro" data-lesson="6">
-              <span class="lock-icon">🔒</span><span class="lesson-num">6</span><span class="lesson-label">Final</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">6</span><span class="lesson-label">Final</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 6</div>
@@ -203,7 +274,7 @@
           </div>
           <div class="node-col left">
             <div class="lesson-cube locked" data-module="math" data-lesson="2">
-              <span class="lock-icon">🔒</span><span class="lesson-num">2</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">2</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 2</div>
@@ -212,7 +283,7 @@
           </div>
           <div class="node-col center">
             <div class="lesson-cube locked" data-module="math" data-lesson="3">
-              <span class="lock-icon">🔒</span><span class="lesson-num">3</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">3</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 3</div>
@@ -221,7 +292,7 @@
           </div>
           <div class="node-col right">
             <div class="lesson-cube locked" data-module="math" data-lesson="4">
-              <span class="lock-icon">🔒</span><span class="lesson-num">4</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">4</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 4</div>
@@ -230,7 +301,7 @@
           </div>
           <div class="node-col center">
             <div class="lesson-cube locked" data-module="math" data-lesson="5">
-              <span class="lock-icon">🔒</span><span class="lesson-num">5</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">5</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 5</div>
@@ -239,7 +310,7 @@
           </div>
           <div class="node-col left">
             <div class="lesson-cube locked" data-module="math" data-lesson="6">
-              <span class="lock-icon">🔒</span><span class="lesson-num">6</span><span class="lesson-label">Final</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">6</span><span class="lesson-label">Final</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 6</div>
@@ -276,7 +347,7 @@
           </div>
           <div class="node-col left">
             <div class="lesson-cube locked" data-module="science" data-lesson="2">
-              <span class="lock-icon">🔒</span><span class="lesson-num">2</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">2</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 2</div>
@@ -285,7 +356,7 @@
           </div>
           <div class="node-col center">
             <div class="lesson-cube locked" data-module="science" data-lesson="3">
-              <span class="lock-icon">🔒</span><span class="lesson-num">3</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">3</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 3</div>
@@ -294,7 +365,7 @@
           </div>
           <div class="node-col right">
             <div class="lesson-cube locked" data-module="science" data-lesson="4">
-              <span class="lock-icon">🔒</span><span class="lesson-num">4</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">4</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 4</div>
@@ -303,7 +374,7 @@
           </div>
           <div class="node-col center">
             <div class="lesson-cube locked" data-module="science" data-lesson="5">
-              <span class="lock-icon">🔒</span><span class="lesson-num">5</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">5</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 5</div>
@@ -312,7 +383,7 @@
           </div>
           <div class="node-col left">
             <div class="lesson-cube locked" data-module="science" data-lesson="6">
-              <span class="lock-icon">🔒</span><span class="lesson-num">6</span><span class="lesson-label">Final</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">6</span><span class="lesson-label">Final</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 6</div>
@@ -349,7 +420,7 @@
           </div>
           <div class="node-col left">
             <div class="lesson-cube locked" data-module="engineering" data-lesson="2">
-              <span class="lock-icon">🔒</span><span class="lesson-num">2</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">2</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 2</div>
@@ -358,7 +429,7 @@
           </div>
           <div class="node-col center">
             <div class="lesson-cube locked" data-module="engineering" data-lesson="3">
-              <span class="lock-icon">🔒</span><span class="lesson-num">3</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">3</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 3</div>
@@ -367,7 +438,7 @@
           </div>
           <div class="node-col right">
             <div class="lesson-cube locked" data-module="engineering" data-lesson="4">
-              <span class="lock-icon">🔒</span><span class="lesson-num">4</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">4</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 4</div>
@@ -376,7 +447,7 @@
           </div>
           <div class="node-col center">
             <div class="lesson-cube locked" data-module="engineering" data-lesson="5">
-              <span class="lock-icon">🔒</span><span class="lesson-num">5</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">5</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 5</div>
@@ -385,7 +456,7 @@
           </div>
           <div class="node-col left">
             <div class="lesson-cube locked" data-module="engineering" data-lesson="6">
-              <span class="lock-icon">🔒</span><span class="lesson-num">6</span><span class="lesson-label">Final</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">6</span><span class="lesson-label">Final</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 6</div>
@@ -423,7 +494,7 @@
           </div>
           <div class="node-col left">
             <div class="lesson-cube locked" data-module="tech" data-lesson="2">
-              <span class="lock-icon">🔒</span><span class="lesson-num">2</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">2</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 2</div>
@@ -432,7 +503,7 @@
           </div>
           <div class="node-col center">
             <div class="lesson-cube locked" data-module="tech" data-lesson="3">
-              <span class="lock-icon">🔒</span><span class="lesson-num">3</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">3</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 3</div>
@@ -441,7 +512,7 @@
           </div>
           <div class="node-col right">
             <div class="lesson-cube locked" data-module="tech" data-lesson="4">
-              <span class="lock-icon">🔒</span><span class="lesson-num">4</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">4</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 4</div>
@@ -450,7 +521,7 @@
           </div>
           <div class="node-col center">
             <div class="lesson-cube locked" data-module="tech" data-lesson="5">
-              <span class="lock-icon">🔒</span><span class="lesson-num">5</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">5</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 5</div>
@@ -459,7 +530,7 @@
           </div>
           <div class="node-col left">
             <div class="lesson-cube locked" data-module="tech" data-lesson="6">
-              <span class="lock-icon">🔒</span><span class="lesson-num">6</span><span class="lesson-label">Final</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">6</span><span class="lesson-label">Final</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 6</div>
@@ -497,7 +568,7 @@
           </div>
           <div class="node-col left">
             <div class="lesson-cube locked" data-module="arts" data-lesson="2">
-              <span class="lock-icon">🔒</span><span class="lesson-num">2</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">2</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 2</div>
@@ -506,7 +577,7 @@
           </div>
           <div class="node-col center">
             <div class="lesson-cube locked" data-module="arts" data-lesson="3">
-              <span class="lock-icon">🔒</span><span class="lesson-num">3</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">3</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 3</div>
@@ -515,7 +586,7 @@
           </div>
           <div class="node-col right">
             <div class="lesson-cube locked" data-module="arts" data-lesson="4">
-              <span class="lock-icon">🔒</span><span class="lesson-num">4</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">4</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 4</div>
@@ -524,7 +595,7 @@
           </div>
           <div class="node-col center">
             <div class="lesson-cube locked" data-module="arts" data-lesson="5">
-              <span class="lock-icon">🔒</span><span class="lesson-num">5</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">5</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 5</div>
@@ -533,7 +604,7 @@
           </div>
           <div class="node-col left">
             <div class="lesson-cube locked" data-module="arts" data-lesson="6">
-              <span class="lock-icon">🔒</span><span class="lesson-num">6</span><span class="lesson-label">Final</span>
+              <span class="lock-icon"><i class="ic ic-candado" aria-hidden="true"></i></span><span class="lesson-num">6</span><span class="lesson-label">Final</span>
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 6</div>
@@ -549,18 +620,24 @@
   <!-- MODAL -->
   <div id="lessonModal" class="modal-overlay">
     <div class="modal-content">
-      <button class="close-modal" id="closeModalBtn" aria-label="Cerrar lección">✕</button>
+      <button class="close-modal" id="closeModalBtn" aria-label="Cerrar lección"><i class="ic ic-x" aria-hidden="true"></i></button>
       <div id="modalBody"></div>
     </div>
   </div>
 
   <!-- UNLOCK TOAST -->
   <div class="unlock-toast" id="unlockToast">
-    <span class="toast-icon">🔓</span>
+    <span class="toast-icon"><i class="ic ic-candado-abierto" aria-hidden="true"></i></span>
     <span id="toastMsg">¡Lección desbloqueada!</span>
   </div>
 
   <script>
+    // ID del proyecto de la URL validado: entero positivo; si no, el proyecto 1
+    function idProyecto() {
+      const v = new URLSearchParams(location.search).get('proyecto');
+      return /^[1-9]\d{0,8}$/.test(v || '') ? v : '1';
+    }
+
     // ---- USER INFO + PERMISOS ---------------------------------------------------------------
     (function loadUserInfo() {
       try {
@@ -624,8 +701,8 @@
           });
         }
 
-        // Obtener ID del proyecto de la URL
-        const pid = new URLSearchParams(location.search).get('proyecto') || 1;
+        // Obtener ID del proyecto de la URL (solo un entero positivo; cualquier otra cosa usa el proyecto 1)
+        const pid = idProyecto();
         
         // Actualizar links con el ID del proyecto
         const linkDash = document.getElementById('link-dash-alumno');
@@ -648,7 +725,7 @@
             if (d.entregado) {
               btn.classList.remove('locked');
               btn.classList.add('active-quiz');
-              btn.innerHTML = '<span class="dot"></span>💬 Cuestionario del Proyecto';
+              btn.innerHTML = '<span class="dot"></span><i class="ic ic-mensaje" aria-hidden="true"></i> Cuestionario del Proyecto';
               btn.title = 'Ver y responder preguntas del proyecto';
               btn.addEventListener('click', () => { window.location.href = 'cuestionario.html?proyecto=' + pid; });
             }
@@ -1003,14 +1080,14 @@
           subtitle: 'Demuestra tu dominio de los números que hacen posible la construcción.',
           steps: [
             {
-              num: '🏆', title: 'Resumen del módulo',
+              num: '<i class="ic ic-trofeo" aria-hidden="true"></i>', title: 'Resumen del módulo',
               body: `<p>En este módulo aprendiste las matemáticas de la construcción:</p>
               <ul>
-                <li>✅ La regla 60-30-10 y el cálculo de materiales de pintura.</li>
-                <li>✅ Cálculo de áreas de muros y volúmenes de concreto.</li>
-                <li>✅ Cotas, niveles y cálculo de pendientes.</li>
-                <li>✅ Cargas estructurales y resistencia del concreto.</li>
-                <li>✅ Dimensiones estándar de puertas, ventanas y escaleras.</li>
+                <li><i class="ic ic-check-circulo" aria-hidden="true"></i> La regla 60-30-10 y el cálculo de materiales de pintura.</li>
+                <li><i class="ic ic-check-circulo" aria-hidden="true"></i> Cálculo de áreas de muros y volúmenes de concreto.</li>
+                <li><i class="ic ic-check-circulo" aria-hidden="true"></i> Cotas, niveles y cálculo de pendientes.</li>
+                <li><i class="ic ic-check-circulo" aria-hidden="true"></i> Cargas estructurales y resistencia del concreto.</li>
+                <li><i class="ic ic-check-circulo" aria-hidden="true"></i> Dimensiones estándar de puertas, ventanas y escaleras.</li>
               </ul>
               <div class="tip-box" style="background:rgba(224,123,106,0.08);border-left-color:#e07b6a;margin-top:16px;">
                 <strong>¡Módulo completado!</strong> Los números son el lenguaje universal de la construcción. Ahora los hablas.
@@ -1194,14 +1271,14 @@
           subtitle: 'Demuestra lo que aprendiste sobre la ciencia de los materiales.',
           steps: [
             {
-              num: '🏆', title: 'Resumen del módulo',
+              num: '<i class="ic ic-trofeo" aria-hidden="true"></i>', title: 'Resumen del módulo',
               body: `<p>En este módulo exploraste la ciencia detrás de construir una casa:</p>
               <ul>
-                <li>✅ Cómo definir necesidades antes de construir.</li>
-                <li>✅ Los tipos de suelo y su capacidad de carga.</li>
-                <li>✅ Cómo el clima determina el diseño.</li>
-                <li>✅ Las propiedades del concreto armado.</li>
-                <li>✅ La importancia de la impermeabilización.</li>
+                <li><i class="ic ic-check-circulo" aria-hidden="true"></i> Cómo definir necesidades antes de construir.</li>
+                <li><i class="ic ic-check-circulo" aria-hidden="true"></i> Los tipos de suelo y su capacidad de carga.</li>
+                <li><i class="ic ic-check-circulo" aria-hidden="true"></i> Cómo el clima determina el diseño.</li>
+                <li><i class="ic ic-check-circulo" aria-hidden="true"></i> Las propiedades del concreto armado.</li>
+                <li><i class="ic ic-check-circulo" aria-hidden="true"></i> La importancia de la impermeabilización.</li>
               </ul>
               <div class="tip-box" style="background:rgba(76,175,125,0.08);border-left-color:#4caf7d;margin-top:16px;">
                 <strong>¡Módulo completado!</strong> Cada decisión de construcción tiene una base científica que garantiza seguridad y durabilidad.
@@ -1721,7 +1798,7 @@
       const softBg = mod.soft;
 
       const isLast = lessonNum === 6;
-      const nextLabel = isLast ? '✓ Completar módulo' : 'Siguiente lección →';
+      const nextLabel = isLast ? '<i class="ic ic-check" aria-hidden="true"></i> Completar módulo' : 'Siguiente lección →';
 
       let stepsHTML = '';
       lesson.steps.forEach(step => {
@@ -1771,48 +1848,105 @@
     }
 
     function openLesson(moduleKey, lessonNum) {
-      const cube = document.querySelector(`[data-module="${moduleKey}"][data-lesson="${lessonNum}"]`);
+      // Validaciones: la lección debe existir y estar disponible (también si se llama desde la consola)
+      lessonNum = Number(lessonNum);
+      if (!lessons[moduleKey]?.[lessonNum]) { showToast('Esta lección aún no tiene contenido', 'alerta'); return; }
+      if (!leccionDisponible(moduleKey, lessonNum)) { avisarBloqueo(moduleKey); return; }
       currentModule = moduleKey;
       currentLesson = lessonNum;
 
       const modal = document.getElementById('lessonModal');
       const body = document.getElementById('modalBody');
+      const caja = document.querySelector('.modal-content');
 
-      body.style.opacity = '0';
-      body.style.transform = 'translateY(8px)';
-      modal.style.display = 'flex';
-      leccionRenderizada = false;
+      leccionRenderizada = false;       // mientras llega la lección nueva no se puede dar por «leída» (se vuelve a marcar en pintar)
 
-      setTimeout(() => {
+      // Transición entre lecciones con la ventana ya abierta: la actual sale hacia un lado y la nueva entra por el
+      // otro (← al avanzar, → al regresar). El salto al inicio ocurre mientras no se ve nada y la barra de progreso
+      // se llena desde donde iba. Antes el contenido se cambiaba de golpe a la mitad del desvanecido.
+      const yaAbierta = modal.style.display === 'flex' && body.childElementCount > 0;
+      const anterior = transicionLeccion.ultima;
+      const sentido = yaAbierta && anterior && anterior.modulo === moduleKey ? Math.sign(lessonNum - anterior.leccion) || 1 : 0;
+      const progresoPrevio = body.querySelector('.progress-bar-fill')?.style.width || null;
+      transicionLeccion.ultima = { modulo: moduleKey, leccion: lessonNum };
+      const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const pintar = () => {
         body.innerHTML = buildLessonHTML(moduleKey, lessonNum);
-        body.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
-        body.style.opacity = '1';
-        body.style.transform = 'translateY(0)';
-        document.querySelector('.modal-content').scrollTop = 0;
+        caja.scrollTop = 0;
+        animarProgresoLeccion(body, progresoPrevio, sinMovimiento);
         leccionRenderizada = true;
         verificarFinalLeccion();          // si la lección cabe entera en pantalla, ya se vio completa
         actualizarControlesLeccion();
-      }, 50);
+      };
+
+      body.getAnimations?.().forEach(a => a.cancel());   // un doble clic no apila animaciones
+      if (sinMovimiento || !body.animate) {
+        modal.style.display = 'flex';
+        pintar();
+        body.style.opacity = '1';
+        body.style.transform = 'none';
+        return;
+      }
+
+      if (!yaAbierta) {
+        // Primera apertura: aparece subiendo suavemente (como antes)
+        body.style.opacity = '';
+        body.style.transform = '';
+        modal.style.display = 'flex';
+        pintar();
+        body.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
+          { duration: 300, easing: 'ease-out' });
+        return;
+      }
+
+      const dx = 48 * (sentido || 1);
+      const salida = body.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-dx}px)` }],
+        { duration: 200, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+      const token = (transicionLeccion.token = (transicionLeccion.token || 0) + 1);
+      salida.finished.then(() => {
+        if (token !== transicionLeccion.token) return;   // ya se pidió otra lección mientras salía esta
+        pintar();
+        salida.cancel();
+        body.animate([{ opacity: 0, transform: `translateX(${dx}px)` }, { opacity: 1, transform: 'none' }],
+          { duration: 340, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      }).catch(() => { /* animación cancelada por un clic más nuevo */ });
+    }
+    const transicionLeccion = { ultima: null, token: 0 };
+
+    // La barra «x / 6 completadas» se llena desde el avance que mostraba la lección anterior
+    function animarProgresoLeccion(body, desde, sinMovimiento) {
+      const barra = body.querySelector('.progress-bar-fill');
+      if (!barra || sinMovimiento) return;
+      const hasta = barra.style.width;
+      barra.style.transition = 'none';
+      barra.style.width = desde || '0%';
+      void barra.offsetWidth;                            // aplica el ancho inicial antes de animar
+      barra.style.transition = 'width .7s cubic-bezier(.3,.9,.3,1) .15s';
+      barra.style.width = hasta;
     }
 
     // Marca la lección como completada y la guarda. No avanza: eso lo hace «Continuar» (continuarLeccion).
     // Mientras no se sepa qué hay guardado (GET en curso o fallido) no hace nada: mandar el avance local, vacío, borraría el real.
     function completeLesson(moduleKey, lessonNum) {
       if (!progresoListo) return false;
+      // Validaciones: módulo conocido, lección 1–6 y disponible (no se puede marcar una bloqueada)
+      lessonNum = Number(lessonNum);
+      if (!moduleKeys.includes(moduleKey) || !Number.isInteger(lessonNum) || lessonNum < 1 || lessonNum > 6) return false;
+      if (!leccionCompletable(moduleKey, lessonNum)) { closeLesson(); avisarBloqueo(moduleKey); return false; }
       if (!completed[moduleKey].includes(lessonNum)) {
         completed[moduleKey].push(lessonNum);
       }
-      updateNodes(moduleKey);
-      updateProgressChip(moduleKey);
+      // Terminar un módulo desbloquea el siguiente: se refrescan todos
+      refrescarModulos();
       guardarProgresoModulos();
       return true;
     }
 
-    // Desbloqueada = ya completada o la siguiente a la última completada (la misma regla que pinta los candados en updateNodes).
+    // Desbloqueada = ya completada o la siguiente a la última completada de un módulo ya disponible (la misma regla que pinta
+    // los candados en updateNodes: ver «Orden de aprendizaje» más abajo).
     function leccionAccesible(moduleKey, lessonNum) {
-      const comp = completed[moduleKey];
-      const maxCompleted = comp.length > 0 ? Math.max(...comp) : 0;
-      return comp.includes(lessonNum) || lessonNum === maxCompleted + 1;
+      return leccionDisponible(moduleKey, lessonNum);
     }
 
     // El alumno «lee» la lección al llegar al final del texto (o si cabe entera sin desplazar).
@@ -1868,7 +2002,7 @@
       const siguienteYaCompletada = currentLesson < 6 && completed[currentModule].includes(currentLesson + 1);
       const ok = listaParaMarcar && completeLesson(currentModule, currentLesson);
       actualizarControlesLeccion();
-      if (ok && currentLesson < 6 && !siguienteYaCompletada) showToast(`¡Lección ${currentLesson + 1} desbloqueada!`, '🔓');   // Bug 24: el candado lo pone el icono del aviso, no el texto
+      if (ok && currentLesson < 6 && !siguienteYaCompletada) showToast(`¡Lección ${currentLesson + 1} desbloqueada!`, 'candado-abierto');   // Bug 24: el candado lo pone el icono del aviso, no el texto
       // Bug 27: este es el momento en que el módulo queda terminado: se anuncia una sola vez (al pulsar «Completar módulo»)
       if (ok && currentLesson === 6 && [1, 2, 3, 4, 5, 6].every(n => completed[currentModule].includes(n))) modulosPorAnunciar.add(currentModule);
     }
@@ -1879,7 +2013,7 @@
     // «Siguiente lección →» / «✓ Completar módulo»: solo avanza si la lección actual ya está completada (con su check).
     function continuarLeccion() {
       if (!currentModule || !completed[currentModule].includes(currentLesson)) {
-        showToast('Completa esta lección primero', '🔒');
+        showToast('Completa esta lección primero', 'candado');
         return;
       }
       if (currentLesson < 6) {
@@ -1887,18 +2021,136 @@
       } else {
         const modulo = currentModule;
         closeLesson();
-        if (modulosPorAnunciar.delete(modulo)) showToast('¡Módulo completado!', '🏆');     // solo la primera vez
+        // Solo la primera vez (Bug 27: repasar la última lección no vuelve a anunciarlo)
+        if (modulosPorAnunciar.delete(modulo)) {
+          const siguiente = moduleKeys[moduleKeys.indexOf(modulo) + 1];
+          if (siguiente && moduloCompleto(modulo)) {
+            showToast(`¡Módulo completado! Se desbloqueó «${nombreModulo(siguiente)}»`, 'trofeo');
+            setTimeout(() => resaltarLeccion(siguiente, siguienteLeccion(siguiente)), 400);
+          } else {
+            showToast('¡Módulo completado!', 'trofeo');
+          }
+        }
       }
+    }
+
+    // ── Orden de aprendizaje ──
+    // Los módulos van uno tras otro: un módulo se abre cuando el anterior tiene sus 6 lecciones completas, y dentro
+    // de cada módulo se avanza lección por lección. Antes la lección 1 de TODOS los módulos estaba abierta y el
+    // candado era solo visual (las bloqueadas se abrían igual). Lo ya completado se conserva y se puede repasar.
+    const moduloCompleto = key => new Set(completed[key].filter(n => Number.isInteger(n) && n >= 1 && n <= 6)).size >= 6;
+    const moduloDisponible = key => { const i = moduleKeys.indexOf(key); return i <= 0 || moduloCompleto(moduleKeys[i - 1]); };
+    const siguienteLeccion = key => (completed[key].length ? Math.max(...completed[key]) : 0) + 1;
+    const leccionDisponible = (key, n) => completed[key].includes(n) || (moduloDisponible(key) && n === siguienteLeccion(key));
+    // Para COMPLETAR (no para abrir): el módulo debe estar disponible y la lección ser la 1.ª o tener la anterior ya completada
+    // (la misma regla que valida el servidor). Es a propósito más amplia que leccionDisponible: si el avance se sincroniza desde
+    // otro dispositivo (p. ej. la 2 ya figura completada) la 1, que sigue abierta, se puede completar igual.
+    const leccionCompletable = (key, n) => completed[key].includes(n) || (moduloDisponible(key) && (n === 1 || completed[key].includes(n - 1)));
+    const nombreModulo = key => (document.querySelector(`#section-${key} .module-title`)?.textContent || key).replace(/\.\s*$/, '').trim();
+    // La lección que le toca al alumno: la siguiente del primer módulo sin terminar
+    function leccionActual() {
+      const key = moduleKeys.find(k => !moduloCompleto(k));
+      return key ? { key, n: siguienteLeccion(key) } : null;
+    }
+
+    function refrescarModulos() {
+      moduleKeys.forEach(key => { updateNodes(key); updateProgressChip(key); });
+      dibujarCaminos();
+      // Aviso para el mapa interactivo (scripts/learn-mapa.js)
+      document.dispatchEvent(new CustomEvent('lecciones:actualizadas'));
+    }
+
+    // Camino SVG entre lecciones: curvas suaves de centro a centro (medidas reales, sirve en celular y computadora).
+    // Base tenue + guía punteada para todo el módulo; encima, del color del módulo, el tramo ya recorrido
+    // (lecciones completadas seguidas, hasta la que toca). Estilos en el <style> del <head>.
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    function dibujarCaminos() {
+      document.querySelectorAll('.lesson-nodes').forEach(contenedor => {
+        const cubos = [...contenedor.querySelectorAll('.lesson-cube')];
+        if (cubos.length < 2) return;
+        const caja = contenedor.getBoundingClientRect();
+        if (!caja.width) return;   // sección oculta: se dibuja cuando se vea
+        const puntos = cubos.map(c => {
+          const r = c.getBoundingClientRect();
+          return { x: r.left + r.width / 2 - caja.left, y: r.top + r.height / 2 - caja.top };
+        });
+        const tramo = (a, b) => { const dy = (b.y - a.y) * .5; return `C ${a.x} ${a.y + dy} ${b.x} ${b.y - dy} ${b.x} ${b.y}`; };
+        const ruta = (hasta) => puntos.slice(0, hasta + 1).reduce((d, p, i) => (i ? `${d} ${tramo(puntos[i - 1], p)}` : `M ${p.x} ${p.y}`), '');
+        // Hasta dónde llega lo recorrido: completadas seguidas desde la 1 y, si existe, la que toca
+        let fin = -1;
+        while (fin + 1 < cubos.length && cubos[fin + 1].classList.contains('completed')) fin++;
+        if (fin + 1 < cubos.length && cubos[fin + 1].classList.contains('next-up')) fin++;
+
+        let svg = contenedor.querySelector(':scope > .camino-lecciones');
+        if (!svg) {
+          svg = document.createElementNS(SVG_NS, 'svg');
+          svg.setAttribute('class', 'camino-lecciones');
+          svg.setAttribute('aria-hidden', 'true');
+          ['camino-base', 'camino-guia', 'camino-avance'].forEach(clase => {
+            const p = document.createElementNS(SVG_NS, 'path');
+            p.setAttribute('class', clase);
+            if (clase === 'camino-avance') p.setAttribute('pathLength', '1');
+            svg.appendChild(p);
+          });
+          contenedor.prepend(svg);
+          contenedor.classList.add('con-camino');
+        }
+        const completo = ruta(cubos.length - 1);
+        svg.querySelector('.camino-base').setAttribute('d', completo);
+        svg.querySelector('.camino-guia').setAttribute('d', completo);
+        const avance = svg.querySelector('.camino-avance');
+        const antes = avance.getAttribute('d');
+        const nuevo = fin > 0 ? ruta(fin) : '';
+        if (nuevo !== antes) {
+          avance.classList.remove('listo');
+          avance.setAttribute('d', nuevo);
+          // Se "dibuja" desde la primera lección hasta donde vas
+          requestAnimationFrame(() => requestAnimationFrame(() => avance.classList.add('listo')));
+        }
+      });
+    }
+    let esperaCamino = 0;
+    window.addEventListener('resize', () => { clearTimeout(esperaCamino); esperaCamino = setTimeout(dibujarCaminos, 120); });
+    document.fonts?.ready.then(dibujarCaminos);   // los nombres cambian de alto al cargar la tipografía
+
+    // Lleva la vista a una lección y la hace "saltar" para que se note dónde seguir
+    function resaltarLeccion(key, n) {
+      const cubo = document.querySelector(`[data-module="${key}"][data-lesson="${n}"]`);
+      if (!cubo) return;
+      cubo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      cubo.classList.remove('te-toca');
+      void cubo.offsetWidth;
+      cubo.classList.add('te-toca');
+      // Al terminar se quita, para que vuelva la animación propia de la lección disponible
+      cubo.addEventListener('animationend', e => { if (e.animationName === 'leccion-te-toca') cubo.classList.remove('te-toca'); });
+    }
+
+    // Clic en una lección bloqueada: no se abre; se explica por qué y se señala dónde seguir
+    function avisarBloqueo(key) {
+      const actual = leccionActual();
+      if (!moduloDisponible(key) && actual) {
+        showToast(`Primero termina «${nombreModulo(actual.key)}»`, 'candado');
+      } else {
+        showToast('Completa la lección anterior primero', 'candado');
+      }
+      if (actual) setTimeout(() => resaltarLeccion(actual.key, actual.n), 250);
     }
 
     function updateNodes(moduleKey) {
       const nodes = document.querySelectorAll(`[data-module="${moduleKey}"][data-lesson]`);
       const comp = completed[moduleKey];
       const maxCompleted = comp.length > 0 ? Math.max(...comp) : 0;
+      const disponible = moduloDisponible(moduleKey);
+      const anterior = moduleKeys[moduleKeys.indexOf(moduleKey) - 1];
+      // El módulo que aún no toca se ve atenuado (lo ya completado de antes se sigue viendo y se puede repasar)
+      document.getElementById(`section-${moduleKey}`)?.classList.toggle('modulo-bloqueado', !disponible);
 
       nodes.forEach(node => {
         const lessonNum = parseInt(node.dataset.lesson);
-        node.classList.remove('clickable', 'locked', 'completed', 'next-up');
+        node.classList.remove('clickable', 'locked', 'completed', 'next-up', 'te-toca');
+        // Texto del globo del candado: por qué está bloqueada
+        if (!disponible && anterior) node.dataset.bloqueo = `Termina «${nombreModulo(anterior)}» para desbloquear`;
+        else delete node.dataset.bloqueo;
         const lockIcon = node.querySelector('.lock-icon');
         const checkIcon = node.querySelector('.check-icon');
         if (lockIcon) lockIcon.remove();
@@ -1908,15 +2160,15 @@
           node.classList.add('completed', 'clickable');
           const check = document.createElement('span');
           check.className = 'check-icon';
-          check.textContent = '✓';
+          check.innerHTML = '<i class="ic ic-check" aria-hidden="true"></i>';
           node.appendChild(check);
-        } else if (lessonNum === maxCompleted + 1) {
+        } else if (disponible && lessonNum === maxCompleted + 1) {
           node.classList.add('clickable', 'next-up');
         } else {
           node.classList.add('locked');
           const lock = document.createElement('span');
           lock.className = 'lock-icon';
-          lock.textContent = '🔒';
+          lock.innerHTML = '<i class="ic ic-candado" aria-hidden="true"></i>';
           node.appendChild(lock);
         }
         etiquetarNodo(node);
@@ -1949,7 +2201,18 @@
 
     function updateProgressChip(moduleKey) {
       const chip = document.getElementById(`prog-${moduleKey}`);
-      if (chip) chip.textContent = textoProgreso(moduleKey);
+      if (!chip) return;
+      // Bug 22: hasta que el servidor responde (o si falla) se dice «Cargando...» / «Error al cargar», nunca un «0 / 6» inventado;
+      // el aviso de módulo bloqueado solo se da con el progreso ya conocido (antes todos parecerían bloqueados).
+      const bloqueado = progresoListo && !moduloDisponible(moduleKey) && !completed[moduleKey].length;
+      chip.classList.toggle('bloqueado', bloqueado);
+      if (bloqueado) {
+        const anterior = moduleKeys[moduleKeys.indexOf(moduleKey) - 1];
+        chip.innerHTML = '<i class="ic ic-candado" aria-hidden="true"></i> ';
+        chip.append(`Se desbloquea al terminar «${nombreModulo(anterior)}»`);
+      } else {
+        chip.textContent = textoProgreso(moduleKey);
+      }
     }
 
     // Si hay una lección abierta mientras llega (o falla) el progreso, su contador se actualiza igual que los chips.
@@ -1969,10 +2232,10 @@
       if (nodoAbiertoConTeclado) { nodoAbiertoConTeclado.focus({ preventScroll: true }); nodoAbiertoConTeclado = null; }
     }
 
-    // Bug 24: el icono del aviso (un solo emoji) va aparte del texto; antes el texto traía su propio candado y se veían dos.
-    function showToast(msg, icono = '🔓') {
+    // Bug 24: el aviso lleva un solo icono (va aparte del texto); el texto nunca trae su propio candado.
+    function showToast(msg, icono = 'candado-abierto') {
       const toast = document.getElementById('unlockToast');
-      toast.querySelector('.toast-icon').textContent = icono;
+      toast.querySelector('.toast-icon').innerHTML = `<i class="ic ic-${icono}" aria-hidden="true"></i>`;
       document.getElementById('toastMsg').textContent = msg;
       toast.classList.add('show');
       setTimeout(() => toast.classList.remove('show'), 3000);
@@ -1984,8 +2247,8 @@
       if (cube) {
         const moduleKey = cube.dataset.module;
         const lessonNum = parseInt(cube.dataset.lesson);
-        if (!leccionAccesible(moduleKey, lessonNum)) {      // con candado: el clic no abre la lección
-          if (progresoListo || progresoError) showToast('Completa la lección anterior primero', '🔒'); else showToast('Cargando tu progreso guardado…', '⏳');
+        if (!leccionDisponible(moduleKey, lessonNum)) {      // con candado: el clic no abre la lección
+          if (progresoListo || progresoError) avisarBloqueo(moduleKey); else showToast('Cargando tu progreso guardado…', 'reloj-arena');
           return;
         }
         openLesson(moduleKey, lessonNum);
@@ -2025,86 +2288,134 @@
     const activeMap = { intro: 'active-intro', math: 'active-math', science: 'active-science', engineering: 'active-eng', tech: 'active-tech', arts: 'active-arts' };
     const inactiveMap = { intro: 'inactive-intro', math: 'inactive-math', science: 'inactive-science', engineering: 'inactive-eng', tech: 'inactive-tech', arts: 'inactive-arts' };
 
-    const navBtns = document.querySelectorAll('.nav-btn:not(#btn-examen)');
+    // Solo los 6 botones de módulos (antes se tomaban también Cuestionario, Mis Calificaciones y Mi Dashboard,
+    // y al marcar el módulo activo esos perdían su clase: quedaban como «nav-btn undefined»).
+    const navBtns = document.querySelectorAll('.nav-btn[data-module]');
     const mainEl = document.getElementById('mainScroll');
 
     function updateActiveButton(current) {
-      navBtns.forEach((btn, i) => {
-        const m = moduleKeys[i];
+      navBtns.forEach(btn => {
+        const m = btn.dataset.module;
         btn.className = 'nav-btn ' + (m === current ? activeMap[m] : inactiveMap[m]);
+        if (m === current) btn.setAttribute('aria-current', 'true'); else btn.removeAttribute('aria-current');
       });
+      // En celular el menú es una barra horizontal: el módulo marcado se desplaza a la vista (sin mover la página)
+      const barra = document.querySelector('.sidebar');
+      const activo = document.querySelector(`.nav-btn[data-module="${current}"]`);
+      if (barra && activo && ultimoMarcado !== null && barra.scrollWidth > barra.clientWidth + 4 && current !== ultimoMarcado) {
+        barra.scrollTo({ left: activo.offsetLeft - (barra.clientWidth - activo.offsetWidth) / 2, behavior: 'smooth' });
+      }
+      ultimoMarcado = current;
     }
+    let ultimoMarcado = null;
 
-    mainEl.addEventListener('scroll', () => {
-      const sections = document.querySelectorAll('.module-section');
-      let current = 'intro';
-      sections.forEach(sec => {
-        const top = sec.getBoundingClientRect().top;
-        if (top < mainEl.clientHeight * 0.5) {
+    // El menú marca el módulo que se está viendo. Quien se desplaza es la ventana (#mainScroll mide lo mismo que
+    // su contenido y nunca se desplaza); antes solo se escuchaba a #mainScroll, así que el menú se quedaba en el
+    // primer módulo. Se escuchan los dos y se toma como referencia el 40 % de la altura de la ventana.
+    let marcando = false;
+    function marcarModuloVisible() {
+      marcando = false;
+      const limite = window.innerHeight * 0.4;
+      let current = moduleKeys[0];
+      document.querySelectorAll('.module-section').forEach(sec => {
+        if (sec.getBoundingClientRect().top < limite) {
           const cls = moduleKeys.find(m => sec.classList.contains(m));
           if (cls) current = cls;
         }
       });
+      // Al llegar al final de la página se marca el último módulo aunque su título no alcance el 40 %
+      const alFinal = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      if (alFinal && mainEl.scrollTop + mainEl.clientHeight >= mainEl.scrollHeight - 4) current = moduleKeys[moduleKeys.length - 1];
       updateActiveButton(current);
-    });
+    }
+    const alDesplazar = () => {
+      if (!marcando) { marcando = true; requestAnimationFrame(marcarModuloVisible); }
+    };
+    window.addEventListener('scroll', alDesplazar, { passive: true });
+    mainEl.addEventListener('scroll', alDesplazar, { passive: true });
+    window.addEventListener('resize', alDesplazar);
 
-    navBtns.forEach((btn, i) => {
+    navBtns.forEach(btn => {
       btn.addEventListener('click', () => {
-        const target = moduleKeys[i];
+        const target = btn.dataset.module;
         updateActiveButton(target);
         document.getElementById(`section-${target}`).scrollIntoView({ behavior: 'smooth' });
       });
     });
+    marcarModuloVisible(); // al cargar (p. ej. al llegar con learn.html#section-math)
 
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLesson(); });
 
     document.getElementById('btn-examen').addEventListener('click', () => {
-      const pid = new URLSearchParams(location.search).get('proyecto') || 1;
-      window.location.href = 'sandbox.html?proyecto=' + pid;
+      window.location.href = 'sandbox.html?proyecto=' + idProyecto();
     });
 
+    // Validación del progreso que llega del servidor: solo enteros 1–6, sin repetir y en orden
+    // (un valor raro, p. ej. 99 o "2", rompía siguienteLeccion y el orden de los candados)
+    const normalizarLecciones = arr => Array.isArray(arr)
+      ? [...new Set(arr.map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 6))].sort((a, b) => a - b)
+      : [];
+
     // ── Progreso de módulos: guardar y recuperar (por alumno, vía avance_rutas) ──
+    // Avisa el resultado con eventos (el mapa muestra "Avance guardado" o "Reintentar": scripts/learn-mapa.js)
+    const avisarProgreso = (nombre, detail) => document.dispatchEvent(new CustomEvent(nombre, { detail }));
     function guardarProgresoModulos() {
+      avisarProgreso('progreso:guardando');
       fetch('/api/progreso-modulos', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
         body: JSON.stringify({ completed })
       }).then(r => {
+        avisarProgreso('progreso:guardado', { ok: r.ok, status: r.status });
         // El servidor valida el avance (orden y una lección a la vez): si lo rechaza, manda el avance REAL y la pantalla vuelve a él
         if (r.status !== 400) return;
         return r.json().then(d => resincronizarProgreso(d && d.completed));
-      }).catch(() => { /* si falla, no interrumpe al alumno; se reintenta en la próxima lección */ });
+      }).catch(() => avisarProgreso('progreso:guardado', { ok: false, status: 0 }));   // no interrumpe al alumno; se reintenta en la próxima lección
     }
 
     function resincronizarProgreso(real) {
-      moduleKeys.forEach(key => {
-        completed[key] = real && Array.isArray(real[key]) ? real[key] : [];
-        updateNodes(key);
-        updateProgressChip(key);
-      });
+      moduleKeys.forEach(key => { completed[key] = real && Array.isArray(real[key]) ? real[key] : []; });
+      refrescarModulos();
       closeLesson();
-      showToast('Tu avance se sincronizó con el servidor: completa las lecciones en orden', '🔄');
+      showToast('Tu avance se sincronizó con el servidor: completa las lecciones en orden', 'actualizar');
     }
 
+    // Puente de solo lectura para el mapa interactivo (scripts/learn-mapa.js)
+    window.steamRuta = Object.freeze({
+      lessons, completed, moduleKeys, moduloCompleto, moduloDisponible, siguienteLeccion, leccionDisponible,
+      leccionActual, nombreModulo, resaltarLeccion, dibujarCaminos, guardarProgresoModulos
+    });
+
     (function cargarProgresoModulos() {
+      // El orden se aplica desde el inicio (el HTML trae la lección 1 de cada módulo abierta) y se vuelve a
+      // aplicar con el progreso guardado; si este no carga, se queda solo la lección 1 del primer módulo.
+      refrescarModulos();
       fetch('/api/progreso-modulos', { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } })
-        .then(r => r.ok ? r.json() : Promise.reject(new Error('progreso ' + r.status)))
+        .then(r => {
+          if (!r.ok) {
+            avisarProgreso('progreso:cargado', { ok: false, status: r.status });
+            const err = new Error('progreso ' + r.status);
+            err.status = r.status;
+            throw err;                    // sin progreso fiable: cae al manejador de error de abajo (progresoError)
+          }
+          return r.json();
+        })
         .then(d => {
-          if (d.completed) {
+          if (d && d.completed && typeof d.completed === 'object') {
             moduleKeys.forEach(key => {
-              if (Array.isArray(d.completed[key])) completed[key] = d.completed[key];
+              if (Array.isArray(d.completed[key])) completed[key] = normalizarLecciones(d.completed[key]);
             });
           }
           // Refresca la vista de cada módulo con el progreso ya aplicado
-          // (si no había nada guardado, esto deja exactamente el mismo
-          // estado inicial que ya se veía antes: lección 1 desbloqueada).
+          // (sin nada guardado: solo la lección 1 del primer módulo queda abierta).
           progresoListo = true;               // ya se sabe qué hay guardado: ahora sí se puede completar (y los contadores ya pueden mostrarse: Bug 22)
-          moduleKeys.forEach(key => { updateNodes(key); updateProgressChip(key); });
+          refrescarModulos();
           refrescarContadorLeccion();
           actualizarControlesLeccion();
-        }, () => {
+        }, err => {
           progresoError = true;               // sin progreso fiable no se completa nada: así no se pisa el avance real
-          moduleKeys.forEach(updateProgressChip);   // Bug 22: «Error al cargar» en vez de un «0 / 6» inventado
+          if (!err || !err.status) avisarProgreso('progreso:cargado', { ok: false, status: 0 });   // sin conexión (los errores HTTP ya se avisaron arriba)
+          refrescarModulos();                 // Bug 22: «Error al cargar» en vez de un «0 / 6» inventado
           refrescarContadorLeccion();
           actualizarControlesLeccion();
         })
@@ -2112,6 +2423,9 @@
     })();
 
   </script>
+  <script type="module" src="./scripts/learn-mapa.js"></script>
+  <script type="module" src="./scripts/tema.js"></script>
+  <script type="module" src="./scripts/presencia.js"></script>
 </body>
 
 </html>

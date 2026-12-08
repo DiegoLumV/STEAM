@@ -54,7 +54,7 @@ async function load() {
       if (student && !known) details.push('No pudimos recuperar todo tu avance. Puedes entrar al proyecto o volver a intentar.');
       const card = document.createElement('article');
       card.className = 'project-card';
-      card.innerHTML = `<div class="art">${house ? illustration : '<span style="font-size:72px" aria-hidden="true">✦</span>'}<span class="art-label">${house ? 'DISEÑA · CONSTRUYE · EXPERIMENTA' : 'UN NUEVO RETO STEAM'}</span></div><div class="card-body"><span class="badge ${started || delivered ? 'active' : ''}">${status}</span><h3>${esc(project.nombre)}</h3><p class="description">${esc(house ? 'Diseña una vivienda y da vida a tus ideas en un entorno 3D. Conecta la geometría, los materiales y la programación mientras construyes.' : project.descripcion || 'Explora este proyecto y descubre su reto.')}</p>${house ? '<div class="tags"><span class="tag">Geometría</span><span class="tag">Materiales</span><span class="tag">Diseño 3D</span><span class="tag">Programación</span></div>' : ''}<p class="progress-copy">${details.map(esc).join('<br>')}</p><div class="actions">${href ? `<a class="button" href="${esc(href)}">${action} →</a>` : '<span>Acceso aún no disponible</span>'}${student && !delivered ? `<a class="text-link" href="alumno.html?proyecto=${encodeURIComponent(project.id)}">Ver mi progreso</a>` : ''}</div></div>`;
+      card.innerHTML = `<div class="art">${house ? illustration : '<span style="font-size:72px" aria-hidden="true"><i class="ic ic-destellos" aria-hidden="true"></i></span>'}<span class="art-label">${house ? 'DISEÑA · CONSTRUYE · EXPERIMENTA' : 'UN NUEVO RETO STEAM'}</span></div><div class="card-body"><span class="badge ${started || delivered ? 'active' : ''}">${status}</span><h3>${esc(project.nombre)}</h3><p class="description">${esc(house ? 'Diseña una vivienda y da vida a tus ideas en un entorno 3D. Conecta la geometría, los materiales y la programación mientras construyes.' : project.descripcion || 'Explora este proyecto y descubre su reto.')}</p>${house ? '<div class="tags"><span class="tag">Geometría</span><span class="tag">Materiales</span><span class="tag">Diseño 3D</span><span class="tag">Programación</span></div>' : ''}<p class="progress-copy">${details.map(esc).join('<br>')}</p><div class="actions">${href ? `<a class="button" href="${esc(href)}">${action} →</a>` : '<span>Acceso aún no disponible</span>'}${student && !delivered ? `<a class="text-link" href="alumno.html?proyecto=${encodeURIComponent(project.id)}">Ver mi progreso</a>` : ''}</div></div>`;
       $('projects').append(card);
       if (student && started && !delivered && href) resumable.push({ project, href, time: Date.parse(saved?.ultimo_guardado) || 0 });
     }
@@ -77,4 +77,16 @@ $('logout').addEventListener('click', async () => {
   if (!confirmado) return;
   localStorage.removeItem('token'); localStorage.removeItem('user'); location.href = 'index.html';
 });
-if (!token) location.replace('index.html'); else load();
+// Con sesión, el catálogo se ve dentro del panel de cada rol (mismo menú vertical; ahí "Inicio" es su panel):
+// se lleva a esa pestaña. Esta página queda como respaldo.
+// (Lectura del token igual que sesion.js; aquí en línea porque este archivo se prueba como script clásico.)
+const CATALOGO_EN_PANEL = { alumno: 'alumno.html#explorar', maestro: 'maestro.html#catalogo', admin: 'PanelAdministrativo.html#catalogo' };
+function rolDelToken(t) {
+  try {
+    const base64 = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(base64), c => c.charCodeAt(0)))).rol_nombre;
+  } catch { return null; }
+}
+if (!token) location.replace('index.html');
+else if (CATALOGO_EN_PANEL[rolDelToken(token)]) location.replace(CATALOGO_EN_PANEL[rolDelToken(token)]);
+else load();

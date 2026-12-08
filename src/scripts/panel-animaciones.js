@@ -1,4 +1,4 @@
-// Panel Administrativo: animaciones e interactividad visual.
+// Panel Administrativo (y Panel Docente, maestro.html): animaciones e interactividad visual.
 // Solo cambia cómo se ve y se siente el panel: no hace peticiones al servidor ni toca la lógica de administracion.js.
 // Se engancha a lo que ese archivo ya hace (clases .active/.visible/.show, números y tablas que se rellenan)
 // observando el DOM, y usa su función pública window.switchTab para los atajos.
@@ -17,7 +17,7 @@ const reiniciarAnimacion = (el, clase) => {
 /* ── 1. Gráficas: animación más suave, tooltips con el estilo del panel y realce al pasar el puntero ── */
 function estiloDeGraficas() {
   const d = Chart.defaults;
-  d.font.family = "'Inter', system-ui, sans-serif";
+  d.font.family = "'Google Sans', Roboto, 'Segoe UI', Arial, sans-serif"; // misma tipografía que la app (Css/tipografia.css)
   if (sinMovimiento()) d.animation = false;
   else Object.assign(d.animation, { duration: 1100, easing: 'easeOutQuart' });
   Object.assign(d.plugins.tooltip, {
@@ -308,7 +308,8 @@ function tarjetasKpi() {
   };
   document.querySelectorAll('.kpi-card').forEach((tarjeta) => {
     const valor = tarjeta.querySelector('.kpi-value');
-    const destino = destinos[valor?.id];
+    // Otros paneles (p. ej. maestro.html) indican la pestaña en la propia tarjeta: data-destino="tab-…"
+    const destino = destinos[valor?.id] || (tarjeta.dataset.destino ? [tarjeta.dataset.destino] : null);
     if (destino && typeof window.switchTab === 'function') {
       const etiqueta = tarjeta.querySelector('.kpi-label')?.textContent.trim() || 'detalle';
       tarjeta.classList.add('kpi-enlace');

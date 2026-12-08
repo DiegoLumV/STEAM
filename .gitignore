@@ -1,4 +1,8 @@
+
 node_modules
 .env
-dist
 .env.local
+dist
+
+# Imágenes subidas desde el panel (portadas de proyectos)
+server/uploads/

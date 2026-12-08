@@ -1,0 +1,55 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Panel Docente (maestro.html): ajustes para que se vea igual que el Panel Administrativo y el del alumno.
+   La base viene de Css/panel-animaciones.css (barra superior, banner, menú, animaciones) y Css/kpi-admin.css
+   (tarjetas de números); aquí solo va lo propio del docente. Lógica: scripts/maestro-diseno.js.
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* Tarjetas de números: «Promedio» en verde azulado, como el promedio del administrador */
+.kpi-docente .kpi-card:has(#statPromedio) { --acento: #2a8a7e; }
+html[data-tema="oscuro"] .kpi-docente .kpi-card:has(#statPromedio) { --acento: #3f9a8e; }
+
+/* Vista de un curso: el enlace «← Volver al Panel General» (lo escribe maestro.js con estilo en línea) como botón */
+.classroom-hero-banner .hero-banner-subtitle a[href="maestro.html"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 6px 14px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none !important;
+  color: #fff !important;
+  background: rgba(255, 255, 255, .12);
+  border: 1px solid rgba(255, 255, 255, .28);
+  transition: background-color .2s ease, transform .2s ease;
+}
+.classroom-hero-banner .hero-banner-subtitle a[href="maestro.html"]:hover { background: rgba(255, 255, 255, .22); transform: translateX(-2px); }
+.classroom-hero-banner .hero-banner-subtitle a[href="maestro.html"]:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+/* Contador del menú («1 pend.») en una sola línea */
+#badgeTeacherEntregas, #badgeTeacherAlumnos { white-space: nowrap; flex-shrink: 0; }
+
+/* Campo de calificación: cabe «0-100» completo */
+.calif-input { min-width: 76px; }
+
+/* Iconos del menú: se animan al pasar el puntero o al estar activos (mismas animaciones que el administrador,
+   definidas en Css/panel-animaciones.css). #nav-catalogo y #nav-portada ya las tienen allá. */
+#nav-inicio:is(:hover, .active) rect { animation: icono-bloque .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+#nav-inicio:is(:hover, .active) rect:nth-child(2) { animation-delay: .06s; }
+#nav-inicio:is(:hover, .active) rect:nth-child(3) { animation-delay: .12s; }
+#nav-inicio:is(:hover, .active) rect:nth-child(4) { animation-delay: .18s; }
+#nav-alumnos:is(:hover, .active) :is(path:nth-of-type(1), circle) { animation: icono-saltito .6s ease both; }
+#nav-alumnos:is(:hover, .active) :is(path:nth-of-type(2), path:nth-of-type(3)) { animation: icono-asoma .6s .1s ease both; }
+#nav-cursos:is(:hover, .active) path { transform-origin: bottom; animation: icono-carpeta .65s cubic-bezier(.3, 1.5, .5, 1) both; }
+#nav-entregas:is(:hover, .active) :is(line) { transform-origin: left; animation: icono-barra .55s cubic-bezier(.3, 1.4, .5, 1) both; }
+#nav-entregas:is(:hover, .active) line:nth-of-type(2) { animation-delay: .08s; }
+#nav-entregas:is(:hover, .active) polyline { animation: icono-asoma .5s ease both; }
+#nav-calendario:is(:hover, .active) line:nth-of-type(1), #nav-calendario:is(:hover, .active) line:nth-of-type(2) { animation: icono-saltito .6s ease both; }
+#nav-calendario:is(:hover, .active) line:nth-of-type(2) { animation-delay: .08s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .classroom-hero-banner .hero-banner-subtitle a[href="maestro.html"] { transition: none; }
+  .classroom-hero-banner .hero-banner-subtitle a[href="maestro.html"]:hover { transform: none; }
+  :is(#nav-inicio, #nav-alumnos, #nav-cursos, #nav-entregas, #nav-calendario) * { animation: none !important; }
+}

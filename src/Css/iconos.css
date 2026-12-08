@@ -1,0 +1,203 @@
+/* Iconos del sistema (sustituyen a los emojis): SVG de trazo 24×24, estilo Lucide (licencia ISC), usados como máscara.
+   Uso en HTML: <i class="ic ic-candado" aria-hidden="true"></i>   Desde JS: icono('candado') (scripts/iconos.js).
+   Toman el color del texto (currentColor) y el tamaño de la letra (1em); no dependen de JavaScript.
+   En otra hoja (p. ej. un ::before) se usa el dibujo con mask-image: var(--ic-alerta).
+   Para agregar uno: copia una línea de :root y otra de abajo, y cambia el nombre y el dibujo (en el SVG, < > # se escriben %3C %3E %23). */
+:root{
+  --ic-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  --ic-check-circulo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E");
+  --ic-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E");
+  --ic-x-circulo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m15 9-6 6M9 9l6 6'/%3E%3C/svg%3E");
+  --ic-alerta:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4M12 17h.01'/%3E%3C/svg%3E");
+  --ic-prohibido:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m4.93 4.93 14.14 14.14'/%3E%3C/svg%3E");
+  --ic-info:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4M12 8h.01'/%3E%3C/svg%3E");
+  --ic-candado:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='11' x='3' y='11' rx='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 10 0v4'/%3E%3C/svg%3E");
+  --ic-candado-abierto:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='11' x='3' y='11' rx='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 9.9-1'/%3E%3C/svg%3E");
+  --ic-punto:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='5' fill='black' stroke='none'/%3E%3C/svg%3E");
+  --ic-reloj-arena:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 22h14M5 2h14M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2'/%3E%3C/svg%3E");
+  --ic-cronometro:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 2h4M12 14l3-3'/%3E%3Ccircle cx='12' cy='14' r='8'/%3E%3C/svg%3E");
+  --ic-calendario:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2v4M16 2v4'/%3E%3Crect width='18' height='18' x='3' y='4' rx='2'/%3E%3Cpath d='M3 10h18'/%3E%3C/svg%3E");
+  --ic-trofeo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22'/%3E%3Cpath d='M18 2H6v7a6 6 0 0 0 12 0V2z'/%3E%3C/svg%3E");
+  --ic-destellos:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0l1.58 6.14a2 2 0 0 0 1.44 1.44l6.14 1.58a.5.5 0 0 1 0 .96l-6.14 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z'/%3E%3Cpath d='M20 3v4M22 5h-4M4 17v2M5 18H3'/%3E%3C/svg%3E");
+  --ic-sonrisa:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01'/%3E%3C/svg%3E");
+  --ic-alarma:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 18v-6a5 5 0 1 1 10 0v6'/%3E%3Cpath d='M5 21a1 1 0 0 0 1-1v-1a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1a1 1 0 0 0 1 1zM21 12h1M18.5 4.5 18 5M2 12h1M12 2v1M4.93 4.93l.7.7M12 12v6'/%3E%3C/svg%3E");
+  --ic-flecha-arriba:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 7-7 7 7M12 19V5'/%3E%3C/svg%3E");
+  --ic-flecha-abajo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M19 12l-7 7-7-7'/%3E%3C/svg%3E");
+  --ic-basura:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6'/%3E%3C/svg%3E");
+  --ic-copiar:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='14' x='8' y='8' rx='2'/%3E%3Cpath d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/%3E%3C/svg%3E");
+  --ic-reiniciar:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8'/%3E%3Cpath d='M3 3v5h5'/%3E%3C/svg%3E");
+  --ic-actualizar:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8'/%3E%3Cpath d='M21 3v5h-5'/%3E%3C/svg%3E");
+  --ic-entregar:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12'/%3E%3C/svg%3E");
+  --ic-reproducir:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3l14 9-14 9z'/%3E%3C/svg%3E");
+  --ic-saltar:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4l10 8-10 8z'/%3E%3Cpath d='M19 5v14'/%3E%3C/svg%3E");
+  --ic-ojo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
+  --ic-ojo-cerrado:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.73 5.08a10.74 10.74 0 0 1 11.2 6.57 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-1.44 2.49M14.08 14.16a3 3 0 0 1-4.24-4.24M17.48 17.5a10.75 10.75 0 0 1-15.42-5.15 1 1 0 0 1 0-.7 10.75 10.75 0 0 1 4.45-5.14M2 2l20 20'/%3E%3C/svg%3E");
+  --ic-rayos-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2'/%3E%3Ccircle cx='12' cy='12' r='1'/%3E%3Cpath d='M18.94 12.33a1 1 0 0 0 0-.66 7.5 7.5 0 0 0-13.88 0 1 1 0 0 0 0 .66 7.5 7.5 0 0 0 13.88 0'/%3E%3C/svg%3E");
+  --ic-engrane:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
+  --ic-mezclar:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22M18 2l4 4-4 4M2 6h1.9c1.5 0 2.9.9 3.6 2.2M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8M18 14l4 4-4 4'/%3E%3C/svg%3E");
+  --ic-bifurcacion:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 3h5v5M8 3H3v5M12 22v-8.3a4 4 0 0 0-1.17-2.87L3 3M15 9l6-6'/%3E%3C/svg%3E");
+  --ic-retorno:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14 4 9l5-5'/%3E%3Cpath d='M4 9h10.5a5.5 5.5 0 0 1 0 11H11'/%3E%3C/svg%3E");
+  --ic-bloques:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='7' height='7' x='14' y='3' rx='1'/%3E%3Cpath d='M10 21V8a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1H3'/%3E%3C/svg%3E");
+  --ic-grafica:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3v16a2 2 0 0 0 2 2h16M18 17V9M13 17V5M8 17v-3'/%3E%3C/svg%3E");
+  --ic-mensaje:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7.9 20A9 9 0 1 0 4 16.1L2 22z'/%3E%3C/svg%3E");
+  --ic-portapapeles:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='8' height='4' x='8' y='2' rx='1'/%3E%3Cpath d='M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01'/%3E%3C/svg%3E");
+  --ic-documento:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z'/%3E%3Cpath d='M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8'/%3E%3C/svg%3E");
+  --ic-libro:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z'/%3E%3C/svg%3E");
+  --ic-pin:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z'/%3E%3C/svg%3E");
+  --ic-mapa:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.11 5.55a2 2 0 0 0 1.78 0l3.66-1.83A1 1 0 0 1 21 4.62v12.76a1 1 0 0 1-.55.9l-4.56 2.27a2 2 0 0 1-1.78 0l-4.22-2.1a2 2 0 0 0-1.78 0l-3.66 1.83A1 1 0 0 1 3 19.38V6.62a1 1 0 0 1 .55-.9l4.56-2.27a2 2 0 0 1 1.78 0zM15 5.76v15M9 3.24v15'/%3E%3C/svg%3E");
+  --ic-escuadra:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 3v17h17z'/%3E%3Cpath d='M8 11v5h5zM4 7h2M4 11h2M4 15h2'/%3E%3C/svg%3E");
+  --ic-regla:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0zM14.5 12.5l2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2'/%3E%3C/svg%3E");
+  --ic-lapiz:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5zM15 5l4 4'/%3E%3C/svg%3E");
+  --ic-paleta:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z'/%3E%3Ccircle cx='13.5' cy='6.5' r='1.2' fill='black' stroke='none'/%3E%3Ccircle cx='17.5' cy='10.5' r='1.2' fill='black' stroke='none'/%3E%3Ccircle cx='6.5' cy='12.5' r='1.2' fill='black' stroke='none'/%3E%3Ccircle cx='8.5' cy='7.5' r='1.2' fill='black' stroke='none'/%3E%3C/svg%3E");
+  --ic-pincel:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9.06 11.9 8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08'/%3E%3Cpath d='M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z'/%3E%3C/svg%3E");
+  --ic-tijeras:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Cpath d='M8.12 8.12 12 12M20 4 8.12 15.88'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Cpath d='M14.8 14.8 20 20'/%3E%3C/svg%3E");
+  --ic-casa:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8'/%3E%3Cpath d='M3 10a2 2 0 0 1 .71-1.53l7-6a2 2 0 0 1 2.58 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3C/svg%3E");
+  --ic-obra:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='6' width='20' height='8' rx='1'/%3E%3Cpath d='M17 14v7M7 14v7M17 3v3M7 3v3M10 14 2.3 6.3M14 6l7.7 7.7M8 6l8 8'/%3E%3C/svg%3E");
+  --ic-pala:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 22v-5l5-5 5 5-5 5z'/%3E%3Cpath d='M9.5 14.5 16 8'/%3E%3Cpath d='m17 2 5 5-.5.5a3.54 3.54 0 0 1-5 0 3.54 3.54 0 0 1 0-5z'/%3E%3C/svg%3E");
+  --ic-zanja:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 7h5v11h10V7h5'/%3E%3Cpath d='M2 11h2M2 15h2M20 11h2M20 15h2'/%3E%3C/svg%3E");
+  --ic-ladrillo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='3' rx='2'/%3E%3Cpath d='M3 9h18M3 15h18M12 3v6M8 9v6M16 9v6M12 15v6'/%3E%3C/svg%3E");
+  --ic-madera:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6H6a3 6 0 0 0 0 12h12'/%3E%3Cellipse cx='18' cy='12' rx='3' ry='6'/%3E%3Cellipse cx='18' cy='12' rx='1' ry='2'/%3E%3Cpath d='M7 10h6M9 14h5'/%3E%3C/svg%3E");
+  --ic-lamina:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7c1.5-2 3-2 4.5 0s3 2 4.5 0 3-2 4.5 0 3 2 4.5 0v10c-1.5 2-3 2-4.5 0s-3-2-4.5 0-3 2-4.5 0-3-2-4.5 0z'/%3E%3Cpath d='M7.5 7v10M12 7v10M16.5 7v10'/%3E%3C/svg%3E");
+  --ic-concreto:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 13l10-5 10 5-10 5z'/%3E%3Cpath d='M2 13v3l10 5 10-5v-3M12 18v3'/%3E%3C/svg%3E");
+  --ic-grava:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 20l2-6 4-3 4 3 1 6M13 20l1.5-7 4-2.5 3.5 4.5V20M1 20h22'/%3E%3C/svg%3E");
+  --ic-arena:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 20h20M4 20c1.5-5 4.5-9 8-9s6.5 4 8 9'/%3E%3Cpath d='M9 16h.01M12 14h.01M15 17h.01M11 18h.01'/%3E%3C/svg%3E");
+  --ic-saco:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 3h10l-1 3c2 1.5 3 4 3 7v5a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3v-5c0-3 1-5.5 3-7z'/%3E%3Cpath d='M8 6h8M9 14h6'/%3E%3C/svg%3E");
+  --ic-gota:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z'/%3E%3C/svg%3E");
+  --ic-caja:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z'/%3E%3Cpath d='M12 22V12M3.29 7 12 12l8.71-5M7.5 4.27l9 5.15'/%3E%3C/svg%3E");
+  --ic-puerta:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 20V6a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v14'/%3E%3Cpath d='M2 20h20M14 12v.01'/%3E%3C/svg%3E");
+  --ic-ventana:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='16' height='16' x='4' y='3' rx='1'/%3E%3Cpath d='M12 3v16M4 11h16M2 21h20'/%3E%3C/svg%3E");
+  --ic-vitropiso:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 7h12l4 13H2z'/%3E%3Cpath d='M4.15 13h15.7M10 7l-1 13M14 7l1 13'/%3E%3C/svg%3E");
+  --ic-foco:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4'/%3E%3C/svg%3E");
+  --ic-foco-apagado:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16.8 11.2c.8-.9 1.2-2 1.2-3.2a6 6 0 0 0-9.3-5M2 2l20 20M6.3 6.3a4.67 4.67 0 0 0 1.2 5.2c.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4'/%3E%3C/svg%3E");
+  --ic-lampara:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2h8l4 10H4z'/%3E%3Cpath d='M12 12v6M8 22v-2c0-1.1.9-2 2-2h4a2 2 0 0 1 2 2v2z'/%3E%3C/svg%3E");
+  --ic-luna:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z'/%3E%3C/svg%3E");
+  --ic-sol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41'/%3E%3C/svg%3E");
+  --ic-techo-plano:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 9h20v3H2z'/%3E%3Cpath d='M5 12v8h14v-8'/%3E%3C/svg%3E");
+  --ic-techo-dos-aguas:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12 12 4l10 8'/%3E%3Cpath d='M5 10v10h14V10'/%3E%3C/svg%3E");
+  --ic-techo-cuatro-aguas:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 11l5-6h10l5 6z'/%3E%3Cpath d='M5 11v9h14v-9'/%3E%3C/svg%3E");
+  --ic-techo-una-agua:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12 22 6'/%3E%3Cpath d='M4 11.4V20h16V7'/%3E%3C/svg%3E");
+}
+.ic{display:inline-block;width:1em;height:1em;vertical-align:-.14em;flex:none;font-style:normal;background-color:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+.ic-check{--ic:var(--ic-check)}
+.ic-check-circulo{--ic:var(--ic-check-circulo)}
+.ic-x{--ic:var(--ic-x)}
+.ic-x-circulo{--ic:var(--ic-x-circulo)}
+.ic-alerta{--ic:var(--ic-alerta)}
+.ic-prohibido{--ic:var(--ic-prohibido)}
+.ic-info{--ic:var(--ic-info)}
+.ic-candado{--ic:var(--ic-candado)}
+.ic-candado-abierto{--ic:var(--ic-candado-abierto)}
+.ic-punto{--ic:var(--ic-punto)}
+.ic-reloj-arena{--ic:var(--ic-reloj-arena)}
+.ic-cronometro{--ic:var(--ic-cronometro)}
+.ic-calendario{--ic:var(--ic-calendario)}
+.ic-trofeo{--ic:var(--ic-trofeo)}
+.ic-destellos{--ic:var(--ic-destellos)}
+.ic-sonrisa{--ic:var(--ic-sonrisa)}
+.ic-alarma{--ic:var(--ic-alarma)}
+.ic-flecha-arriba{--ic:var(--ic-flecha-arriba)}
+.ic-flecha-abajo{--ic:var(--ic-flecha-abajo)}
+.ic-basura{--ic:var(--ic-basura)}
+.ic-copiar{--ic:var(--ic-copiar)}
+.ic-reiniciar{--ic:var(--ic-reiniciar)}
+.ic-actualizar{--ic:var(--ic-actualizar)}
+.ic-entregar{--ic:var(--ic-entregar)}
+.ic-reproducir{--ic:var(--ic-reproducir)}
+.ic-saltar{--ic:var(--ic-saltar)}
+.ic-ojo{--ic:var(--ic-ojo)}
+.ic-ojo-cerrado{--ic:var(--ic-ojo-cerrado)}
+.ic-rayos-x{--ic:var(--ic-rayos-x)}
+.ic-engrane{--ic:var(--ic-engrane)}
+.ic-mezclar{--ic:var(--ic-mezclar)}
+.ic-bifurcacion{--ic:var(--ic-bifurcacion)}
+.ic-retorno{--ic:var(--ic-retorno)}
+.ic-bloques{--ic:var(--ic-bloques)}
+.ic-grafica{--ic:var(--ic-grafica)}
+.ic-mensaje{--ic:var(--ic-mensaje)}
+.ic-portapapeles{--ic:var(--ic-portapapeles)}
+.ic-documento{--ic:var(--ic-documento)}
+.ic-libro{--ic:var(--ic-libro)}
+.ic-pin{--ic:var(--ic-pin)}
+.ic-mapa{--ic:var(--ic-mapa)}
+.ic-escuadra{--ic:var(--ic-escuadra)}
+.ic-regla{--ic:var(--ic-regla)}
+.ic-lapiz{--ic:var(--ic-lapiz)}
+.ic-paleta{--ic:var(--ic-paleta)}
+.ic-pincel{--ic:var(--ic-pincel)}
+.ic-tijeras{--ic:var(--ic-tijeras)}
+.ic-casa{--ic:var(--ic-casa)}
+.ic-obra{--ic:var(--ic-obra)}
+.ic-pala{--ic:var(--ic-pala)}
+.ic-zanja{--ic:var(--ic-zanja)}
+.ic-ladrillo{--ic:var(--ic-ladrillo)}
+.ic-madera{--ic:var(--ic-madera)}
+.ic-lamina{--ic:var(--ic-lamina)}
+.ic-concreto{--ic:var(--ic-concreto)}
+.ic-grava{--ic:var(--ic-grava)}
+.ic-arena{--ic:var(--ic-arena)}
+.ic-saco{--ic:var(--ic-saco)}
+.ic-gota{--ic:var(--ic-gota)}
+.ic-caja{--ic:var(--ic-caja)}
+.ic-puerta{--ic:var(--ic-puerta)}
+.ic-ventana{--ic:var(--ic-ventana)}
+.ic-vitropiso{--ic:var(--ic-vitropiso)}
+.ic-foco{--ic:var(--ic-foco)}
+.ic-foco-apagado{--ic:var(--ic-foco-apagado)}
+.ic-lampara{--ic:var(--ic-lampara)}
+.ic-luna{--ic:var(--ic-luna)}
+.ic-sol{--ic:var(--ic-sol)}
+.ic-techo-plano{--ic:var(--ic-techo-plano)}
+.ic-techo-dos-aguas{--ic:var(--ic-techo-dos-aguas)}
+.ic-techo-cuatro-aguas{--ic:var(--ic-techo-cuatro-aguas)}
+.ic-techo-una-agua{--ic:var(--ic-techo-una-agua)}
+/* ── Animaciones de los iconos ──────────────────────────────────────────────────────────────
+   1) Al pasar el cursor por un elemento con el que se interactúa (botón, enlace, tarjeta, material…),
+      su icono hace un gesto corto, una sola vez, acorde a lo que representa.
+   2) En estados de espera (Cargando…, Guardando…) el reloj de arena gira mientras dura la espera.
+   3) Al aparecer un aviso, su icono entra con un pequeño rebote.
+   Con «reducir movimiento» activado en el sistema, no hay animaciones. */
+.ic-grafica{transform-origin:50% 90%}
+
+/* 1) Gesto al pasar el cursor (por defecto: un pequeño salto de tamaño) */
+:is(a,button:not(:disabled),[role="button"],summary,.cat-item,.wb-opt,.wb-mode-card,.roof-shape-card,.wb-vent-btn,.prog-block,.card-quick-access,.nav-btn,.lesson-cube,.obj-clone-hint):hover .ic{animation:ic-pop .45s cubic-bezier(.3,1.5,.6,1)}
+:is(a,button:not(:disabled),[role="button"],summary,.cat-item,.wb-opt,.wb-mode-card,.roof-shape-card,.wb-vent-btn,.prog-block,.card-quick-access,.nav-btn,.lesson-cube,.obj-clone-hint):hover :is(.ic-candado,.ic-candado-abierto,.ic-alerta,.ic-basura,.ic-alarma,.ic-prohibido){animation:ic-sacude .55s ease}
+:is(a,button:not(:disabled),[role="button"],summary,.cat-item,.wb-opt,.wb-mode-card,.roof-shape-card,.wb-vent-btn,.prog-block,.card-quick-access,.nav-btn,.lesson-cube,.obj-clone-hint):hover :is(.ic-engrane,.ic-sol,.ic-actualizar){animation:ic-gira .7s cubic-bezier(.4,0,.2,1)}
+:is(a,button:not(:disabled),[role="button"],summary,.cat-item,.wb-opt,.wb-mode-card,.roof-shape-card,.wb-vent-btn,.prog-block,.card-quick-access,.nav-btn,.lesson-cube,.obj-clone-hint):hover .ic-reiniciar{animation:ic-gira-izq .7s cubic-bezier(.4,0,.2,1)}
+:is(a,button:not(:disabled),[role="button"],summary,.cat-item,.wb-opt,.wb-mode-card,.roof-shape-card,.wb-vent-btn,.prog-block,.card-quick-access,.nav-btn,.lesson-cube,.obj-clone-hint):hover :is(.ic-flecha-arriba,.ic-entregar,.ic-trofeo){animation:ic-sube .45s ease}
+:is(a,button:not(:disabled),[role="button"],summary,.cat-item,.wb-opt,.wb-mode-card,.roof-shape-card,.wb-vent-btn,.prog-block,.card-quick-access,.nav-btn,.lesson-cube,.obj-clone-hint):hover .ic-flecha-abajo{animation:ic-baja .45s ease}
+:is(a,button:not(:disabled),[role="button"],summary,.cat-item,.wb-opt,.wb-mode-card,.roof-shape-card,.wb-vent-btn,.prog-block,.card-quick-access,.nav-btn,.lesson-cube,.obj-clone-hint):hover :is(.ic-reproducir,.ic-saltar){animation:ic-avanza .4s ease}
+:is(a,button:not(:disabled),[role="button"],summary,.cat-item,.wb-opt,.wb-mode-card,.roof-shape-card,.wb-vent-btn,.prog-block,.card-quick-access,.nav-btn,.lesson-cube,.obj-clone-hint):hover :is(.ic-ojo,.ic-ojo-cerrado){animation:ic-parpadea .35s ease}
+:is(a,button:not(:disabled),[role="button"],summary,.cat-item,.wb-opt,.wb-mode-card,.roof-shape-card,.wb-vent-btn,.prog-block,.card-quick-access,.nav-btn,.lesson-cube,.obj-clone-hint):hover :is(.ic-pala,.ic-tijeras,.ic-lapiz,.ic-pincel,.ic-escuadra,.ic-regla){animation:ic-herramienta .6s ease}
+:is(a,button:not(:disabled),[role="button"],summary,.cat-item,.wb-opt,.wb-mode-card,.roof-shape-card,.wb-vent-btn,.prog-block,.card-quick-access,.nav-btn,.lesson-cube,.obj-clone-hint):hover :is(.ic-destellos,.ic-foco,.ic-foco-apagado){animation:ic-centella .6s ease}
+:is(a,button:not(:disabled),[role="button"],summary,.cat-item,.wb-opt,.wb-mode-card,.roof-shape-card,.wb-vent-btn,.prog-block,.card-quick-access,.nav-btn,.lesson-cube,.obj-clone-hint):hover :is(.ic-mensaje,.ic-luna,.ic-mapa,.ic-libro,.ic-info,.ic-retorno,.ic-bifurcacion,.ic-mezclar){animation:ic-columpio .7s ease}
+:is(a,button:not(:disabled),[role="button"],summary,.cat-item,.wb-opt,.wb-mode-card,.roof-shape-card,.wb-vent-btn,.prog-block,.card-quick-access,.nav-btn,.lesson-cube,.obj-clone-hint):hover .ic-reloj-arena{animation:ic-voltea .6s cubic-bezier(.4,0,.2,1)}
+:is(a,button:not(:disabled),[role="button"],summary,.cat-item,.wb-opt,.wb-mode-card,.roof-shape-card,.wb-vent-btn,.prog-block,.card-quick-access,.nav-btn,.lesson-cube,.obj-clone-hint):hover .ic-grafica{animation:ic-crece .5s ease}
+:is(a,button:not(:disabled),[role="button"],summary,.cat-item,.wb-opt,.wb-mode-card,.roof-shape-card,.wb-vent-btn,.prog-block,.card-quick-access,.nav-btn,.lesson-cube,.obj-clone-hint):hover :is(.ic-x,.ic-x-circulo){animation:ic-cuarto .3s ease}
+
+/* 2) Esperas: el reloj de arena gira mientras algo carga o se guarda */
+:is(.status-cargando,.save-badge.guardando,.chart-vacio.cargando) .ic{animation:ic-carga 1.6s ease-in-out infinite}
+
+/* 3) Avisos: el icono entra con un rebote al aparecer (o se sacude si es un error) */
+:is(#locked-toast,#success-toast,#tip,.unlock-toast.show,.dash-aviso,.prog-out-ok,.prog-out-warn,.prog-out-skip) .ic{animation:ic-entra .5s cubic-bezier(.3,1.5,.6,1) both}
+:is(.status-error,.chart-vacio.error) .ic{animation:ic-sacude .6s ease .1s both}
+#tut-arrow .ic{animation:ic-rebote 1s ease-in-out infinite}
+
+@keyframes ic-pop{45%{transform:scale(1.22)}}
+@keyframes ic-sacude{20%{transform:rotate(-14deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(5deg)}}
+@keyframes ic-gira{to{transform:rotate(360deg)}}
+@keyframes ic-gira-izq{to{transform:rotate(-360deg)}}
+@keyframes ic-sube{45%{transform:translateY(-4px)}}
+@keyframes ic-baja{45%{transform:translateY(4px)}}
+@keyframes ic-avanza{45%{transform:translateX(3px)}}
+@keyframes ic-parpadea{45%{transform:scaleY(.1)}}
+@keyframes ic-herramienta{30%{transform:rotate(-18deg)}65%{transform:rotate(10deg)}}
+@keyframes ic-centella{50%{transform:scale(1.25) rotate(18deg)}}
+@keyframes ic-columpio{30%{transform:rotate(10deg)}70%{transform:rotate(-10deg)}}
+@keyframes ic-voltea{to{transform:rotate(180deg)}}
+@keyframes ic-crece{40%{transform:scaleY(.6)}}
+@keyframes ic-cuarto{to{transform:rotate(90deg)}}
+@keyframes ic-carga{0%{transform:rotate(0)}40%,50%{transform:rotate(180deg)}90%,100%{transform:rotate(360deg)}}
+@keyframes ic-entra{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+@keyframes ic-rebote{50%{transform:translateY(8px)}}
+
+@media (prefers-reduced-motion:reduce){.ic{animation:none!important}}

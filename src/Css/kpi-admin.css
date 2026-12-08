@@ -1,0 +1,119 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Tarjetas de números del Inicio del Panel Administrativo.
+   Lógica: scripts/kpi-admin.js (pone .kpi-admin en la rejilla, la marca de agua y el detalle .kpi-extra).
+   Se apoya en el color --acento y el brillo --gx/--gy de Css/panel-animaciones.css.
+   Solo afecta a la rejilla con .kpi-admin: las tarjetas del docente y del alumno no cambian.
+   ────────────────────────────────────────────────────────────────────────── */
+
+.kpi-admin { gap: 14px; margin-bottom: 20px; }
+.kpi-admin .kpi-card { --acento: var(--t-marca, #234e40); }
+.kpi-admin .kpi-card:has(.kpi-icon-pill.blue)   { --acento: #3a6fa8; }
+.kpi-admin .kpi-card:has(.kpi-icon-pill.yellow) { --acento: #c29540; }
+.kpi-admin .kpi-card:has(.kpi-icon-pill.purple) { --acento: #7a5a96; }
+.kpi-admin .kpi-card:has(#stat-avg)             { --acento: #2a8a7e; }
+
+.kpi-admin .kpi-card {
+  --acento-texto: color-mix(in srgb, var(--acento) 80%, #10221b);
+  overflow: hidden;
+  gap: 6px;
+  padding: 14px 16px 13px;
+  border-radius: 18px;
+  border-color: color-mix(in srgb, var(--acento) 14%, transparent);
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--acento) 9%, transparent) 0%, transparent 55%),
+    var(--t-superficie, #fff);
+  box-shadow: 0 1px 2px rgba(var(--t-sombra-rgb, 35, 78, 64), .05), 0 6px 18px -10px rgba(var(--t-sombra-rgb, 35, 78, 64), .18);
+}
+.kpi-admin .kpi-card > :not(.kpi-marca):not(.kpi-pista) { position: relative; z-index: 1; }
+
+/* Marca de agua: el icono en grande, abajo a la derecha */
+.kpi-marca {
+  position: absolute; right: -14px; bottom: -18px; z-index: 0;
+  width: 84px; height: 84px;
+  color: var(--acento); opacity: .07; stroke-width: 1.4;
+  pointer-events: none;
+  transition: transform .6s cubic-bezier(.2, .8, .2, 1), opacity .3s ease;
+}
+.kpi-admin .kpi-card:hover .kpi-marca { transform: rotate(-10deg) scale(1.08); opacity: .12; }
+
+/* Icono con relleno de color */
+.kpi-admin .kpi-icon-pill {
+  width: 38px; height: 38px; border-radius: 12px; color: #fff;
+  background: linear-gradient(140deg, var(--acento), color-mix(in srgb, var(--acento) 62%, #fff));
+  box-shadow: 0 8px 18px -8px var(--acento), inset 0 1px 0 rgba(255, 255, 255, .25);
+}
+
+/* Etiqueta de arriba con punto de color */
+.kpi-admin .kpi-trend {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; font-size: 11px; font-weight: 600; letter-spacing: .01em;
+  color: var(--acento-texto);
+  background: color-mix(in srgb, var(--acento) 10%, transparent);
+}
+.kpi-admin .kpi-trend::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--acento); }
+
+.kpi-admin .kpi-value { margin-top: 4px; font-size: 30px; font-weight: 700; letter-spacing: -.02em; line-height: 1; }
+.kpi-admin .kpi-label { font-size: 13px; line-height: 1.25; }
+
+/* Detalle con contexto */
+.kpi-extra { display: grid; gap: 5px; margin-top: auto; padding-top: 4px; }
+.kpi-barra {
+  display: flex; gap: 2px; height: 6px; overflow: hidden; border-radius: 99px;
+  background: color-mix(in srgb, var(--acento) 12%, transparent);
+}
+.kpi-barra span {
+  width: var(--ancho); flex: none; border-radius: 99px; background: var(--acento);
+  transform-origin: left; animation: kpi-crece .9s cubic-bezier(.2, .8, .2, 1) both;
+}
+.kpi-barra span:nth-child(2) { animation-delay: .12s; }
+.kpi-barra span:nth-child(3) { animation-delay: .24s; }
+.kpi-barra .a, .kpi-leyenda .a i { background: #3a6fa8; }
+.kpi-barra .d, .kpi-leyenda .d i { background: #c29540; }
+.kpi-barra .x, .kpi-leyenda .x i { background: var(--t-marca, #234e40); }
+.kpi-barra .excelente { background: #2e915f; }
+.kpi-barra .bien { background: #2a8a7e; }
+.kpi-barra .regular { background: #c29540; }
+.kpi-barra .bajo { background: #c2412d; }
+
+.kpi-admin .kpi-pista { top: 60px; right: 16px; }
+.kpi-leyenda { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 11px; color: var(--text-muted, #53665e); }
+.kpi-leyenda-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.kpi-leyenda i { width: 7px; height: 7px; border-radius: 50%; }
+
+.kpi-nota { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--text-muted, #53665e); }
+.kpi-nota.aviso { color: #9a6a00; font-weight: 500; }
+.kpi-nota.error { color: #c2412d; }
+.kpi-nivel { padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; }
+.kpi-nivel.excelente { color: #1f6e46; background: rgba(46, 145, 95, .13); }
+.kpi-nivel.bien { color: #1f6b62; background: rgba(42, 138, 126, .13); }
+.kpi-nivel.regular { color: #8a5d00; background: rgba(194, 149, 64, .16); }
+.kpi-nivel.bajo { color: #a3321f; background: rgba(194, 65, 45, .12); }
+
+/* Cargando */
+.kpi-extra-esqueleto {
+  display: block; width: 72%; height: 6px; border-radius: 99px;
+  background: linear-gradient(90deg, rgba(var(--t-tinte-rgb, 35, 78, 64), .07) 25%, rgba(var(--t-tinte-rgb, 35, 78, 64), .16) 50%, rgba(var(--t-tinte-rgb, 35, 78, 64), .07) 75%) 0 0 / 200% 100%;
+  animation: kpi-brillo 1.3s linear infinite;
+}
+.kpi-cargando .kpi-value { animation: kpi-pulso 1.2s ease-in-out infinite; }
+
+@keyframes kpi-crece { from { transform: scaleX(0); } }
+@keyframes kpi-brillo { to { background-position: -200% 0; } }
+@keyframes kpi-pulso { 50% { opacity: .35; } }
+
+/* Tema oscuro */
+html[data-tema="oscuro"] .kpi-admin .kpi-card { --acento: #3f9a74; --acento-texto: color-mix(in srgb, var(--acento) 55%, #fff); }
+html[data-tema="oscuro"] .kpi-admin .kpi-icon-pill { background: linear-gradient(140deg, color-mix(in srgb, var(--acento) 88%, #fff), color-mix(in srgb, var(--acento) 70%, #000)); }
+html[data-tema="oscuro"] .kpi-marca { opacity: .1; }
+html[data-tema="oscuro"] .kpi-nota.aviso { color: #f0cf8e; }
+html[data-tema="oscuro"] .kpi-nota.error { color: #f0a892; }
+html[data-tema="oscuro"] .kpi-nivel.excelente { color: #8fd8b5; }
+html[data-tema="oscuro"] .kpi-nivel.bien { color: #8fd2c8; }
+html[data-tema="oscuro"] .kpi-nivel.regular { color: #f0cf8e; }
+html[data-tema="oscuro"] .kpi-nivel.bajo { color: #f0a892; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kpi-barra span, .kpi-extra-esqueleto, .kpi-cargando .kpi-value { animation: none; }
+  .kpi-marca { transition: none; }
+  .kpi-admin .kpi-card:hover .kpi-marca { transform: none; }
+}

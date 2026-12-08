@@ -4,16 +4,17 @@ import { test, expect } from '@playwright/test';
 import { leerCasa, abrirSimulador } from './helpers.js';
 
 const filas = page => page.evaluate(() =>
-  [...document.querySelectorAll('#obj-items > .obj-item')].map(e => [...e.querySelectorAll('span')].slice(0, 2).map(s => s.textContent)));
+  [...document.querySelectorAll('#obj-items > .obj-item')].map(e => [...e.querySelectorAll('span')].slice(0, 2)
+    .map((s, i) => i ? s.textContent : s.querySelector('.ic')?.className.replace('ic ic-', '') ?? s.textContent)));   // [nombre del icono, etiqueta]
 
-test('F4-P2c restaurar: los 4 techos conservan emoji y etiqueta con su material', async ({ page }) => {
+test('F4-P2c restaurar: los 4 techos conservan icono y etiqueta con su material', async ({ page }) => {
   const c = leerCasa('techos_cuatro_formas');
   const reg = await abrirSimulador(page, { estado: c.estado, progreso: c.progreso });
   const f = await filas(page);
   const techos = f.filter(([, t]) => /^(Techo Plano|A Dos Aguas|A Cuatro Aguas|A Una Agua) \(/.test(t));
   expect(techos).toHaveLength(4);
   for (const t of ['Techo Plano (Concreto)', 'A Dos Aguas (Teja)', 'A Cuatro Aguas (Lámina)', 'A Una Agua (Madera)'])
-    expect(techos.some(([e, txt]) => e === '🏠' && txt.startsWith(t)), t).toBe(true);
+    expect(techos.some(([e, txt]) => e === 'casa' && txt.startsWith(t)), t).toBe(true);
   expect(reg.errores).toEqual([]);
 });
 
@@ -34,6 +35,6 @@ test('F4-P2c seleccionar: cada opción de material de techo actualiza el panel y
   await page.evaluate(() => buildRoof());
   await page.waitForFunction(() => document.querySelectorAll('#obj-items > .obj-item').length >= 1, null, { timeout: 60_000 });
   const f = await filas(page);
-  expect(f.some(([e, t]) => e === '🏠' && /^Techo Plano \(Teja\) /.test(t))).toBe(true);
+  expect(f.some(([e, t]) => e === 'casa' && /^Techo Plano \(Teja\) /.test(t))).toBe(true);
   expect(reg.errores).toEqual([]);
 });

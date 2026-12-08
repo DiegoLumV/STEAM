@@ -1,0 +1,26 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Tipografía de toda la app (menos el simulador 3D, sandbox.html): Google Sans, la de Google Classroom.
+   - Se carga después de las demás hojas y manda sobre las fuentes escritas en ellas (Inter, Syne, DM Mono),
+     así no hay que tocar cada regla. Para volver a la tipografía anterior basta con quitar este <link>.
+   - Si Google Fonts no carga (sin internet), usa Roboto/Arial del sistema.
+   - El código (code, pre, kbd, samp) conserva su fuente monoespaciada.
+   ────────────────────────────────────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Google+Sans:wght@400..700&display=swap');
+
+:root {
+  --fuente-app: 'Google Sans', 'Google Sans Text', Roboto, 'Segoe UI', Arial, sans-serif;
+}
+
+html body,
+html body *:not(code):not(pre):not(kbd):not(samp),
+html body *:not(code):not(pre):not(kbd):not(samp)::before,
+html body *:not(code):not(pre):not(kbd):not(samp)::after {
+  font-family: var(--fuente-app) !important;
+}
+
+/* Como en Classroom: letras con su espaciado natural y títulos sin apretar */
+html body { letter-spacing: normal; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+html body :is(h1, h2, h3) { letter-spacing: 0; }
+
+/* Cifras alineadas en tablas, contadores y calificaciones */
+html body :is(table, .stat-value, .pv-stat-valor, [data-stat]) { font-variant-numeric: tabular-nums; }

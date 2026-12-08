@@ -1,4 +1,5 @@
 import { Chart, registerables } from 'chart.js';
+import { leerToken } from './sesion.js';
 Chart.register(...registerables);
 
 const API = '/api';
@@ -417,7 +418,7 @@ async function guardarCalificacion(alumnoId) {
     toast(d.error || 'No se pudo guardar', false);
     return;
   }
-  toast('✓ Calificación guardada');
+  toast('Calificación guardada');
   cargarAlumnos();
 }
 window.guardarCalificacion = guardarCalificacion;
@@ -439,7 +440,7 @@ async function guardarCalificacionEntrega(alumnoId) {
     toast(d.error || 'No se pudo guardar', false);
     return;
   }
-  toast('✓ Calificación registrada');
+  toast('Calificación registrada');
   cargarAlumnos();
 }
 window.guardarCalificacionEntrega = guardarCalificacionEntrega;
@@ -454,7 +455,7 @@ window.desasignarAlumno = async function (cursoId, alumnoId, nombre) {
     });
     const d = await res.json();
     if (res.ok) {
-      toast('✓ Alumno desasignado');
+      toast('Alumno desasignado');
       cargarAlumnos();
       cargarCursos();
     } else {
@@ -590,7 +591,7 @@ formAdd?.addEventListener('submit', async (e) => {
     }
   } else {
     modalAdd?.classList.remove('visible');
-    toast('✓ Alumno asignado correctamente');
+    toast('Alumno asignado correctamente');
     cargarAlumnos();
     cargarCursos();
   }

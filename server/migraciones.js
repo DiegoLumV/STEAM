@@ -377,6 +377,45 @@ export const MIGRACIONES = [
       `ALTER TABLE evaluaciones_habilidad ALTER COLUMN fecha SET DEFAULT NOW()`,
       `CREATE INDEX IF NOT EXISTS idx_evaluaciones_habilidad_alumno_id ON evaluaciones_habilidad (alumno_id)`
     ]
+  },
+  {
+    // Soporte técnico (aprobado por el usuario): reportes de alumnos/docentes y su chat con el admin.
+    // Rutas: server/routes/soporte.js. Adjuntos en disco (server/uploads/soporte/), aquí solo su nombre.
+    // El "escribiendo…" y el tiempo real van en memoria (no necesitan columnas).
+    id: '015_soporte_tecnico',
+    sql: [
+      `CREATE TABLE IF NOT EXISTS soporte_tickets (
+        id              SERIAL PRIMARY KEY,
+        usuario_id      INTEGER REFERENCES usuarios(id) ON DELETE CASCADE,
+        categoria       VARCHAR(30) NOT NULL,
+        descripcion     TEXT NOT NULL,
+        estado          VARCHAR(12) NOT NULL DEFAULT 'pendiente'
+                        CHECK (estado IN ('pendiente', 'revisado', 'resuelto')),
+        prioridad       VARCHAR(8) NOT NULL DEFAULT 'normal'
+                        CHECK (prioridad IN ('baja', 'normal', 'alta')),
+        dispositivo     VARCHAR(12),
+        creado_en       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        actualizado_en  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        resuelto_en     TIMESTAMPTZ
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_soporte_tickets_usuario ON soporte_tickets (usuario_id, actualizado_en DESC)`,
+      `CREATE INDEX IF NOT EXISTS idx_soporte_tickets_estado ON soporte_tickets (estado, actualizado_en DESC)`,
+      `CREATE TABLE IF NOT EXISTS soporte_mensajes (
+        id              BIGSERIAL PRIMARY KEY,
+        ticket_id       INTEGER NOT NULL REFERENCES soporte_tickets(id) ON DELETE CASCADE,
+        autor           VARCHAR(8) NOT NULL CHECK (autor IN ('usuario', 'admin', 'sistema')),
+        autor_id        INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+        mensaje         TEXT NOT NULL DEFAULT '',
+        archivo         VARCHAR(80),
+        archivo_tipo    VARCHAR(40),
+        archivo_nombre  VARCHAR(160),
+        archivo_peso    INTEGER,
+        leido           BOOLEAN NOT NULL DEFAULT false,
+        creado_en       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_soporte_mensajes_ticket ON soporte_mensajes (ticket_id, id)`,
+      `CREATE INDEX IF NOT EXISTS idx_soporte_mensajes_sin_leer ON soporte_mensajes (ticket_id, autor) WHERE NOT leido`,
+    ]
   }
 ];
 

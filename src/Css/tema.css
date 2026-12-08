@@ -1,0 +1,147 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Tema claro / oscuro de toda la app (menos el simulador 3D, sandbox.html).
+   - El tema lo pone el script del <head> de cada página en <html data-tema="claro|oscuro">: sigue al sistema
+     o la elección guardada con el botón (scripts/tema.js).
+   - El tema CLARO no cambia nada: las hojas usan variables --t-* que solo se definen aquí, en oscuro; en claro
+     cada color usa su respaldo original (var(--t-superficie, #fff), etc.).
+   - El OSCURO redefine esas variables y las del tema (--bg, --surface, --text-*, colores de cada módulo) y
+     ajusta los pocos componentes con colores escritos en el propio HTML.
+   Paleta oscura: verde muy oscuro de la marca, superficies escalonadas y textos con contraste AA o mejor.
+   ────────────────────────────────────────────────────────────────────────── */
+
+html[data-tema="oscuro"] {
+  color-scheme: dark;
+
+  /* Superficies */
+  --t-fondo: #0e1613;
+  --t-lateral: #111b17;
+  --t-superficie: #16221d;
+  --t-superficie-2: #1c2a24;
+  --t-texto: #e7efea;
+  --t-texto-2: #b0c1b8;
+  --t-texto-3: #8ea499;
+  --t-marca: #86d0ac;
+  --t-tinte-rgb: 186, 224, 205;   /* bordes y tintes: verde claro con poca opacidad */
+  --t-sombra-rgb: 0, 0, 0;
+  --t-superficie-rgb: 22, 34, 29;  /* la superficie en rgb, para degradados que se desvanecen */
+  --t-aviso: rgba(227, 184, 102, .12);
+
+  /* Variables del tema (styles.css y steam-theme.css) */
+  --bg: #0e1613;
+  --bg-alt: #121d19;
+  --sidebar-bg: #111b17;
+  --surface: #16221d;
+  --surface-2: #1c2a24;
+  --border: rgba(186, 224, 205, .10);
+  --border-mid: rgba(186, 224, 205, .18);
+  --text-dark: #e7efea;
+  --text-muted: #b0c1b8;
+  --text-light: #8ea499;
+
+  /* Colores de cada módulo, más claros para leerse sobre fondo oscuro */
+  --science-accent: #63bd95; --science-soft: rgba(99, 189, 149, .16); --science-bg: rgba(99, 189, 149, .06); --science-glow: rgba(99, 189, 149, .28);
+  --math-accent: #e98466;    --math-soft: rgba(233, 132, 102, .16);   --math-bg: rgba(233, 132, 102, .06);   --math-glow: rgba(233, 132, 102, .28);
+  --intro-accent: #e3b866;   --intro-soft: rgba(227, 184, 102, .16);  --intro-bg: rgba(227, 184, 102, .06);  --intro-glow: rgba(227, 184, 102, .28);
+  --eng-accent: #a9a9cc;     --eng-soft: rgba(169, 169, 204, .16);    --eng-bg: rgba(169, 169, 204, .06);    --eng-glow: rgba(169, 169, 204, .28);
+  --tech-accent: #7eb1e6;    --tech-soft: rgba(126, 177, 230, .16);   --tech-bg: rgba(126, 177, 230, .06);   --tech-glow: rgba(126, 177, 230, .28);
+  --arts-accent: #bea0dc;    --arts-soft: rgba(190, 160, 220, .16);   --arts-bg: rgba(190, 160, 220, .06);   --arts-glow: rgba(190, 160, 220, .28);
+
+  background: var(--t-fondo);
+  color: var(--t-texto);
+}
+html[data-tema="oscuro"] body { background: var(--t-fondo); color: var(--t-texto); }
+
+/* Cambio de tema suave (solo durante el cambio, para no ralentizar el resto) */
+html.tema-cambiando, html.tema-cambiando *, html.tema-cambiando *::before, html.tema-cambiando *::after {
+  transition: background-color .35s ease, color .35s ease, border-color .35s ease, fill .35s ease, stroke .35s ease !important;
+}
+
+/* ── Botón para cambiar de tema (scripts/tema.js) ── */
+.tema-boton {
+  --tb: #234e40;
+  position: relative;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(var(--t-tinte-rgb, 35, 78, 64), .16);
+  background: var(--t-superficie, #fff);
+  color: var(--tb);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform .25s cubic-bezier(.3, 1.6, .5, 1), box-shadow .25s ease, border-color .25s ease;
+}
+.tema-boton:hover { transform: translateY(-1px) rotate(-8deg); box-shadow: 0 6px 16px rgba(var(--t-sombra-rgb, 35, 78, 64), .16); border-color: rgba(var(--t-tinte-rgb, 35, 78, 64), .3); }
+.tema-boton:active { transform: scale(.92); }
+.tema-boton:focus-visible { outline: 2px solid #c29540; outline-offset: 2px; }
+.tema-boton svg { position: absolute; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .5s cubic-bezier(.3, 1.4, .5, 1), opacity .3s ease; }
+.tema-boton .tema-sol { opacity: 0; transform: rotate(-90deg) scale(.4); }
+.tema-boton .tema-luna { opacity: 1; transform: none; }
+html[data-tema="oscuro"] .tema-boton { --tb: #f0c674; }
+html[data-tema="oscuro"] .tema-boton .tema-sol { opacity: 1; transform: none; }
+html[data-tema="oscuro"] .tema-boton .tema-luna { opacity: 0; transform: rotate(90deg) scale(.4); }
+/* Sin lugar en la página para ponerlo: flotante abajo a la izquierda */
+.tema-boton.flotante { position: fixed; left: 18px; bottom: 18px; z-index: 900; box-shadow: 0 6px 18px rgba(var(--t-sombra-rgb, 35, 78, 64), .18); }
+@media (prefers-reduced-motion: reduce) { .tema-boton, .tema-boton svg { transition: none; } }
+
+/* ══════════════ AJUSTES DEL TEMA OSCURO POR COMPONENTE ══════════════ */
+html[data-tema="oscuro"] :is(input, select, textarea) { background-color: var(--t-superficie-2); color: var(--t-texto); border-color: rgba(var(--t-tinte-rgb), .18); }
+html[data-tema="oscuro"] :is(input, textarea)::placeholder { color: var(--t-texto-3); }
+html[data-tema="oscuro"] ::selection { background: rgba(227, 184, 102, .35); }
+html[data-tema="oscuro"] :is(h1, h2, h3, h4, h5, h6) { color: var(--t-texto); }
+html[data-tema="oscuro"] .status-pill.status-progreso { background: rgba(126, 177, 230, .16); color: #a9cbef; }
+html[data-tema="oscuro"] .status-pill.status-pendiente { background: rgba(233, 132, 102, .16); color: #f0a892; }
+html[data-tema="oscuro"] :is(.status-pill.status-entregado, .status-pill.status-completado) { background: rgba(99, 189, 149, .16); color: #8fd8b5; }
+html[data-tema="oscuro"] ::-webkit-scrollbar-thumb { background: rgba(186, 224, 205, .18); }
+
+/* Barras superiores y pie del menú (fondos claros semitransparentes con desenfoque) */
+html[data-tema="oscuro"] :is(.classroom-topbar, .classroom-topbar.con-sombra) { background: rgba(17, 27, 23, .9); border-color: rgba(186, 224, 205, .08); }
+html[data-tema="oscuro"] :is(.topbar, .learn-topbar) { background: rgba(14, 22, 19, .88); border-color: rgba(186, 224, 205, .08); }
+html[data-tema="oscuro"] .steam-home .home-nav { background: rgba(14, 22, 19, .88); }
+html[data-tema="oscuro"] .steam-home .home-nav.con-scroll { background: rgba(14, 22, 19, .96); }
+html[data-tema="oscuro"] .sidebar-footer { background: rgba(14, 22, 19, .5); }
+
+/* Menú lateral de los paneles: ícono de la opción activa */
+html[data-tema="oscuro"] .nav-item-btn.active .nav-icon svg { stroke: var(--t-marca); }
+html[data-tema="oscuro"] .nav-item-btn.active { color: var(--t-texto); }
+
+/* Botón blanco del banner verde ("Abrir Simulador 3D", "Administrar usuarios"): se queda claro sobre el banner */
+html[data-tema="oscuro"] .btn-classroom-primary { background: #e7efea; color: #15382e; }
+html[data-tema="oscuro"] .btn-classroom-primary:hover { background: #ffffff; }
+
+/* Encabezados de tablas, tarjetas vacías y avisos con fondo claro fijo */
+html[data-tema="oscuro"] :is(thead th, .classroom-table thead th, .empty-card) { background: var(--t-superficie-2); color: var(--t-texto-2); }
+html[data-tema="oscuro"] .topbar-user-chip:hover { background: var(--t-superficie-2); }
+html[data-tema="oscuro"] :is(.res-aviso, .ex-aviso) { background: rgba(227, 184, 102, .12); color: #f0cf8e; border-color: rgba(227, 184, 102, .3); }
+html[data-tema="oscuro"] .ex-arte { background: #1f2e27; }
+html[data-tema="oscuro"] .ex-arte-etiqueta { background: rgba(14, 22, 19, .8); color: var(--t-texto-2); }
+
+/* Etiquetas de rol y estado con texto oscuro fijo (Actividad, reporte, Pendientes) */
+html[data-tema="oscuro"] .ac-rol { background: rgba(186, 224, 205, .1); color: #b7d9c7; }
+html[data-tema="oscuro"] .ac-rol.rol-alumno { background: rgba(126, 177, 230, .16); color: #a9cbef; }
+html[data-tema="oscuro"] .ac-rol.rol-maestro { background: rgba(190, 160, 220, .16); color: #d2bde8; }
+html[data-tema="oscuro"] .es-estado { background: rgba(126, 177, 230, .16); color: #a9cbef; }
+html[data-tema="oscuro"] .es-estado.e-completado { background: rgba(99, 189, 149, .16); color: #8fd8b5; }
+html[data-tema="oscuro"] :is(.pf-chip.activo, .cf-chip.activo) { color: #8fd8b5; }
+html[data-tema="oscuro"] .ex-continuar strong { color: var(--t-texto); }
+
+/* Lecciones (learn.html): candados, botón de cerrar la lección */
+html[data-tema="oscuro"] .lesson-cube.locked { background: #24322c; border-color: #2f3f38; box-shadow: 0 4px 0 #0b120f; }
+html[data-tema="oscuro"] .lesson-cube.locked .lesson-num { color: #6f857a; }
+html[data-tema="oscuro"] .close-modal:hover { background: var(--t-superficie-2); }
+
+/* Portada (index.html) */
+html[data-tema="oscuro"] .discipline-art { background: #1f2e27; }
+html[data-tema="oscuro"] .journey { background: #15211c; }
+html[data-tema="oscuro"] .steam-home .campo-aviso[data-estado="error"] .campo-aviso-caja { background: rgba(233, 132, 102, .14); }
+html[data-tema="oscuro"] .steam-home .campo-aviso[data-estado="info"] .campo-aviso-caja { background: rgba(227, 184, 102, .12); }
+html[data-tema="oscuro"] .steam-home .campo-aviso[data-estado="ok"] .campo-aviso-caja { background: rgba(99, 189, 149, .12); }
+html[data-tema="oscuro"] :is(.steam-home .auth-input.con-error input, .steam-home select.con-error) { background: rgba(233, 132, 102, .1); }
+
+/* Catálogo de respaldo (proyectos.html) */
+html[data-tema="oscuro"] :is(.disciplines span, .tag, .badge) { background: var(--t-superficie-2); color: var(--t-texto-2); border-color: rgba(186, 224, 205, .14); }
+html[data-tema="oscuro"] .badge.active { background: rgba(99, 189, 149, .16); color: #8fd8b5; }
+html[data-tema="oscuro"] :is(.resume, .art) { background: #1f2e27; }
+html[data-tema="oscuro"] :is(.topbar nav a:hover, .topbar nav button:hover, .coming:hover, .paso-icono) { background: var(--t-superficie-2); }

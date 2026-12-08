@@ -1,0 +1,166 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Panel Docente (maestro.html): pestañas internas con el mismo diseño que el Panel Administrativo
+   (Directorio de Usuarios, tarjetas, estados vacíos). Lógica: scripts/maestro-vistas.js, que solo decora lo
+   que maestro.js ya pintó (no cambia cómo se guardan calificaciones ni se desasignan alumnos).
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* ═════ Encabezado de cada pestaña: icono en recuadro + título ═════ */
+.mv-cab { display: flex; align-items: center; gap: 14px; }
+.mv-cab-icono {
+  display: grid; place-items: center; flex: none;
+  width: 46px; height: 46px; border-radius: 14px; color: #fff;
+  background: linear-gradient(140deg, var(--mv-acento, #2f7d5b), color-mix(in srgb, var(--mv-acento, #2f7d5b) 60%, #fff));
+  box-shadow: 0 10px 22px -10px var(--mv-acento, #2f7d5b), inset 0 1px 0 rgba(255, 255, 255, .25);
+  transition: transform .35s cubic-bezier(.3, 1.5, .5, 1);
+}
+.mv-cab-icono svg { width: 22px; height: 22px; }
+.classroom-table-card:hover .mv-cab-icono, #general-section:hover .mv-cab-icono { transform: rotate(-6deg) scale(1.05); }
+.mv-cab-icono.azul { --mv-acento: #3a6fa8; }
+.mv-cab-icono.ambar { --mv-acento: #c29540; }
+.mv-cab-icono.morado { --mv-acento: #7a5a96; }
+.mv-cab .table-title-area h2, .mv-cab .table-title-area h3, .mv-cab h2 { margin: 0; }
+
+/* Encabezado con un brillo suave (como el directorio del administrador) */
+#tab-alumnos .table-toolbar, #tab-cursos .table-toolbar, #tab-entregas .table-toolbar {
+  background: radial-gradient(70% 140% at 100% 0%, rgba(58, 112, 219, .06), transparent 60%), transparent;
+}
+
+/* Buscador de la tabla con lupa */
+#searchInput.table-search-box {
+  padding-left: 38px;
+  background: var(--t-superficie, #fff) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a9d93' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") 13px center / 16px no-repeat;
+}
+
+/* El select de entregas se conserva (maestro.js lo lee); lo manejan los chips */
+.mv-oculto { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ═════ Chips de filtro con contador ═════ */
+.mv-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 26px 16px; }
+.mv-chip {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 34px; padding: 0 12px 0 11px; border-radius: 11px;
+  border: 1px solid rgba(var(--t-tinte-rgb, 35, 78, 64), .14);
+  background: var(--t-superficie, #fff); color: var(--text-dark, #1c2b25);
+  font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  transition: background-color .18s ease, color .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.mv-chip svg { width: 15px; height: 15px; }
+.mv-chip:hover { transform: translateY(-1px); border-color: rgba(var(--t-tinte-rgb, 35, 78, 64), .3); }
+.mv-chip .mv-num { min-width: 20px; padding: 1px 6px; border-radius: 99px; font-size: 11px; text-align: center; background: rgba(var(--t-tinte-rgb, 35, 78, 64), .08); font-variant-numeric: tabular-nums; }
+.mv-chip[aria-pressed="true"] { background: var(--t-marca, #234e40); border-color: transparent; color: #fff; box-shadow: 0 8px 18px -10px rgba(35, 78, 64, .7); }
+.mv-chip[aria-pressed="true"] .mv-num { background: rgba(255, 255, 255, .22); }
+.mv-chip:focus-visible { outline: 2px solid var(--t-marca, #234e40); outline-offset: 2px; }
+
+/* ═════ Filas: persona con avatar ═════ */
+.mv-con-avatar { position: relative; padding-left: 70px !important; }
+.mv-avatar {
+  position: absolute; left: 22px; top: 50%; transform: translateY(-50%);
+  display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px;
+  font-size: 13px; font-weight: 700; color: #fff; letter-spacing: .02em;
+  background: linear-gradient(140deg, var(--av, #2f7d5b), color-mix(in srgb, var(--av, #2f7d5b) 65%, #000));
+  box-shadow: 0 6px 14px -8px var(--av, #2f7d5b);
+  transition: transform .3s cubic-bezier(.3, 1.5, .5, 1);
+}
+tr:hover .mv-avatar { transform: translateY(-50%) scale(1.08) rotate(-4deg); }
+.mv-con-avatar > div:first-of-type, .mv-nombre { font-weight: 600; }
+
+/* Avance: barra más clara y con brillo */
+#alumnosTableBody td:nth-child(3) div[style*="height:6px"] { height: 8px !important; border-radius: 99px !important; background: rgba(var(--t-tinte-rgb, 35, 78, 64), .08) !important; }
+#alumnosTableBody td:nth-child(3) div[style*="height:100%"] {
+  border-radius: 99px !important;
+  background: linear-gradient(90deg, #2f7d5b, #45a079) !important;
+  animation: mv-crece .9s cubic-bezier(.2, .8, .2, 1) both; transform-origin: left;
+}
+@keyframes mv-crece { from { transform: scaleX(0); } }
+
+/* Curso en una sola línea */
+#tab-alumnos .curso-pill, #tab-entregas .curso-pill { white-space: nowrap; }
+
+/* ═════ Insignias con icono ═════ */
+.mv-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border-radius: 99px;
+  font-size: 12px; font-weight: 600; white-space: nowrap;
+  color: var(--mv-c, #53665e); background: color-mix(in srgb, var(--mv-c, #53665e) 11%, transparent);
+}
+.mv-pill svg { width: 13px; height: 13px; flex: none; }
+.mv-pill.ok { --mv-c: #2e915f; }
+.mv-pill.proceso { --mv-c: #3a6fa8; }
+.mv-pill.espera { --mv-c: #a8761f; }
+.mv-pill.neutro { --mv-c: #6f8379; }
+html[data-tema="oscuro"] .mv-pill.ok { --mv-c: #63bd95; }
+html[data-tema="oscuro"] .mv-pill.proceso { --mv-c: #7eb1e6; }
+html[data-tema="oscuro"] .mv-pill.espera { --mv-c: #e3b866; }
+html[data-tema="oscuro"] .mv-pill.neutro { --mv-c: #a7bab0; }
+/* Las insignias que ya pinta maestro.js reciben su icono con ::before */
+:is(.estado-pill, .status-pill) { display: inline-flex; align-items: center; gap: 6px; }
+:is(.estado-pill, .status-pill)::before {
+  content: ''; width: 12px; height: 12px; flex: none; background: currentColor;
+  -webkit-mask: var(--ic-reloj-arena) center / contain no-repeat; mask: var(--ic-reloj-arena) center / contain no-repeat;
+}
+:is(.estado-entregado, .status-entregado)::before { -webkit-mask-image: var(--ic-check-circulo); mask-image: var(--ic-check-circulo); }
+
+/* ═════ Botones de las filas con icono ═════ */
+.mv-btn-icono { display: inline-flex !important; align-items: center; gap: 6px; }
+.mv-btn-icono .ic { font-size: 13px; }
+.mv-btn-icono:hover .ic { animation: mv-salta .45s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes mv-salta { 40% { transform: translateY(-2px) scale(1.15); } }
+
+/* ═════ Pie de la tabla ═════ */
+.mv-pie { display: flex; justify-content: space-between; align-items: center; padding: 14px 26px; border-top: 1px solid rgba(var(--t-tinte-rgb, 35, 78, 64), .08); font-size: 12.5px; color: var(--text-muted, #53665e); }
+.mv-pie b { color: var(--text-dark, #1c2b25); font-weight: 600; }
+
+/* ═════ Estados vacíos ilustrados ═════ */
+td.mv-vacio-td { padding: 0 !important; }
+.mv-vacio { display: grid; justify-items: center; gap: 8px; padding: 42px 20px 46px; text-align: center; }
+.mv-vacio svg.mv-ilus { width: 132px; height: 96px; margin-bottom: 6px; overflow: visible; }
+.mv-vacio h4 { margin: 0; font-size: 16px; font-weight: 700; color: var(--text-dark, #1c2b25); }
+.mv-vacio p { margin: 0; max-width: 420px; font-size: 13px; line-height: 1.55; color: var(--text-muted, #53665e); }
+.mv-vacio .btn-classroom-dark { margin-top: 10px; display: inline-flex; align-items: center; gap: 8px; }
+.mv-ilus .flota { animation: mv-flota 3.2s ease-in-out infinite; }
+.mv-ilus .flota.d2 { animation-delay: .8s; }
+.mv-ilus .brilla { transform-box: fill-box; transform-origin: center; animation: mv-brilla 2.2s ease-in-out infinite; }
+@keyframes mv-flota { 50% { transform: translateY(-6px); } }
+@keyframes mv-brilla { 0%, 100% { transform: scale(.7); opacity: .35; } 50% { transform: scale(1.1); opacity: 1; } }
+
+/* ═════ Tarjetas de cursos: se elevan ═════ */
+#cursosCardsContainer .course-card-item, #cursosRow .course-card-item { transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s ease; }
+#cursosCardsContainer .course-card-item:hover, #cursosRow .course-card-item:hover { transform: translateY(-4px); box-shadow: 0 18px 36px -20px rgba(var(--t-sombra-rgb, 35, 78, 64), .45); }
+.course-card-item .btn-card-action { display: inline-flex; align-items: center; gap: 4px; }
+.course-card-item:hover .btn-card-action { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ═════ Calendario ═════ */
+.mv-cal { padding: 26px 28px 28px; }
+.mv-cal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; margin-top: 22px; }
+.mv-cal-card {
+  --mv-c: #2f7d5b;
+  position: relative; overflow: hidden; display: grid; grid-template-columns: auto 1fr; gap: 6px 16px;
+  padding: 22px; border-radius: 18px;
+  background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--mv-c) 9%, transparent), transparent 60%), var(--surface-2, #f8f9fc);
+  border: 1px solid color-mix(in srgb, var(--mv-c) 16%, transparent);
+  transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s ease;
+}
+.mv-cal-card:hover { transform: translateY(-3px); box-shadow: 0 16px 32px -20px rgba(var(--t-sombra-rgb, 35, 78, 64), .4); }
+.mv-cal-card.azul { --mv-c: #3a6fa8; }
+.mv-cal-card .mv-cab-icono { --mv-acento: var(--mv-c); grid-row: span 4; }
+.mv-cal-card:hover .mv-cab-icono { transform: rotate(-6deg) scale(1.05); }
+.mv-cal-eti { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--mv-c); }
+.mv-cal-card h3 { margin: 0; font-size: 17px; line-height: 1.3; color: var(--text-dark, #1c2b25); }
+.mv-cal-card p { margin: 0; font-size: 13px; line-height: 1.55; color: var(--text-muted, #53665e); }
+.mv-cal-card .mv-pill { justify-self: start; margin-top: 8px; --mv-c: inherit; color: var(--mv-c); }
+.mv-cal-marca { position: absolute; right: -16px; bottom: -22px; width: 110px; height: 110px; color: var(--mv-c); opacity: .07; pointer-events: none; transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+.mv-cal-card:hover .mv-cal-marca { transform: rotate(-10deg) scale(1.08); }
+html[data-tema="oscuro"] .mv-cal-card { background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--mv-c) 14%, transparent), transparent 60%), var(--surface-2); }
+html[data-tema="oscuro"] .mv-cal-card h3 { color: var(--text-dark); }
+
+/* ═════ Tema oscuro: contraste ═════ */
+html[data-tema="oscuro"] .mv-chip[aria-pressed="true"] { color: #0e1613; }
+html[data-tema="oscuro"] .mv-chip[aria-pressed="true"] .mv-num { background: rgba(0, 0, 0, .16); }
+html[data-tema="oscuro"] :is(#tab-alumnos, #tab-entregas) :is(.estado-pendiente, .status-pendiente) { color: #f0a892; background: rgba(240, 168, 146, .12); }
+html[data-tema="oscuro"] #alumnosTableBody button[onclick*="desasignarAlumno"] { color: #f0a892 !important; border-color: rgba(240, 168, 146, .35) !important; background: transparent !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mv-cab-icono, .mv-chip, .mv-avatar, .mv-cal-card, .mv-cal-marca, #cursosCardsContainer .course-card-item, #cursosRow .course-card-item { transition: none; }
+  .mv-ilus *, #alumnosTableBody td:nth-child(3) div[style*="height:100%"], .mv-btn-icono:hover .ic { animation: none !important; }
+  .classroom-table-card:hover .mv-cab-icono, .mv-cal-card:hover, .mv-cal-card:hover .mv-cab-icono, tr:hover .mv-avatar, .mv-chip:hover { transform: none; }
+  tr:hover .mv-avatar { transform: translateY(-50%); }
+}

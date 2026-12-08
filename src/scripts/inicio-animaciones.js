@@ -468,3 +468,13 @@ transicionLoginRegistro();
 botonesVerClave();
 avisosEnFormularios();
 revelarAlBajar();
+barraFijaAlBajar();
+
+// Barra de navegación fija (inicio.css): en cuanto el usuario baja, gana sombra para separarse del contenido.
+function barraFijaAlBajar() {
+  const barra = document.querySelector('.steam-home .home-nav');
+  if (!barra) return;
+  const marcar = () => barra.classList.toggle('con-scroll', window.scrollY > 8);
+  marcar();
+  window.addEventListener('scroll', marcar, { passive: true });
+}

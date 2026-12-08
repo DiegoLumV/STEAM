@@ -5,7 +5,9 @@
   <meta charset="UTF-8" />
   <script src="/seguridad.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>/* Tema claro/oscuro antes de pintar, sin destello (ver scripts/tema.js y Css/tema.css) */(function(){try{var t=localStorage.getItem('steam-tema');document.documentElement.dataset.tema=(t==='claro'||t==='oscuro')?t:(matchMedia('(prefers-color-scheme: dark)').matches?'oscuro':'claro')}catch(e){document.documentElement.dataset.tema='claro'}})();</script>
   <link rel="stylesheet" href="./Css/styles.css">
+  <link rel="stylesheet" href="./Css/iconos.css">
   <link rel="icon" href="img/icon.png">
   <title>Cuestionario del Proyecto · STEAM</title>
   <meta name="robots" content="noindex, nofollow">
@@ -358,6 +360,8 @@
     }
   </style>
   <link rel="stylesheet" href="./Css/steam-theme.css">
+  <link rel="stylesheet" href="./Css/tema.css">
+  <link rel="stylesheet" href="./Css/tipografia.css">
 </head>
 
 <body>
@@ -373,7 +377,7 @@
       </button>
     </a>
     <button class="nav-btn active-quiz">
-      <span class="dot"></span>💬 Cuestionario del Proyecto
+      <span class="dot"></span><i class="ic ic-mensaje" aria-hidden="true"></i> Cuestionario del Proyecto
     </button>
     <a href="alumno.html?tab=ajustes" style="all:unset">
       <button class="nav-btn">
@@ -387,7 +391,7 @@
   <div class="main">
     <div class="quiz-wrap">
       <div class="quiz-header">
-        <h1>💬 Cuestionario del Proyecto</h1>
+        <h1><i class="ic ic-mensaje" aria-hidden="true"></i> Cuestionario del Proyecto</h1>
         <p>Publica y responde preguntas sobre las decisiones que tomaste al construir tu casa. Todo el grupo puede
           participar.</p>
       </div>
@@ -417,7 +421,7 @@
   <div class="modal-overlay-q" id="mqOverlay">
     <div class="modal-box-q" id="mqCaja" role="dialog" aria-modal="true" aria-labelledby="mqTitulo" tabindex="-1">
       <div class="mq-head">
-        <button type="button" class="mq-close" id="mqCerrar" aria-label="Cerrar">✕</button>
+        <button type="button" class="mq-close" id="mqCerrar" aria-label="Cerrar"><i class="ic ic-x" aria-hidden="true"></i></button>
         <h2 id="mqTitulo"></h2>
         <div class="meta" id="mqMeta"></div>
         <div class="mq-acciones" id="mqAccionesPregunta" hidden>
@@ -837,6 +841,8 @@
 
     cargarPreguntas();
   </script>
+  <script type="module" src="./scripts/tema.js"></script>
+  <script type="module" src="./scripts/presencia.js"></script>
 </body>
 
 </html>

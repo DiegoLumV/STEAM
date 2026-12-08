@@ -246,7 +246,7 @@
       "total": "8 piezas",
       "dims": "3.0 m × 2.8 m",
       "deshabilitado": true,
-      "aviso": "⚠ Necesitas más columnas para 2 ventana(s).",
+      "aviso": "Necesitas más columnas para 2 ventana(s).",
       "w": "3",
       "h": "4"
     },
@@ -278,7 +278,7 @@
       "total": "28 piezas",
       "dims": "4.0 m × 5.6 m",
       "deshabilitado": true,
-      "aviso": "⚠ Necesitas más columnas para 2 ventana(s).",
+      "aviso": "Necesitas más columnas para 2 ventana(s).",
       "w": "4",
       "h": "8"
     },
@@ -438,7 +438,7 @@
       "total": "8 piezas",
       "dims": "3.0 m × 0.8 m",
       "deshabilitado": true,
-      "aviso": "⚠ Necesitas más columnas para 2 ventana(s).",
+      "aviso": "Necesitas más columnas para 2 ventana(s).",
       "w": "3",
       "h": "4"
     },
@@ -470,7 +470,7 @@
       "total": "28 piezas",
       "dims": "4.0 m × 1.6 m",
       "deshabilitado": true,
-      "aviso": "⚠ Necesitas más columnas para 2 ventana(s).",
+      "aviso": "Necesitas más columnas para 2 ventana(s).",
       "w": "4",
       "h": "8"
     },
@@ -630,7 +630,7 @@
       "total": "8 piezas",
       "dims": "3.0 m × 2.0 m",
       "deshabilitado": true,
-      "aviso": "⚠ Necesitas más columnas para 2 ventana(s).",
+      "aviso": "Necesitas más columnas para 2 ventana(s).",
       "w": "3",
       "h": "4"
     },
@@ -662,7 +662,7 @@
       "total": "28 piezas",
       "dims": "4.0 m × 4.0 m",
       "deshabilitado": true,
-      "aviso": "⚠ Necesitas más columnas para 2 ventana(s).",
+      "aviso": "Necesitas más columnas para 2 ventana(s).",
       "w": "4",
       "h": "8"
     },
@@ -678,7 +678,7 @@
   "piso": {
     "20x20": {
       "cubierta": "65",
-      "mensaje": "⚠ Se excede el área. Solo quedan 335 m² libres.",
+      "mensaje": "Se excede el área. Solo quedan 335 m² libres.",
       "etiquetaArea": "400 m²",
       "dim": "20 × 20 m",
       "barra": "16.25%",

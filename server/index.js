@@ -17,7 +17,10 @@ import maestroRoutes from './routes/maestro.js';
 import alumnoRoutes from './routes/alumno.js';
 import progresoRoutes from './routes/progreso.js';
 import proyectosRoutes from './routes/proyectos.js';
+
 import { cabecerasSeguridad, manejadorHealth, noEncontrado, manejadorErrores } from './seguridad.js';
+import presenciaRoutes from './routes/presencia.js';
+import soporteRoutes from './routes/soporte.js';
 
 const app = express();
 app.disable('x-powered-by');   // Bug 39: Express no anuncia su nombre en ninguna respuesta (cabecerasSeguridad lo repite por si acaso)
@@ -44,6 +47,10 @@ app.get('/api/config', (req, res) => {
 /* ── Rutas API ── */
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/presencia', presenciaRoutes); // quién está en línea (en memoria, sin BD)
+app.use('/api/soporte', soporteRoutes);     // soporte técnico: reportes, chat en tiempo real (SSE) y adjuntos
+// Antes que los routers con router.use(verifyToken): la portada GET /api/proyectos/:id/imagen es pública
+app.use('/api', proyectosRoutes);
 app.use('/api', beaconRouter);
 app.use('/api', telemetriaRoutes);
 app.use('/api', evaluacionRoutes);
@@ -52,7 +59,6 @@ app.use('/api', cuestionarioRoutes);
 app.use('/api/maestro', maestroRoutes);
 app.use('/api/alumno', alumnoRoutes);
 app.use('/api', progresoRoutes);
-app.use('/api', proyectosRoutes);
 
 /* ── Rutas inexistentes y errores: respuestas JSON genéricas, con las cabeceras de seguridad ── */
 app.use(noEncontrado);

@@ -5,15 +5,29 @@
   <meta charset="UTF-8" />
   <script src="/seguridad.js" data-roles="admin"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>/* Tema claro/oscuro antes de pintar, sin destello (ver scripts/tema.js y Css/tema.css) */(function () { try { var t = localStorage.getItem('steam-tema'); document.documentElement.dataset.tema = (t === 'claro' || t === 'oscuro') ? t : (matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro') } catch (e) { document.documentElement.dataset.tema = 'claro' } })();</script>
   <link rel="stylesheet" href="./Css/styles.css">
+  <link rel="stylesheet" href="./Css/iconos.css">
   <link rel="stylesheet" href="./Css/PanelAdministrativo.css">
   <link rel="stylesheet" href="./Css/steam-theme.css">
   <link rel="stylesheet" href="./Css/dashboard-classroom.css">
   <!-- Animaciones e interactividad visual del panel (no cambia la lógica) -->
   <link rel="stylesheet" href="./Css/panel-animaciones.css">
+  <link rel="stylesheet" href="./Css/panel-actividad.css">
+  <link rel="stylesheet" href="./Css/panel-estadisticas.css">
+  <link rel="stylesheet" href="./Css/panel-configuracion.css">
+  <link rel="stylesheet" href="./Css/catalogo-panel.css">
   <link rel="icon" href="img/icon.png">
   <title>Panel Administrativo · STEAM</title>
+
   <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="./Css/tema.css">
+  <link rel="stylesheet" href="./Css/tipografia.css">
+  <link rel="stylesheet" href="./Css/usuarios-directorio.css">
+  <link rel="stylesheet" href="./Css/proyecto-imagen.css">
+  <link rel="stylesheet" href="./Css/proyecto-vista.css">
+  <link rel="stylesheet" href="./Css/kpi-admin.css">
+  <link rel="stylesheet" href="./Css/soporte.css">
 </head>
 
 <body>
@@ -39,20 +53,35 @@
           <div class="nav-category-title">Principal</div>
           <button class="nav-item-btn active" data-tab="tab-resumen" id="nav-resumen">
             <span class="nav-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="9"></rect>
+                <rect x="14" y="3" width="7" height="5"></rect>
+                <rect x="14" y="12" width="7" height="9"></rect>
+                <rect x="3" y="16" width="7" height="5"></rect>
+              </svg>
             </span>
             <span>Inicio</span>
           </button>
           <button class="nav-item-btn" data-tab="tab-usuarios" id="nav-usuarios">
             <span class="nav-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
             </span>
             <span>Usuarios</span>
             <span class="nav-badge-pill" id="badgeTotalUsers">—</span>
           </button>
           <button class="nav-item-btn" data-tab="tab-proyectos" id="nav-proyectos">
             <span class="nav-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+              </svg>
             </span>
             <span>Proyectos</span>
           </button>
@@ -62,38 +91,84 @@
           <div class="nav-category-title">Supervisión</div>
           <button class="nav-item-btn" data-tab="tab-estadisticas" id="nav-estadisticas">
             <span class="nav-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <line x1="18" y1="20" x2="18" y2="10"></line>
+                <line x1="12" y1="20" x2="12" y2="4"></line>
+                <line x1="6" y1="20" x2="6" y2="14"></line>
+              </svg>
             </span>
             <span>Estadísticas</span>
           </button>
           <button class="nav-item-btn" data-tab="tab-actividad" id="nav-actividad">
             <span class="nav-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
             </span>
             <span>Actividad y Logs</span>
+          </button>
+          <button class="nav-item-btn" data-tab="tab-soporte" id="nav-soporte">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="m4.9 4.9 4.3 4.3M14.8 14.8l4.3 4.3M14.8 9.2l4.3-4.3M4.9 19.1l4.3-4.3"></path>
+              </svg>
+            </span>
+            <span>Soporte técnico</span>
+            <span class="nav-badge-pill so-badge" id="badgeSoporte" hidden></span>
           </button>
         </div>
 
         <div class="nav-category">
           <div class="nav-category-title">Plataforma</div>
-          <a class="nav-item-btn" href="proyectos.html">
+          <!-- Antes llevaba a proyectos.html (otra página, sin este menú); ahora es una pestaña del panel -->
+          <button class="nav-item-btn" data-tab="tab-catalogo" id="nav-catalogo">
             <span class="nav-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
             </span>
             <span>Catálogo Proyectos</span>
-          </a>
+
+          </button>
           <a class="nav-item-btn" href="cuestionario.html" id="nav-foro">
             <span class="nav-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
             </span>
             <span>Foro de preguntas</span>
           </a>
+
           <button class="nav-item-btn" data-tab="tab-configuracion" id="nav-configuracion">
             <span class="nav-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path
+                  d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+                </path>
+              </svg>
             </span>
             <span>Configuración</span>
           </button>
+          <!-- Volver a la portada pública (index.html) sin perder el estilo del menú -->
+          <a class="nav-item-btn" href="index.html" id="nav-portada">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path>
+              </svg>
+            </span>
+            <span>Página de inicio</span>
+          </a>
         </div>
       </div>
 
@@ -107,7 +182,12 @@
           </div>
         </div>
         <button id="btn-logout" class="btn-sidebar-logout">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
           Cerrar sesión
         </button>
       </div>
@@ -119,20 +199,34 @@
       <header class="classroom-topbar">
         <div class="topbar-left">
           <button class="menu-toggle-btn" id="btnToggleMenu" aria-label="Abrir menú">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
           </button>
           <div class="topbar-search-wrapper">
             <span class="topbar-search-icon">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
             </span>
-            <input type="text" class="topbar-search-input" id="globalSearchInput" placeholder="Buscar usuarios, proyectos o actividad...">
+            <input type="text" class="topbar-search-input" id="globalSearchInput"
+              placeholder="Buscar usuarios, proyectos o actividad...">
           </div>
         </div>
 
         <div class="topbar-right">
           <!-- Botón Notificaciones -->
           <button class="topbar-icon-btn" id="btnNotifications" title="Notificaciones del sistema">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
             <span class="notification-badge" id="notifBadge"></span>
           </button>
 
@@ -143,7 +237,8 @@
               <span style="font-size:11px;color:var(--text-light);cursor:pointer;" id="btnCloseNotif">Cerrar</span>
             </div>
             <div class="popover-body" id="notifList">
-              <div style="padding:16px;text-align:center;font-size:12px;color:var(--text-light);">Cargando actividad…</div>
+              <div style="padding:16px;text-align:center;font-size:12px;color:var(--text-light);">Cargando actividad…
+              </div>
             </div>
           </div>
 
@@ -155,7 +250,11 @@
 
           <!-- Botón primario de acción rápida -->
           <button class="btn-classroom-dark" id="btnAddUser">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+              stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
             Nuevo usuario
           </button>
         </div>
@@ -170,11 +269,15 @@
             <div class="classroom-hero-banner">
               <div class="hero-banner-content">
                 <span class="hero-banner-eyebrow">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 14 14"></polyline>
+                  </svg>
                   Panel de Control Global
                 </span>
                 <h1 class="hero-banner-title" id="panelTitle">Panel Administrativo STEAM</h1>
-                <p class="hero-banner-subtitle" id="topbar-sub">Supervisa alumnos, docentes, proyectos y el rendimiento educativo en tiempo real.</p>
+                <p class="hero-banner-subtitle" id="topbar-sub">Supervisa alumnos, docentes, proyectos y el rendimiento
+                  educativo en tiempo real.</p>
                 <div class="hero-banner-actions">
                   <button class="btn-classroom-primary" onclick="window.switchTab('tab-usuarios')">
                     Administrar usuarios →
@@ -191,7 +294,13 @@
               <div class="kpi-card">
                 <div class="kpi-top">
                   <div class="kpi-icon-pill green">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="9" cy="7" r="4"></circle>
+                      <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
                   </div>
                   <span class="kpi-trend">Total</span>
                 </div>
@@ -202,7 +311,11 @@
               <div class="kpi-card">
                 <div class="kpi-top">
                   <div class="kpi-icon-pill blue">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                      <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+                    </svg>
                   </div>
                   <span class="kpi-trend" id="stat-alumnos-pct">Alumnos</span>
                 </div>
@@ -213,7 +326,12 @@
               <div class="kpi-card">
                 <div class="kpi-top">
                   <div class="kpi-icon-pill yellow">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                      <line x1="8" y1="21" x2="16" y2="21"></line>
+                      <line x1="12" y1="17" x2="12" y2="21"></line>
+                    </svg>
                   </div>
                   <span class="kpi-trend">Docentes</span>
                 </div>
@@ -224,7 +342,10 @@
               <div class="kpi-card">
                 <div class="kpi-top">
                   <div class="kpi-icon-pill purple">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                    </svg>
                   </div>
                   <span class="kpi-trend">Rutas</span>
                 </div>
@@ -235,7 +356,11 @@
               <div class="kpi-card">
                 <div class="kpi-top">
                   <div class="kpi-icon-pill green">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="8" r="7"></circle>
+                      <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline>
+                    </svg>
                   </div>
                   <span class="kpi-trend">Calificaciones</span>
                 </div>
@@ -272,18 +397,32 @@
             </div>
 
             <!-- Accesos rápidos / vista previa de usuarios -->
-            <div class="classroom-table-card">
-              <div class="table-toolbar">
-                <div class="table-title-area">
-                  <h3>Usuarios recientes</h3>
-                  <p>Últimos registros en la plataforma</p>
+            <div class="classroom-table-card ur-card">
+              <div class="table-toolbar ur-toolbar">
+                <div class="ur-titulo">
+                  <span class="ur-icono" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                      stroke-linejoin="round">
+                      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                      <circle cx="9" cy="7" r="4" />
+                      <path d="M19 8v6M22 11h-6" />
+                    </svg>
+                  </span>
+                  <div class="table-title-area">
+                    <h3>Usuarios recientes</h3>
+                    <p id="usersSummaryInfo">Últimos registros en la plataforma</p>
+                  </div>
                 </div>
-                <button class="btn-classroom-primary" onclick="window.switchTab('tab-usuarios')">
-                  Ver todos los usuarios →
+                <button type="button" class="ur-ver-todos" onclick="window.switchTab('tab-usuarios')">
+                  Ver todos los usuarios
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                    stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12h14M13 6l6 6-6 6" />
+                  </svg>
                 </button>
               </div>
               <div class="classroom-table-responsive">
-                <table class="classroom-table">
+                <table class="classroom-table ur-tabla">
                   <thead>
                     <tr>
                       <th>Nombre</th>
@@ -294,7 +433,9 @@
                     </tr>
                   </thead>
                   <tbody id="usersSummaryTableBody">
-                    <tr><td colspan="5" class="table-empty">Cargando usuarios…</td></tr>
+                    <tr>
+                      <td colspan="5" class="table-empty">Cargando usuarios…</td>
+                    </tr>
                   </tbody>
                 </table>
               </div>
@@ -303,44 +444,125 @@
 
           <!-- VISTA 2: GESTIÓN DE USUARIOS -->
           <section class="dash-view" id="tab-usuarios">
-            <div class="classroom-table-card">
-              <div class="table-toolbar">
-                <div class="table-title-area">
-                  <h2>Directorio de Usuarios</h2>
-                  <p>Administra las cuentas, permisos y roles de la plataforma</p>
+            <!-- Directorio de usuarios: estilos en Css/usuarios-directorio.css, lógica en scripts/administracion.js -->
+            <div class="classroom-table-card ud-card">
+              <div class="table-toolbar ud-toolbar">
+                <div class="table-title-area ud-titulo">
+                  <span class="ud-titulo-icono" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                      stroke-linejoin="round">
+                      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                      <circle cx="9" cy="7" r="4" />
+                      <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h2>Directorio de Usuarios</h2>
+                    <p>Administra las cuentas, permisos y roles de la plataforma</p>
+                  </div>
                 </div>
-                <div class="table-filters-area">
-                  <input class="table-search-box" type="text" id="searchInput" placeholder="Buscar por nombre o correo…">
-                  <select class="table-select-filter" id="filterUserRole">
+                <div class="table-filters-area ud-filtros">
+                  <label class="ud-buscador">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                      aria-hidden="true">
+                      <circle cx="11" cy="11" r="7" />
+                      <path d="m20 20-3.5-3.5" />
+                    </svg>
+                    <span class="ud-oculto">Buscar usuarios</span>
+                    <input class="table-search-box" type="search" id="searchInput"
+                      placeholder="Buscar por nombre o correo…" autocomplete="off" maxlength="80">
+                    <kbd class="ud-atajo" aria-hidden="true">/</kbd>
+                    <button type="button" class="ud-limpiar" id="btnClearUserSearch" aria-label="Limpiar búsqueda"
+                      hidden>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" aria-hidden="true">
+                        <path d="M18 6 6 18M6 6l12 12" />
+                      </svg>
+                    </button>
+                  </label>
+                  <!-- El select se conserva (otros scripts lo usan); los chips de abajo lo controlan -->
+                  <select class="table-select-filter ud-oculto" id="filterUserRole" aria-label="Filtrar por rol"
+                    tabindex="-1">
                     <option value="">Todos los roles</option>
                     <option value="alumno">Alumnos</option>
                     <option value="maestro">Maestros</option>
                     <option value="admin">Administradores</option>
                   </select>
                 </div>
+                <div class="ud-chips" id="userRoleChips" role="radiogroup" aria-label="Filtrar por rol">
+                  <button type="button" class="ud-chip" data-rol="" role="radio">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                      stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="9" cy="7" r="4" />
+                      <path
+                        d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0-3-3.85" />
+                    </svg>
+                    Todos <b data-cuenta="">0</b>
+                  </button>
+                  <button type="button" class="ud-chip" data-rol="alumno" role="radio">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                      stroke-linejoin="round" aria-hidden="true">
+                      <path d="M22 10 12 5 2 10l10 5 10-5z" />
+                      <path d="M6 12v5c3 2 9 2 12 0v-5" />
+                    </svg>
+                    Alumnos <b data-cuenta="alumno">0</b>
+                  </button>
+                  <button type="button" class="ud-chip" data-rol="maestro" role="radio">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                      stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="4" width="18" height="12" rx="2" />
+                      <path d="M7 20h10M12 16v4M7 9h6M7 12h3" />
+                    </svg>
+                    Maestros <b data-cuenta="maestro">0</b>
+                  </button>
+                  <button type="button" class="ud-chip" data-rol="admin" role="radio">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                      stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                      <path d="m9 12 2 2 4-4" />
+                    </svg>
+                    Administradores <b data-cuenta="admin">0</b>
+                  </button>
+                </div>
               </div>
               <div class="classroom-table-responsive">
-                <table class="classroom-table">
+                <table class="classroom-table ud-tabla">
                   <thead>
                     <tr>
-                      <th>Nombre completo</th>
-                      <th>Correo electrónico</th>
-                      <th>Rol asignado</th>
-                      <th>Fecha de Registro</th>
+                      <th data-orden="nombre"><button type="button" class="ud-orden">Usuario <span class="ud-flecha"
+                            aria-hidden="true"></span></button></th>
+                      <th data-orden="email"><button type="button" class="ud-orden">Correo electrónico <span
+                            class="ud-flecha" aria-hidden="true"></span></button></th>
+                      <th data-orden="rol"><button type="button" class="ud-orden">Rol <span class="ud-flecha"
+                            aria-hidden="true"></span></button></th>
+                      <th data-orden="fecha"><button type="button" class="ud-orden">Registro <span class="ud-flecha"
+                            aria-hidden="true"></span></button></th>
                       <th style="text-align:right">Acciones</th>
                     </tr>
                   </thead>
                   <tbody id="usersTableBody">
-                    <tr><td colspan="5" class="table-empty">Cargando usuarios…</td></tr>
+                    <tr>
+                      <td colspan="5" class="table-empty">Cargando usuarios…</td>
+                    </tr>
                   </tbody>
                 </table>
               </div>
-              <div class="table-pagination-footer">
-                <span id="userPaginationInfo">Mostrando 0 usuarios</span>
+              <div class="table-pagination-footer ud-pie">
+                <span id="userPaginationInfo" aria-live="polite">Mostrando 0 usuarios</span>
                 <div class="pagination-controls">
-                  <button class="btn-page" id="btnPrevUsersPage" disabled>Anterior</button>
+                  <button class="btn-page" id="btnPrevUsersPage" disabled aria-label="Página anterior">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                      stroke-linejoin="round" aria-hidden="true">
+                      <path d="m15 18-6-6 6-6" />
+                    </svg> Anterior
+                  </button>
                   <span id="usersCurrentPage">1</span>
-                  <button class="btn-page" id="btnNextUsersPage">Siguiente</button>
+                  <button class="btn-page" id="btnNextUsersPage" aria-label="Página siguiente">
+                    Siguiente <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m9 18 6-6-6-6" />
+                    </svg>
+                  </button>
                 </div>
               </div>
             </div>
@@ -355,7 +577,10 @@
                   <p>Proyectos interactivos, simuladores 3D y rutas didácticas</p>
                 </div>
                 <button class="btn-classroom-dark" id="btnCreateProject">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
                   Nuevo Proyecto
                 </button>
               </div>
@@ -367,12 +592,15 @@
 
           <!-- VISTA 4: ESTADÍSTICAS COMPLETAS -->
           <section class="dash-view" id="tab-estadisticas">
+            <!-- Resumen, filtros del reporte y orden: scripts/panel-estadisticas.js (estilos en Css/panel-estadisticas.css).
+                 Las gráficas las sigue creando administracion.js (renderCharts). -->
+            <div class="es-resumen" id="estResumen" aria-live="polite"></div>
             <div class="charts-grid">
               <div class="chart-card">
                 <div class="chart-card-header">
                   <div class="chart-title-block">
                     <h3>Tipos de Actividad en la Plataforma</h3>
-                    <p>Acciones más frecuentes realizadas por los usuarios</p>
+                    <p>Acciones más frecuentes · clic en una barra para verlas en Actividad</p>
                   </div>
                 </div>
                 <div class="chart-canvas-container">
@@ -383,8 +611,8 @@
               <div class="chart-card">
                 <div class="chart-card-header">
                   <div class="chart-title-block">
-                    <h3>Inscripciones por Proyecto</h3>
-                    <p>Total de alumnos matriculados en cada simulador</p>
+                    <h3>Inscripciones por Curso</h3>
+                    <p>Alumnos matriculados en cada curso · clic para filtrar el reporte</p>
                   </div>
                 </div>
                 <div class="chart-canvas-container">
@@ -394,31 +622,49 @@
             </div>
 
             <!-- Reportes y exportación -->
-            <div class="classroom-table-card">
+            <div class="classroom-table-card es-reporte" id="estReporte">
               <div class="table-toolbar">
                 <div class="table-title-area">
                   <h3>Reporte de Alumnos y Calificaciones</h3>
                   <p>Listado para control escolar y exportación</p>
                 </div>
                 <button class="btn-classroom-primary" id="btnExportCSV">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
                   Exportar reporte (CSV)
                 </button>
               </div>
+              <div class="es-filtros">
+                <label class="ac-buscar">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.35-4.35" />
+                  </svg>
+                  <input type="search" id="repBuscar" placeholder="Buscar alumno, correo o curso…" autocomplete="off">
+                </label>
+                <div class="es-segmentos" id="repEstado" role="group" aria-label="Filtrar por entrega"></div>
+                <span class="es-curso-chip" id="repCurso" hidden></span>
+                <span class="es-cuenta" id="repCuenta"></span>
+              </div>
               <div class="classroom-table-responsive">
-                <table class="classroom-table">
+                <table class="classroom-table es-tabla">
                   <thead>
                     <tr>
-                      <th>Alumno</th>
-                      <th>Correo</th>
-                      <th>Curso</th>
-                      <th>Estado</th>
-                      <th>Entrega Casa</th>
-                      <th>Calificación</th>
+                      <th><button type="button" class="es-orden" data-col="nombre">Alumno</button></th>
+                      <th><button type="button" class="es-orden" data-col="email">Correo</button></th>
+                      <th><button type="button" class="es-orden" data-col="curso">Curso</button></th>
+                      <th><button type="button" class="es-orden" data-col="estado">Estado</button></th>
+                      <th><button type="button" class="es-orden" data-col="entrega">Entrega Casa</button></th>
+                      <th><button type="button" class="es-orden" data-col="nota">Calificación</button></th>
                     </tr>
                   </thead>
                   <tbody id="reportTableBody">
-                    <tr><td colspan="6" class="table-empty">Cargando datos del reporte…</td></tr>
+                    <tr>
+                      <td colspan="6" class="table-empty">Cargando datos del reporte…</td>
+                    </tr>
                   </tbody>
                 </table>
               </div>
@@ -427,101 +673,340 @@
 
           <!-- VISTA 5: ACTIVIDAD Y LOGS -->
           <section class="dash-view" id="tab-actividad">
-            <div class="classroom-table-card">
-              <div class="table-toolbar">
+            <!-- Línea de tiempo interactiva: la pinta scripts/panel-actividad.js (estilos en Css/panel-actividad.css).
+                 Solo lee GET /api/admin/actividad, igual que antes. -->
+            <div class="classroom-table-card ac-tarjeta">
+              <div class="table-toolbar ac-toolbar">
                 <div class="table-title-area">
                   <h2>Registro de Actividad del Sistema</h2>
                   <p>Auditoría en tiempo real de inicios de sesión, entregas y cambios</p>
                 </div>
-                <div class="table-filters-area">
-                  <select class="table-select-filter" id="filterActivityType">
+                <div class="ac-controles">
+                  <label class="ac-buscar">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <circle cx="11" cy="11" r="8" />
+                      <path d="m21 21-4.35-4.35" />
+                    </svg>
+                    <input type="search" id="acBuscar" placeholder="Filtrar por usuario, acción o detalle…"
+                      autocomplete="off">
+                  </label>
+                  <select class="table-select-filter" id="acTipo" aria-label="Tipo de acción">
                     <option value="">Todas las acciones</option>
                     <option value="login">Inicios de sesión</option>
+                    <option value="login_google">Inicios con Google</option>
+                    <option value="registro_google">Registros con Google</option>
                     <option value="entrega_casa">Entregas de examen</option>
+                    <option value="reinicio_casa">Reinicios de casa</option>
+                    <option value="pregunta_creada">Preguntas del foro</option>
                     <option value="calificacion_asignada">Calificaciones asignadas</option>
                     <option value="alumno_asignado_por_maestro">Alumnos asignados</option>
+                    <option value="alumno_desasignado_por_maestro">Alumnos quitados</option>
                   </select>
+                  <button type="button" class="ac-recargar" id="acRecargar" title="Actualizar" aria-label="Actualizar">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                      <path d="M21 3v5h-5" />
+                    </svg>
+                  </button>
                 </div>
               </div>
-              <div class="classroom-table-responsive">
-                <table class="classroom-table">
-                  <thead>
-                    <tr>
-                      <th>Fecha / Hora</th>
-                      <th>Usuario</th>
-                      <th>Rol</th>
-                      <th>Acción realizada</th>
-                      <th>Detalles</th>
-                    </tr>
-                  </thead>
-                  <tbody id="activityTableBody">
-                    <tr><td colspan="5" class="table-empty">Cargando registro de actividad…</td></tr>
-                  </tbody>
-                </table>
+              <div class="ac-panel">
+                <div class="ac-roles" id="acRoles" role="group" aria-label="Filtrar por rol"></div>
+                <div class="ac-dias" id="acDias" aria-label="Eventos por día (últimos 14 días)"></div>
+              </div>
+              <div class="ac-lista" id="acLista" aria-live="polite">
+                <div class="ac-cargando">Cargando registro de actividad…</div>
+              </div>
+              <div class="ac-mas"><button type="button" id="acMas" hidden>Ver eventos anteriores</button></div>
+            </div>
+          </section>
+
+          <!-- VISTA: SOPORTE TÉCNICO. Reportes de alumnos y docentes con chat en tiempo real.
+               Lógica: scripts/soporte-admin.js (+ scripts/soporte-chat.js); estilos: Css/soporte.css; API: /api/soporte -->
+          <section class="dash-view" id="tab-soporte">
+            <div class="classroom-table-card so-tarjeta">
+              <div class="table-toolbar so-toolbar">
+                <div class="so-titulo">
+                  <span class="so-titulo-icono" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      <circle cx="12" cy="12" r="10" />
+                      <circle cx="12" cy="12" r="4" />
+                      <path d="m4.9 4.9 4.3 4.3M14.8 14.8l4.3 4.3M14.8 9.2l4.3-4.3M4.9 19.1l4.3-4.3" />
+                    </svg>
+                  </span>
+                  <div class="table-title-area">
+                    <h2>Soporte técnico</h2>
+                    <p>Reportes de alumnos y docentes · <span class="so-conexion"
+                        id="soConexion"><i></i><span>Conectando…</span></span></p>
+                  </div>
+                </div>
+                <div class="so-acciones">
+                  <label class="so-buscar">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <circle cx="11" cy="11" r="8" />
+                      <path d="m21 21-4.35-4.35" />
+                    </svg>
+                    <input type="search" id="soBuscar" placeholder="Buscar por nombre, correo, folio o texto…"
+                      autocomplete="off" maxlength="80" aria-label="Buscar reportes">
+                  </label>
+                  <button type="button" class="so-btn" id="soExportar">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+                    </svg>
+                    Exportar CSV
+                  </button>
+                </div>
+              </div>
+              <div class="so-filtros" id="soFiltros" role="group" aria-label="Filtrar por estado">
+                <button type="button" class="so-chip activo" data-filtro="" aria-pressed="true">Todos <b
+                    data-cuenta="todos">0</b></button>
+                <button type="button" class="so-chip pendiente" data-filtro="pendiente" aria-pressed="false">Pendientes
+                  <b data-cuenta="pendiente">0</b></button>
+                <button type="button" class="so-chip revisado" data-filtro="revisado" aria-pressed="false">En revisión
+                  <b data-cuenta="revisado">0</b></button>
+                <button type="button" class="so-chip resuelto" data-filtro="resuelto" aria-pressed="false">Resueltos <b
+                    data-cuenta="resuelto">0</b></button>
+                <button type="button" class="so-chip sin-leer" data-filtro="sin_leer" aria-pressed="false">Sin leer <b
+                    data-cuenta="sin_leer">0</b></button>
+              </div>
+              <div class="so-layout">
+                <div class="so-lista" id="soLista" aria-label="Reportes">
+                  <div class="so-item so-esqueleto"></div>
+                  <div class="so-item so-esqueleto"></div>
+                  <div class="so-item so-esqueleto"></div>
+                </div>
+                <div class="so-detalle" id="soDetalle"></div>
+              </div>
+              <div class="so-aviso" id="soAviso" role="status" hidden></div>
+            </div>
+          </section>
+
+          <!-- VISTA: CATÁLOGO DE PROYECTOS (lo que ven los alumnos), dentro del panel.
+               La pinta scripts/catalogo-panel.js al abrirla; estilos en Css/catalogo-panel.css. -->
+          <section class="dash-view" id="tab-catalogo" data-catalogo="admin" data-hash="catalogo">
+            <div class="classroom-hero-banner ex-portada">
+              <div class="hero-banner-content">
+                <span class="hero-banner-eyebrow">Catálogo de proyectos</span>
+                <h1 class="hero-banner-title">Así ven los alumnos los proyectos STEAM</h1>
+                <p class="hero-banner-subtitle">Los proyectos activos tal como aparecen en el panel del alumno. Para
+                  crear o editar proyectos, usa la sección Proyectos.</p>
+                <div class="ex-disciplinas" aria-label="Ciencia, tecnología, ingeniería, arte y matemáticas">
+                  <span>Ciencia</span><span>Tecnología</span><span>Ingeniería</span><span>Arte</span><span>Matemáticas</span>
+                </div>
               </div>
             </div>
+            <div class="ex-cabecera">
+              <h3>Proyectos disponibles</h3>
+              <span class="ex-cuenta"></span>
+            </div>
+            <div class="ex-lista"></div>
           </section>
 
           <!-- VISTA 6: CONFIGURACIÓN -->
           <section class="dash-view" id="tab-configuracion">
-            <div class="classroom-table-card" style="padding:28px;">
-              <h2 style="font-family:'Syne',sans-serif;margin-top:0;">Configuración del Sistema</h2>
-              <p style="color:var(--text-muted);font-size:13px;margin-bottom:24px;">Parámetros del servidor y entorno educativo STEAM</p>
-              
-              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;">
-                <div style="background:var(--surface-2);padding:20px;border-radius:14px;border:1px solid rgba(35,78,64,0.1);">
-                  <h4 style="margin:0 0 8px;font-family:'Syne',sans-serif;">Entorno Educativo</h4>
-                  <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 12px;">STEAM Virtual Builder v2.0</p>
-                  <div style="font-size:12px;color:var(--text-dark);">
-                    <div>• <strong>Render 3D:</strong> Babylon.js 9.1</div>
-                    <div>• <strong>Base de datos:</strong> PostgreSQL</div>
-                    <div>• <strong>Autenticación:</strong> JWT + Google Identity</div>
-                  </div>
+            <!-- Perfil, estado del sistema (GET /api/health), entorno y atajos: scripts/panel-configuracion.js
+                 (estilos en Css/panel-configuracion.css). El perfil ya no lo pinta administracion.js (#cfPerfil). -->
+            <div class="classroom-table-card cf-tarjeta">
+              <div class="cf-portada">
+                <h2 class="cf-titulo">Configuración del Sistema</h2>
+                <p class="cf-subtitulo">Parámetros del servidor y entorno educativo STEAM</p>
+              </div>
+              <div class="cf-cuerpo" id="cfPerfil" aria-live="polite">
+                <div class="cf-cabecera"><span class="cf-hueso redondo"></span><span class="cf-hueso linea"></span>
                 </div>
+                <div class="cf-datos"><span class="cf-hueso dato"></span><span class="cf-hueso dato"></span><span
+                    class="cf-hueso dato"></span></div>
+              </div>
+            </div>
 
-                <div style="background:var(--surface-2);padding:20px;border-radius:14px;border:1px solid rgba(35,78,64,0.1);">
-                  <h4 style="margin:0 0 8px;font-family:'Syne',sans-serif;">Tu Perfil de Administrador</h4>
-                  <div id="adminProfileDetails" style="font-size:12.5px;color:var(--text-muted);line-height:1.6;">
-                    Cargando perfil…
+            <div class="cf-rejilla">
+              <div class="classroom-table-card cf-bloque" id="cfEstado">
+                <div class="cf-bloque-cabeza">
+                  <div>
+                    <h3>Estado del sistema</h3>
+                    <p id="cfEstadoHora">Comprobando…</p>
                   </div>
+                  <button type="button" class="cf-boton" id="cfComprobar"><svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                      <path d="M21 3v5h-5" />
+                    </svg>Comprobar ahora</button>
+                </div>
+                <div class="cf-servicios" id="cfServicios"></div>
+                <div class="cf-historial">
+                  <span class="cf-historial-titulo">Tiempo de respuesta · últimas comprobaciones</span>
+                  <div class="cf-barras" id="cfBarras"></div>
                 </div>
               </div>
+
+              <div class="classroom-table-card cf-bloque">
+                <div class="cf-bloque-cabeza">
+                  <div>
+                    <h3>Entorno educativo</h3>
+                    <p>STEAM Virtual Builder <b>v2.0</b></p>
+                  </div>
+                </div>
+                <div class="cf-tecnologias" id="cfTecnologias"></div>
+              </div>
+            </div>
+
+            <div class="classroom-table-card cf-bloque cf-atajos-bloque">
+              <div class="cf-bloque-cabeza">
+                <div>
+                  <h3>Atajos</h3>
+                  <p>Lo que más se usa en el panel</p>
+                </div>
+              </div>
+              <div class="cf-atajos" id="cfAtajos"></div>
             </div>
           </section>
         </div>
 
         <!-- SECCIÓN DE CONTEXTO DE PROYECTO (COMPATIBILIDAD URL ?proyecto=ID) -->
         <div id="project-section" style="display:none;">
-          <div class="classroom-hero-banner" style="background:linear-gradient(135deg,#3a6fa8 0%,#204875 100%);">
+          <!-- Si el proyecto tiene portada, se pone de fondo (loadProjectContext en administracion.js) -->
+          <!-- Vista de un proyecto: estilos en Css/proyecto-vista.css, lógica en administracion.js (CONTEXTO DE PROYECTO) -->
+          <div class="classroom-hero-banner pv-banner" id="projectContextBanner"
+            style="background:linear-gradient(135deg,#3a6fa8 0%,#204875 100%);">
             <div class="hero-banner-content">
-              <a href="PanelAdministrativo.html" style="color:rgba(255,255,255,0.9);text-decoration:none;font-size:13px;font-weight:600;display:inline-block;margin-bottom:8px;">← Volver al Panel General</a>
-              <h1 class="hero-banner-title" id="projectContextTitle">Proyecto STEAM</h1>
-              <p class="hero-banner-subtitle">Seguimiento de estudiantes inscritos en esta ruta de aprendizaje.</p>
+              <nav class="pv-migas" aria-label="Ruta">
+                <a href="PanelAdministrativo.html#tab-proyectos" class="pv-volver">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                    stroke-linejoin="round" aria-hidden="true">
+                    <path d="m15 18-6-6 6-6" />
+                  </svg>
+                  Proyectos
+                </a>
+                <span aria-hidden="true">/</span>
+                <span class="pv-miga-actual" id="projectContextMiga" aria-current="page">Proyecto</span>
+              </nav>
+              <div class="pv-etiquetas">
+                <span class="pv-etiqueta" id="projectContextId">Proyecto STEAM</span>
+                <span class="pv-etiqueta pv-estado" id="projectContextEstado" hidden></span>
+              </div>
+              <h1 class="hero-banner-title" id="projectContextTitle">Cargando proyecto…</h1>
+              <p class="hero-banner-subtitle" id="projectContextDesc">Seguimiento de estudiantes inscritos en esta ruta
+                de aprendizaje.</p>
+              <div class="pv-acciones">
+                <button type="button" class="pv-boton" id="btnProjectContextEdit" hidden>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round" aria-hidden="true">
+                    <path
+                      d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5zM15 5l4 4" />
+                  </svg>
+                  Editar proyecto
+                </button>
+                <button type="button" class="pv-boton pv-boton-claro" id="btnProjectContextCsv" disabled>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+                  </svg>
+                  Exportar CSV
+                </button>
+              </div>
             </div>
           </div>
 
-          <div class="classroom-table-card">
-            <div class="table-toolbar">
+          <!-- Números del proyecto (se animan al cargar) -->
+          <div class="pv-stats" id="projectStats">
+            <article class="pv-stat" style="--c:#3a70db">
+              <span class="pv-stat-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="9" cy="7" r="4" />
+                  <path
+                    d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0-3-3.85" />
+                </svg></span>
+              <div><span class="pv-stat-valor" data-stat="alumnos">0</span><span class="pv-stat-etiqueta">Alumnos
+                  inscritos</span></div>
+            </article>
+            <article class="pv-stat" style="--c:#2e915f">
+              <span class="pv-stat-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
+                </svg></span>
+              <div><span class="pv-stat-valor" data-stat="entregas">0</span><span class="pv-stat-etiqueta">Casas
+                  entregadas</span></div>
+              <div class="pv-anillo" data-anillo="entregas" role="img" aria-label="Porcentaje de entregas">
+                <svg viewBox="0 0 44 44" aria-hidden="true">
+                  <circle class="pista" cx="22" cy="22" r="18" />
+                  <circle class="valor" cx="22" cy="22" r="18" />
+                </svg>
+                <span>0%</span>
+              </div>
+            </article>
+            <article class="pv-stat" style="--c:#c29540">
+              <span class="pv-stat-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path
+                    d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+                  <path d="M18 2H6v7a6 6 0 0 0 12 0V2z" />
+                </svg></span>
+              <div><span class="pv-stat-valor" data-stat="promedio">—</span><span class="pv-stat-etiqueta">Promedio de
+                  calificación</span></div>
+            </article>
+            <article class="pv-stat" style="--c:#814eb8">
+              <span class="pv-stat-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+                  <path d="m7 14 4-4 3 3 5-6" />
+                </svg></span>
+              <div><span class="pv-stat-valor" data-stat="avance">0%</span><span class="pv-stat-etiqueta">Avance
+                  promedio</span></div>
+              <div class="pv-barra-stat"><i data-barra="avance"></i></div>
+            </article>
+          </div>
+
+          <div class="classroom-table-card pv-card">
+            <div class="table-toolbar pv-toolbar">
               <div class="table-title-area">
                 <h2>Alumnos en este proyecto</h2>
                 <p>Lista de alumnos con avance y entregas de construcción</p>
               </div>
+              <label class="pv-buscador">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" />
+                </svg>
+                <span class="ud-oculto">Buscar alumno</span>
+                <input type="search" id="projectSearch" placeholder="Buscar alumno o correo…" maxlength="80"
+                  autocomplete="off">
+              </label>
+              <div class="pv-filtros" id="projectFilters" role="radiogroup" aria-label="Filtrar alumnos">
+                <button type="button" class="pv-filtro activo" data-filtro="" role="radio" aria-checked="true">Todos <b
+                    data-cuenta="">0</b></button>
+                <button type="button" class="pv-filtro" data-filtro="entregado" role="radio"
+                  aria-checked="false">Entregados <b data-cuenta="entregado">0</b></button>
+                <button type="button" class="pv-filtro" data-filtro="pendiente" role="radio"
+                  aria-checked="false">Pendientes <b data-cuenta="pendiente">0</b></button>
+                <button type="button" class="pv-filtro" data-filtro="calificado" role="radio"
+                  aria-checked="false">Calificados <b data-cuenta="calificado">0</b></button>
+              </div>
             </div>
             <div class="classroom-table-responsive">
-              <table class="classroom-table">
+              <table class="classroom-table pv-tabla">
                 <thead>
                   <tr>
-                    <th>Nombre</th>
-                    <th>Correo</th>
-                    <th>Estado de Ruta</th>
-                    <th>Examen (Casa)</th>
-                    <th>Calificación</th>
+                    <th data-orden="nombre"><button type="button" class="ud-orden">Alumno <span class="ud-flecha"
+                          aria-hidden="true"></span></button></th>
+                    <th data-orden="avance"><button type="button" class="ud-orden">Avance <span class="ud-flecha"
+                          aria-hidden="true"></span></button></th>
+                    <th data-orden="ruta"><button type="button" class="ud-orden">Estado de ruta <span class="ud-flecha"
+                          aria-hidden="true"></span></button></th>
+                    <th data-orden="entrega"><button type="button" class="ud-orden">Examen (casa) <span
+                          class="ud-flecha" aria-hidden="true"></span></button></th>
+                    <th data-orden="calificacion"><button type="button" class="ud-orden">Calificación <span
+                          class="ud-flecha" aria-hidden="true"></span></button></th>
                   </tr>
                 </thead>
                 <tbody id="projectTableBody">
-                  <tr><td colspan="5" class="table-empty">Cargando…</td></tr>
+                  <tr>
+                    <td colspan="5" class="table-empty">Cargando…</td>
+                  </tr>
                 </tbody>
               </table>
+            </div>
+            <div class="table-pagination-footer">
+              <span id="projectTableInfo" aria-live="polite"></span>
             </div>
           </div>
         </div>
@@ -562,6 +1047,52 @@
       <div class="modal-sub">Configura las propiedades del proyecto y simulador.</div>
       <form id="formProject" autocomplete="off">
         <input type="hidden" id="editProjectId" value="">
+        <!-- Portada del proyecto (opcional): estilos en Css/proyecto-imagen.css, lógica en scripts/administracion.js -->
+        <div class="form-field pi-campo">
+          <label id="lblProjectImagen">Imagen de portada <span class="pi-opcional">opcional</span></label>
+          <div class="pi-zona" id="projectImagenZona" tabindex="0" role="button" aria-labelledby="lblProjectImagen"
+            aria-describedby="projectImagenAyuda">
+            <img class="pi-vista" id="projectImagenVista" alt="Vista previa de la portada" hidden>
+            <div class="pi-vacio">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="3" />
+                <circle cx="9" cy="9" r="2" />
+                <path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" />
+              </svg>
+              <strong>Arrastra una imagen aquí</strong>
+              <span>o haz clic para elegirla · también puedes pegarla (Ctrl + V)</span>
+            </div>
+            <div class="pi-soltar" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
+              </svg>
+              Suelta la imagen
+            </div>
+            <div class="pi-procesando" aria-hidden="true"><span class="pi-giro"></span> Preparando imagen…</div>
+            <div class="pi-acciones">
+              <button type="button" class="pi-boton" id="btnProjectImagenCambiar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                  <path d="M21 3v5h-5" />
+                </svg>
+                Cambiar
+              </button>
+              <button type="button" class="pi-boton pi-quitar" id="btnProjectImagenQuitar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                </svg>
+                Quitar
+              </button>
+            </div>
+          </div>
+          <input type="file" id="projectImagen" accept="image/jpeg,image/png,image/webp" hidden>
+          <p class="pi-ayuda" id="projectImagenAyuda" aria-live="polite">JPG, PNG o WEBP · hasta 8 MB · se ajusta sola a
+            1600 px</p>
+        </div>
         <div class="form-field">
           <label>Nombre del proyecto</label>
           <input type="text" id="projectNombre" placeholder="Ej. Puente de Madera" required>
@@ -588,7 +1119,7 @@
   <div class="modal-overlay" id="modalConfirmDelete">
     <div class="modal-box">
       <div class="confirm-body">
-        <div class="confirm-icon">🗑️</div>
+        <div class="confirm-icon"><i class="ic ic-basura" aria-hidden="true"></i></div>
         <h3>¿Eliminar usuario?</h3>
         <p id="deleteUserName">Esta acción no se puede deshacer.</p>
         <div class="confirm-actions">
@@ -608,11 +1139,14 @@
       <form id="formChangeRole" autocomplete="off">
         <div class="form-field">
           <label>Nuevo Rol</label>
-          <select id="changeRoleSelect" class="form-select" style="padding:10px;border-radius:8px;border:1px solid rgba(35,78,64,0.18);" required>
+          <select id="changeRoleSelect" class="form-select"
+            style="padding:10px;border-radius:8px;border:1px solid rgba(35,78,64,0.18);" required>
             <option value="alumno">Alumno</option>
             <option value="maestro">Maestro</option>
             <option value="admin">Administrador</option>
           </select>
+          <!-- Qué puede hacer el rol elegido y avisos (scripts/administracion.js) -->
+          <p class="ud-rol-ayuda" id="roleHint" aria-live="polite"></p>
         </div>
         <div class="form-error" id="roleError"></div>
         <button type="submit" class="btn-submit" id="btnSubmitRole">Actualizar rol</button>
@@ -628,7 +1162,16 @@
 
   <script type="module" src="scripts/administracion.js"></script>
   <script type="module" src="scripts/panel-animaciones.js"></script>
+  <script type="module" src="scripts/kpi-admin.js"></script>
+  <script type="module" src="scripts/soporte-admin.js"></script>
   <script type="module" src="scripts/panel-buscador.js"></script>
+  <script type="module" src="scripts/panel-actividad.js"></script>
+  <script type="module" src="scripts/panel-estadisticas.js"></script>
+  <script type="module" src="scripts/panel-configuracion.js"></script>
+  <script type="module" src="scripts/catalogo-panel.js"></script>
+  <script type="module" src="./scripts/tema.js"></script>
+  <script type="module" src="./scripts/presencia.js"></script>
+  <script type="module" src="./scripts/graficas-tema.js"></script>
 </body>
 
 </html>
