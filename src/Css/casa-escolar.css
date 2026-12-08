@@ -1,0 +1,1029 @@
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Patrick+Hand&display=swap');
+/* ──────────────────────────────────────────────────────────────────────────
+   Diseño «cuaderno escolar» del simulador (sandbox.html).
+   Solo apariencia: no toca Babylon.js, casa.js ni la lógica. Se carga al final, después de casa.css,
+   casa-vista.css y tutorial.css, y reemplaza el tema oscuro por hojas claras, tinta azul marino y
+   colores de marcatextos para los pasos.
+   Para volver al diseño anterior basta con quitar el <link> de esta hoja en sandbox.html.
+   ────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* Papel y tinta */
+  --ce-papel: #fffdf7;
+  --ce-papel-2: #f7f2e4;
+  --ce-renglon: #d7e5f6;
+  --ce-margen: #f0a3a3;
+  --ce-tinta: #23314d;
+  --ce-tinta-2: #55617a;
+  --ce-tinta-3: #8590a6;
+  --ce-borde: #c9cfdb;
+  --ce-borde-fuerte: #23314d;
+  --ce-sombra: 0 3px 0 rgba(35, 49, 77, .12), 0 10px 24px rgba(35, 49, 77, .10);
+
+  /* Marcatextos (fondo suave / tono fuerte) */
+  --ce-verde: #c9f2d6;    --ce-verde-t: #1f8a4c;
+  --ce-azul: #cfe4ff;     --ce-azul-t: #2563c9;
+  --ce-amarillo: #fff1a1; --ce-amarillo-t: #a37800;
+  --ce-rosa: #ffd3e2;     --ce-rosa-t: #c23b6e;
+  --ce-naranja: #ffe0c2;  --ce-naranja-t: #c2611b;
+  --ce-morado: #e6dcff;   --ce-morado-t: #6b46c1;
+  --ce-rojo: #ffd6d2;     --ce-rojo-t: #c0392b;
+
+  --ce-letra: 'Nunito', 'Segoe UI', system-ui, sans-serif;
+  --ce-letra-mano: 'Patrick Hand', 'Comic Sans MS', 'Nunito', cursive;
+
+  /* Variables de casa-vista.css, en versión clara */
+  --sv-panel: var(--ce-papel);
+  --sv-panel-borde: var(--ce-borde);
+  --sv-panel-sombra: var(--ce-sombra);
+  --sv-texto: var(--ce-tinta);
+  --sv-texto-2: var(--ce-tinta-2);
+  --sv-acento: var(--ce-azul-t);
+}
+
+body { font-family: var(--ce-letra); }
+
+/* ═════════ Pantalla de carga: hoja de cuaderno ═════════
+   Casita que se dibuja a lápiz según --p (0–100, lo pone scripts/carga-escolar.js), regla con lápiz como barra
+   de progreso, lista de pasos que se palomea y un post-it con un dato. */
+#loading {
+  padding: 18px;
+  overflow: auto;
+  background:
+    repeating-linear-gradient(var(--ce-papel) 0 31px, var(--ce-renglon) 31px 32px),
+    var(--ce-papel);
+}
+#loading::before {                       /* línea roja de margen, como en el cuaderno */
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 72px;
+  width: 2px;
+  background: var(--ce-margen);
+}
+.lc-hoja {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: min(620px, 100%);
+  padding: 26px 30px 24px;
+  border: 2px solid var(--ce-tinta);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 6px 6px 0 var(--ce-tinta);
+  transform: rotate(-.6deg);
+}
+.lc-hoja::before {                       /* cinta adhesiva arriba */
+  content: '';
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  width: 110px;
+  height: 26px;
+  transform: translateX(-50%) rotate(2deg);
+  background: rgba(255, 225, 120, .75);
+  border-left: 2px dashed rgba(163, 120, 0, .25);
+  border-right: 2px dashed rgba(163, 120, 0, .25);
+}
+
+.lc-cabeza { text-align: center; }
+.lc-etiqueta {
+  display: inline-block;
+  padding: 3px 12px;
+  border: 2px solid var(--ce-tinta);
+  border-radius: 99px;
+  background: var(--ce-azul);
+  color: var(--ce-azul-t);
+  font: 800 12px var(--ce-letra);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+#loading h2 {
+  isolation: isolate;
+  position: relative;
+  margin: 8px 0 0;
+  font-family: var(--ce-letra-mano);
+  font-size: 38px;
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: .01em;
+  text-transform: none;
+  color: var(--ce-tinta);
+}
+#loading h2::after {                      /* subrayado de marcatextos */
+  content: '';
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  bottom: 4px;
+  height: 12px;
+  z-index: -1;
+  border-radius: 6px;
+  background: var(--ce-amarillo);
+}
+.lc-sub { margin: 6px 0 0; font: 600 15px var(--ce-letra); color: var(--ce-tinta-2); }
+
+.lc-cuerpo {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  align-items: center;
+  gap: 22px;
+  width: 100%;
+}
+
+/* Casita: cada trazo se dibuja en su tramo del avance [--a, --b] */
+.lc-casa { width: 220px; height: 170px; overflow: visible; }
+.lc-trazo path {
+  fill: none;
+  stroke: var(--ce-tinta);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: clamp(0, calc(1 - (var(--p) - var(--a)) / (var(--b) - var(--a))), 1);
+  transition: stroke-dashoffset .45s ease;
+}
+.lc-relleno path { opacity: 0; transition: opacity .6s ease; }
+.lc-r-muro { fill: #ffe7c2; }
+.lc-r-techo { fill: #ffb4a8; }
+.lc-r-puerta { fill: #c9f2d6; }
+.lc-r-ventana { fill: #cfe4ff; }
+.lc-pomo { fill: var(--ce-tinta); opacity: 0; transition: opacity .3s .3s; }
+#loading.lc-listo .lc-relleno path, #loading.lc-listo .lc-pomo { opacity: 1; }
+#loading.lc-listo .lc-casa { animation: lcBrinco .6s cubic-bezier(.34, 1.56, .64, 1); }
+
+/* Lista de pasos con casillas de cuaderno */
+.lc-pasos { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.lc-pasos li {
+  position: relative;
+  padding: 4px 0 4px 34px;
+  font: 700 15px/1.3 var(--ce-letra);
+  color: var(--ce-tinta-3);
+  transition: color .25s;
+}
+.lc-pasos li::before {                    /* casilla */
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  transform: translateY(-50%);
+  border: 2px solid var(--ce-borde);
+  border-radius: 6px;
+  background: #fff;
+  transition: border-color .25s, background .25s;
+}
+.lc-pasos li::after {                     /* palomita */
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  width: 7px;
+  height: 12px;
+  border: solid var(--ce-verde-t);
+  border-width: 0 3px 3px 0;
+  transform: translateY(-65%) rotate(45deg) scale(0);
+  transition: transform .3s cubic-bezier(.34, 1.56, .64, 1);
+}
+.lc-pasos li.ahora { color: var(--ce-tinta); }
+.lc-pasos li.ahora::before { border-color: var(--ce-azul-t); background: var(--ce-azul); animation: lcLatido 1s ease-in-out infinite; }
+.lc-pasos li.hecho { color: var(--ce-verde-t); }
+.lc-pasos li.hecho::before { border-color: var(--ce-verde-t); background: var(--ce-verde); }
+.lc-pasos li.hecho::after { transform: translateY(-65%) rotate(45deg) scale(1); }
+
+/* Regla con lápiz = barra de progreso */
+.lc-regla-caja { display: flex; align-items: center; gap: 12px; width: 100%; }
+#lbar.lc-regla {
+  position: relative;
+  flex: 1;
+  width: auto;
+  height: 30px;
+  overflow: visible;
+  border: 2px solid var(--ce-tinta);
+  border-radius: 6px;
+  background:
+    repeating-linear-gradient(90deg, var(--ce-tinta) 0 1.5px, transparent 1.5px 10%) 0 0 / 100% 11px no-repeat,
+    repeating-linear-gradient(90deg, var(--ce-tinta-3) 0 1px, transparent 1px 2%) 0 0 / 100% 6px no-repeat,
+    #fff3c4;
+}
+#lfill {
+  position: relative;
+  height: 100%;
+  border-radius: 4px 0 0 4px;
+  background: repeating-linear-gradient(-45deg, rgba(255, 194, 26, .85) 0 8px, rgba(255, 211, 77, .85) 8px 16px);
+  transition: width .45s ease;
+}
+.lc-lapiz {                               /* lápiz amarillo con punta, avanzando al final del relleno */
+  position: absolute;
+  right: -14px;
+  top: -20px;
+  width: 52px;
+  height: 14px;
+  transform: rotate(-35deg);
+  transform-origin: 100% 50%;
+  border-radius: 3px 0 0 3px;
+  background: linear-gradient(90deg, #f28aa0 0 8px, #b9bcc6 8px 13px, #ffc21a 13px 100%);
+  border: 2px solid var(--ce-tinta);
+  border-right: 0;
+}
+.lc-lapiz::after {
+  content: '';
+  position: absolute;
+  right: -12px;
+  top: -2px;
+  border-style: solid;
+  border-width: 7px 0 7px 12px;
+  border-color: transparent transparent transparent #f3d2a2;
+  filter: drop-shadow(1.5px 0 0 var(--ce-tinta));
+}
+.lc-porciento {
+  min-width: 64px;
+  text-align: right;
+  font: 400 26px var(--ce-letra-mano);
+  color: var(--ce-tinta);
+}
+.lc-paso-actual { margin: -4px 0 0; font: 700 15px var(--ce-letra); color: var(--ce-azul-t); min-height: 20px; }
+#loading.lc-listo .lc-paso-actual { color: var(--ce-verde-t); }
+.lc-oculto { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Post-it con un dato */
+.lc-postit {
+  position: absolute;
+  top: 18px;
+  right: -64px;
+  width: 170px;
+  padding: 12px 14px;
+  transform: rotate(4deg);
+  background: #fff1a1;
+  box-shadow: 0 8px 16px rgba(35, 49, 77, .18);
+  font: 600 13px/1.35 var(--ce-letra);
+  color: var(--ce-tinta);
+}
+.lc-postit strong { display: block; margin-bottom: 4px; font: 400 18px var(--ce-letra-mano); color: var(--ce-amarillo-t); }
+
+@keyframes lcLatido { 50% { box-shadow: 0 0 0 4px rgba(37, 99, 201, .18); } }
+@keyframes lcBrinco { 40% { transform: translateY(-8px) scale(1.04); } }
+
+@media (max-width: 900px) {
+  .lc-postit { position: static; width: auto; max-width: 420px; transform: rotate(1deg); }
+}
+@media (max-width: 640px) {
+  #loading::before { left: 18px; }
+  .lc-hoja { padding: 22px 18px 20px; transform: none; box-shadow: 4px 4px 0 var(--ce-tinta); }
+  #loading h2 { font-size: 30px; }
+  .lc-cuerpo { grid-template-columns: 1fr; justify-items: center; gap: 12px; }
+  .lc-casa { width: 170px; height: 132px; }
+  .lc-pasos li { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lc-trazo path, #lfill { transition: none; }
+  .lc-pasos li.ahora::before, #loading.lc-listo .lc-casa { animation: none; }
+}
+
+/* ═════════ Barra superior: hoja blanca con renglón azul abajo ═════════ */
+#topbar {
+  background: var(--ce-papel);
+  backdrop-filter: none;
+  border-bottom: 3px solid var(--ce-renglon);
+  box-shadow: 0 2px 0 var(--ce-borde), 0 6px 16px rgba(35, 49, 77, .08);
+}
+#topbar .logo { color: var(--ce-naranja-t); }
+#topbar .title {
+  font-family: var(--ce-letra-mano);
+  font-size: 19px;
+  font-weight: 400;
+  letter-spacing: .01em;
+  text-transform: none;
+  color: var(--ce-tinta);
+}
+#topbar .sep, .sep { background: var(--ce-borde); }
+
+#topbar .btn,
+#btnPlano {
+  font-family: var(--ce-letra);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--ce-tinta);
+  background: #fff;
+  border: 2px solid var(--ce-borde);
+  border-radius: 12px;
+  box-shadow: 0 2px 0 var(--ce-borde);
+}
+#topbar .btn .ic, #btnPlano .ic { opacity: 1; }
+#topbar .btn:hover:not(:disabled),
+#btnPlano:hover {
+  color: var(--ce-tinta);
+  background: var(--ce-papel-2);
+  border-color: var(--ce-tinta-3);
+}
+#topbar .btn:active:not(:disabled), #btnPlano:active { transform: translateY(2px); box-shadow: none; }
+#topbar .btn:focus-visible, #btnPlano:focus-visible { outline: 3px solid var(--ce-azul-t); outline-offset: 2px; }
+#topbar .btn:disabled { color: var(--ce-tinta-3); background: transparent; border-style: dashed; box-shadow: none; }
+#topbar .btn.danger { color: var(--ce-rojo-t); border-color: #f0b4ad; background: #fff; }
+#topbar .btn.danger:hover { background: var(--ce-rojo); color: var(--ce-rojo-t); border-color: var(--ce-rojo-t); }
+#topbar .btn.active { background: var(--ce-azul); border-color: var(--ce-azul-t); color: var(--ce-azul-t); }
+#btnNight.active { background: var(--ce-morado) !important; color: var(--ce-morado-t) !important; border-color: var(--ce-morado-t) !important; box-shadow: 0 2px 0 var(--ce-morado-t) !important; }
+
+/* ── Pasos: cada etapa con su color de marcatextos ── */
+#topbar .btn.etapa[data-etapa="1"] { --ce-paso: var(--ce-amarillo); --ce-paso-t: var(--ce-amarillo-t); }
+#topbar .btn.etapa[data-etapa="2"] { --ce-paso: var(--ce-naranja);  --ce-paso-t: var(--ce-naranja-t); }
+#topbar .btn.etapa[data-etapa="3"] { --ce-paso: var(--ce-azul);     --ce-paso-t: var(--ce-azul-t); }
+#topbar .btn.etapa[data-etapa="4"] { --ce-paso: var(--ce-rosa);     --ce-paso-t: var(--ce-rosa-t); }
+#topbar .btn.etapa[data-etapa="5"] { --ce-paso: var(--ce-morado);   --ce-paso-t: var(--ce-morado-t); }
+#topbar .btn.etapa::before {
+  width: 21px;
+  height: 21px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ce-tinta);
+  background: var(--ce-paso, var(--ce-papel-2));
+  box-shadow: inset 0 0 0 2px var(--ce-paso-t, var(--ce-borde));
+}
+#topbar .btn.etapa:disabled::before { background: #fff; color: var(--ce-tinta-3); box-shadow: inset 0 0 0 2px var(--ce-borde); }
+#topbar .btn.etapa-opcional:not(.etapa-hecha)::before { background: #fff; border: 2px dashed var(--ce-paso-t, var(--ce-borde)); box-shadow: none; width: 21px; height: 21px; }
+#topbar .btn.etapa-hecha::before {
+  content: '';
+  background: var(--ic-check) center / 12px 12px no-repeat, var(--ce-verde);
+  box-shadow: inset 0 0 0 2px var(--ce-verde-t);
+}
+#topbar .btn.etapa-hecha { border-color: #9fdcb5; }
+#topbar .btn.etapa-actual:not(:disabled) {
+  color: var(--ce-tinta);
+  background: var(--ce-paso, var(--ce-azul));
+  border-color: var(--ce-paso-t, var(--ce-azul-t));
+  box-shadow: 0 2px 0 var(--ce-paso-t, var(--ce-azul-t));
+  animation: ce-paso-latido 2.4s ease-in-out infinite;
+}
+#topbar .btn.etapa-actual::before { background: #fff; color: var(--ce-paso-t, var(--ce-azul-t)); box-shadow: inset 0 0 0 2px var(--ce-paso-t, var(--ce-azul-t)); }
+@keyframes ce-paso-latido {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-2px); }
+}
+
+/* Contadores de puertas/ventanas y de paredes */
+#opening-counters { background: #fff; border: 2px solid var(--ce-borde); border-radius: 12px; }
+#opening-counters span { color: var(--ce-tinta); font-weight: 700; }
+#opening-counters .oc-done { color: var(--ce-verde-t); }
+#wall-counter-badge:not(:empty) { background: #fff; border: 2px solid var(--ce-borde); font-weight: 700; }
+#wall-counter-badge[style*="150,200,255"] { color: var(--ce-tinta-2) !important; }
+#wall-counter-badge[style*="80,220,120"] { color: var(--ce-verde-t) !important; }
+
+/* ═════════ Objetivo: nota adhesiva amarilla ═════════ */
+#objetivo-badge {
+  padding: 9px 18px 9px 16px;
+  border-radius: 4px 4px 14px 4px;
+  background: #fff3a6;
+  backdrop-filter: none;
+  border: 0;
+  box-shadow: 0 1px 0 rgba(163, 120, 0, .25), 0 8px 16px rgba(35, 49, 77, .14);
+  color: var(--ce-tinta);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  transform: translateX(-50%) rotate(-.6deg);
+}
+#objetivo-badge strong { color: var(--ce-tinta); font-family: var(--ce-letra-mano); font-size: 17px; font-weight: 400; }
+#objetivo-badge .ic { color: var(--ce-amarillo-t); }
+
+#xinfo {
+  background: #fff;
+  border: 2px solid var(--ce-borde);
+  color: var(--ce-tinta-2);
+  font-weight: 600;
+  letter-spacing: 0;
+  backdrop-filter: none;
+}
+
+/* ═════════ Paneles laterales: hojas de cuaderno ═════════ */
+#catalog,
+#objlist {
+  background: var(--ce-papel);
+  backdrop-filter: none;
+  border: 2px solid var(--ce-borde);
+  border-radius: 14px;
+  box-shadow: var(--ce-sombra);
+}
+#cat-header,
+#obj-header {
+  position: relative;
+  padding: 11px 14px 9px 18px;
+  font-family: var(--ce-letra-mano);
+  font-size: 19px;
+  font-weight: 400;
+  letter-spacing: .01em;
+  text-transform: none;
+  color: var(--ce-tinta);
+  background: var(--ce-papel-2);
+  border-bottom: 2px solid var(--ce-margen);
+}
+#cat-header:hover { color: var(--ce-azul-t); }
+#cat-arrow { font-size: 12px; color: var(--ce-tinta-2); }
+#obj-count { color: var(--ce-azul-t); font-family: var(--ce-letra); font-weight: 800; font-size: 15px; }
+
+#cat-list,
+#obj-items {
+  padding: 4px 6px 6px;
+  scrollbar-color: var(--ce-borde) transparent;
+}
+.cat-item,
+.obj-item {
+  border-radius: 10px;
+  border-bottom: 1px solid var(--ce-renglon);
+  color: var(--ce-tinta);
+  font-weight: 600;
+}
+.cat-item { font-size: 14px; padding: 7px 8px; margin-bottom: 0; }
+.cat-item:last-child, .obj-item:last-child { border-bottom: 0; }
+.cat-item .ico {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  color: var(--ce-tinta);
+  background: var(--ce-papel-2);
+  border: 2px solid var(--ce-borde);
+}
+/* Cada material con su color de marcatextos */
+#cat-excavacion .ico { background: var(--ce-naranja); border-color: #f2b98a; color: var(--ce-naranja-t); }
+#cat-block .ico      { background: var(--ce-rojo);    border-color: #f2aaa2; color: var(--ce-rojo-t); }
+#cat-madera .ico     { background: #f3e2c6;           border-color: #dcbf8f; color: #8a5a1c; }
+#cat-lamina .ico     { background: #e3e8ef;           border-color: #bcc6d4; color: #4a5a72; }
+#cat-foco .ico       { background: var(--ce-amarillo); border-color: #ecd56a; color: var(--ce-amarillo-t); }
+#cat-puerta .ico     { background: var(--ce-verde);   border-color: #9fdcb5; color: var(--ce-verde-t); }
+#cat-ventana .ico    { background: var(--ce-azul);    border-color: #a9cbf5; color: var(--ce-azul-t); }
+#cat-vitropiso .ico  { background: var(--ce-morado);  border-color: #c6b5f2; color: var(--ce-morado-t); }
+#cat-lampara .ico    { background: var(--ce-rosa);    border-color: #f2aec7; color: var(--ce-rosa-t); }
+#cat-concreto .ico   { background: #e6e6e6;           border-color: #c4c4c4; color: #555; }
+
+.cat-item:hover { background: #fff7cc; color: var(--ce-tinta); }
+.cat-item:hover .ico { color: inherit; transform: rotate(-4deg) scale(1.06); }
+#cat-list .cat-item:hover .ico { color: var(--ce-tinta); }
+.cat-item:active { background: #ffef99; }
+.cat-item.cat-disabled { opacity: .5; }
+
+.obj-item { font-size: 13px; color: var(--ce-tinta-2); }
+.obj-item > span:first-child { color: var(--ce-azul-t); background: var(--ce-azul); border-radius: 8px; }
+.obj-item:hover { background: #fff7cc; color: var(--ce-tinta); }
+.obj-item.sel { background: var(--ce-azul); color: var(--ce-tinta); box-shadow: inset 4px 0 0 var(--ce-azul-t); }
+.obj-item.sel > span:first-child { background: var(--ce-azul-t); color: #fff; }
+.obj-clone-hint { color: var(--ce-tinta-2); }
+.obj-clone-hint:hover { background: var(--ce-papel-2); color: var(--ce-azul-t); }
+.obj-clone-hint[style*="255,100,100"] { color: var(--ce-rojo-t) !important; }
+
+/* Ficha del material al pasar el mouse */
+#mat-ficha {
+  background: #fff;
+  backdrop-filter: none;
+  border: 2px solid var(--ce-borde);
+  color: var(--ce-tinta);
+}
+#mat-ficha::before { border-color: var(--ce-borde); }
+#mat-ficha .mf-cab b { color: var(--ce-tinta); font-weight: 800; }
+#mat-ficha .mf-ico { color: var(--ce-azul-t); background: var(--ce-azul); }
+#mat-ficha .mf-fila { background: var(--ce-papel-2); color: var(--ce-tinta); }
+#mat-ficha .mf-fila .ic { color: var(--ce-azul-t); }
+#mat-ficha .mf-uso, #mat-ficha .mf-res { color: var(--ce-tinta-2); }
+#mat-ficha .mf-res b { color: var(--ce-tinta); }
+#mat-ficha .mf-barra { background: var(--ce-papel-2); border: 1px solid var(--ce-borde); }
+#mat-ficha .mf-barra > span { background: linear-gradient(90deg, #6fb6ff, #4cc27e); }
+#mat-ficha .mf-como { color: var(--ce-naranja-t); border-top: 1px dashed var(--ce-borde); }
+
+/* Botón «Plano»: marcatextos azul */
+#btnPlano {
+  font-size: 14px;
+  color: var(--ce-azul-t);
+  background: var(--ce-azul);
+  border-color: #a9cbf5;
+  box-shadow: 0 3px 0 #a9cbf5;
+}
+#btnPlano:hover { background: #bcd9ff; border-color: var(--ce-azul-t); color: var(--ce-azul-t); }
+
+/* ═════════ Aviso inferior ═════════ */
+#tip {
+  background: #fff;
+  backdrop-filter: none;
+  border: 2px solid var(--ce-borde);
+  border-left: 6px solid var(--ce-amarillo-t);
+  border-radius: 12px;
+  box-shadow: var(--ce-sombra);
+  color: var(--ce-tinta);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+#tip [style*="opacity"], #tip small, #tip span { color: var(--ce-tinta-2); }
+
+/* ═════════ Avisos emergentes (bloqueo / logro) ═════════ */
+#locked-toast,
+#success-toast {
+  background: #fff !important;
+  backdrop-filter: none;
+  color: var(--ce-tinta) !important;
+  font-weight: 600;
+}
+#locked-toast {
+  border: 2px solid #f2cf86 !important;
+  border-left: 7px solid #e0a020 !important;
+  box-shadow: var(--ce-sombra) !important;
+}
+#success-toast {
+  border: 2px solid #9fdcb5 !important;
+  border-left: 7px solid var(--ce-verde-t) !important;
+  box-shadow: var(--ce-sombra) !important;
+}
+#locked-toast .ic { color: #c98a00; }
+#success-toast .ic { color: var(--ce-verde-t); }
+#locked-toast b, #success-toast b { color: var(--ce-tinta); }
+#locked-toast::after { background: #f2cf86; }
+#success-toast::after { background: #9fdcb5; }
+
+#apoyar-confirma { background: #fff; color: var(--ce-tinta); border: 2px solid #f2cf86; border-left: 6px solid #e0a020; box-shadow: var(--ce-sombra); }
+
+/* ═════════ Panel de avisos de colocación (abajo a la derecha) ═════════ */
+#aviso-panel {
+  background: #fff;
+  backdrop-filter: none;
+  border: 2px solid var(--ce-borde);
+  box-shadow: var(--ce-sombra);
+  color: var(--ce-tinta);
+}
+#aviso-panel :is(.aviso-cab, .aviso-datos, .aviso-pie, #aviso-pieza, .aviso-sonido) { color: var(--ce-tinta); }
+#aviso-panel .aviso-datos b { color: var(--ce-tinta); }
+#aviso-panel button,
+#aviso-hist-toggle {
+  font-family: var(--ce-letra);
+  font-weight: 700;
+  color: var(--ce-tinta);
+  background: #fff;
+  border: 2px solid var(--ce-borde);
+  border-radius: 9px;
+}
+#aviso-panel button:hover:not(:disabled), #aviso-hist-toggle:hover { background: var(--ce-papel-2); }
+#aviso-hist { background: var(--ce-papel-2); color: var(--ce-tinta-2); border-color: var(--ce-borde); }
+.aviso-chip { color: var(--ce-tinta); }
+
+/* ═════════ Confirmaciones ═════════ */
+#confirma-overlay { background: rgba(35, 49, 77, .35); --cf: var(--ce-verde-t); --cf-suave: var(--ce-verde); }
+#confirma-overlay[data-tipo="peligro"] { --cf: var(--ce-rojo-t); --cf-suave: var(--ce-rojo); }
+#confirma-panel {
+  background: var(--ce-papel);
+  border: 2px solid var(--ce-borde);
+  border-top: 6px solid var(--cf);
+  box-shadow: 0 20px 50px rgba(35, 49, 77, .25);
+  color: var(--ce-tinta);
+}
+#confirma-panel h2 { color: var(--ce-tinta); font-family: var(--ce-letra-mano); font-size: 24px; font-weight: 400; }
+#confirma-panel p { color: var(--ce-tinta-2); }
+#confirma-no { background: #fff; border: 2px solid var(--ce-borde); color: var(--ce-tinta); }
+#confirma-no:hover { background: var(--ce-papel-2); }
+#confirma-si, #confirma-overlay[data-tipo="peligro"] #confirma-si { color: #fff; box-shadow: 0 3px 0 rgba(35, 49, 77, .25); }
+#confirma-panel .cf-botones button:focus-visible { outline-color: var(--ce-tinta); }
+
+/* ═════════ Panel de atajos ═════════ */
+#btnAtajos {
+  background: var(--ce-amarillo);
+  border: 2px solid #ecd56a;
+  backdrop-filter: none;
+  box-shadow: 0 3px 0 #ecd56a, 0 8px 16px rgba(35, 49, 77, .12);
+  color: var(--ce-tinta);
+  font-family: var(--ce-letra-mano);
+  font-size: 22px;
+  font-weight: 400;
+}
+#btnAtajos:hover { background: #ffe873; border-color: var(--ce-amarillo-t); color: var(--ce-tinta); }
+#atajos-overlay { background: rgba(35, 49, 77, .35); }
+#atajos-panel {
+  background:
+    linear-gradient(90deg, transparent 38px, var(--ce-margen) 38px 40px, transparent 40px),
+    var(--ce-papel);
+  padding-left: 56px;
+  border: 2px solid var(--ce-borde);
+  box-shadow: 0 20px 50px rgba(35, 49, 77, .25);
+  color: var(--ce-tinta);
+}
+#atajos-panel h2 { color: var(--ce-tinta); font-family: var(--ce-letra-mano); font-size: 26px; font-weight: 400; }
+#atajos-panel h3 { color: var(--ce-azul-t); }
+#atajos-panel li { color: var(--ce-tinta-2); }
+#atajos-panel li:hover { background: #fff7cc; color: var(--ce-tinta); }
+#atajos-panel kbd { background: #fff; border: 2px solid var(--ce-borde); border-bottom-width: 4px; color: var(--ce-tinta); }
+#atajos-panel .at-sep, #atajos-panel .at-pie { color: var(--ce-tinta-2); }
+#atajos-panel .at-pie { border-top: 1px dashed var(--ce-borde); }
+#atajos-panel .at-cerrar { border: 2px solid var(--ce-borde); color: var(--ce-tinta-2); }
+#atajos-panel .at-cerrar:hover { background: var(--ce-rojo); color: var(--ce-rojo-t); }
+
+/* ═════════ Botones flotantes (entregar / reiniciar) ═════════ */
+#btnEntregar,
+#btnResetFab {
+  border-width: 2px;
+  border-style: solid;
+  box-shadow: 0 4px 0 rgba(35, 49, 77, .22), 0 10px 20px rgba(35, 49, 77, .14);
+}
+#btnEntregar { background: #3cbf73; border-color: var(--ce-verde-t); color: #fff; }
+#btnEntregar:hover { background: #34ad67; box-shadow: 0 5px 0 rgba(35, 49, 77, .22), 0 12px 24px rgba(35, 49, 77, .16); }
+#btnResetFab { background: #fff; border-color: #f0b4ad; color: var(--ce-rojo-t); }
+#btnResetFab:hover { background: var(--ce-rojo); box-shadow: 0 5px 0 rgba(35, 49, 77, .22), 0 12px 24px rgba(35, 49, 77, .16); }
+
+/* Etiqueta de guardado */
+.save-badge { font-family: var(--ce-letra); font-weight: 700; }
+
+/* ═════════ Validación de campos ═════════ */
+.campo-aviso { color: var(--ce-rojo-t); background: #fff0ee; border: 1px solid #f0b4ad; font-weight: 600; }
+.campo-aviso[data-tipo="falta"] { color: #8a6400; background: #fff8d6; border-color: #ecd56a; }
+input.campo-invalido { border-color: var(--ce-rojo-t) !important; box-shadow: 0 0 0 3px rgba(192, 57, 43, .15) !important; }
+input.campo-falta { border-color: #e0a020 !important; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   MODALES (Calcular Área, Excavación, Concreto, Construir, Programar, Reiniciar, Cortar, Plano)
+   Las reglas van con :is(#id, …) para tener especificidad de ID y ganarle a las de casa.css sin !important.
+   Solo se usa !important contra estilos en línea (style="…") que ponen casa.js y sandbox.html.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* Fondo detrás del modal: se aclara y desenfoca la escena */
+:is(#concreto-overlay, #wall-overlay, #prog-overlay, #reset-overlay, #matematicas-overlay, #excavacion-overlay) {
+  background: rgba(35, 49, 77, .28);
+}
+#cut-overlay { background: rgba(35, 49, 77, .28) !important; }
+
+/* Hoja del modal */
+:is(#concreto-modal, #wall-modal, #prog-modal, #reset-modal, #matematicas-modal, #excavacion-modal) {
+  background: var(--ce-papel);
+  border: 2px solid var(--ce-borde);
+  border-radius: 18px;
+  box-shadow: 0 4px 0 rgba(35, 49, 77, .10), 0 24px 60px rgba(35, 49, 77, .28);
+  color: var(--ce-tinta);
+  font-family: var(--ce-letra);
+}
+#cut-modal {
+  background: var(--ce-papel) !important;
+  border: 2px solid var(--ce-borde) !important;
+  box-shadow: 0 24px 60px rgba(35, 49, 77, .28) !important;
+  color: var(--ce-tinta) !important;
+}
+#reset-modal { border-top: 6px solid var(--ce-rojo-t); }
+
+/* Encabezado: tira de cuaderno con línea roja de margen y título a mano */
+:is(#concreto-header, #wall-header, #prog-header, #reset-header, #matematicas-header, #excavacion-header) {
+  background: var(--ce-papel-2);
+  border-bottom: 2px solid var(--ce-margen);
+  color: var(--ce-tinta);
+}
+:is(#concreto-header, #wall-header, #prog-header, #reset-header, #matematicas-header, #excavacion-header) > span:first-child {
+  font-family: var(--ce-letra-mano);
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: .01em;
+  color: var(--ce-tinta);
+}
+:is(#concreto-header, #wall-header, #prog-header, #reset-header, #matematicas-header, #excavacion-header) .ic { color: var(--ce-azul-t); }
+#reset-header > span:first-child, #reset-header .ic { color: var(--ce-rojo-t); }
+
+/* Texto: tinta en todo, menos botones, iconos y dibujos (esos conservan su color) */
+:is(#concreto-modal, #wall-modal, #prog-modal, #reset-modal, #matematicas-modal, #excavacion-modal, #cut-modal, #color-picker-popup, #wp-palette-popup, #measure-panel, #plano-overlay)
+  :not(button, button *, svg, svg *, .ic, kbd, option) {
+  color: var(--ce-tinta);
+}
+/* Etiquetas y textos secundarios en tinta más suave */
+:is(#concreto-modal, #wall-modal, #prog-modal, #matematicas-modal, #excavacion-modal, #plano-overlay)
+  :is(.ci-note, .ci-subtitle, .wb-mode-desc, .roof-shape-desc, .prog-section-hint, .pseudo-hint, .exc-target-hint, .exc-stat-label, .exc-eval-disclaimer, .exc-res-nota, .mp-sub, .cmat-hint, .cmat-info, .wp-size-area, #plano-panel-vacio, #replanteo-nota, #cim-nota, #plano-rejilla-nota, .plano-dialogo-nota, #prog-workspace-hint, .prog-pending-hint) {
+  color: var(--ce-tinta-2);
+}
+/* Títulos de sección: rotulados como en el cuaderno */
+:is(#concreto-modal, #wall-modal, #prog-modal, #matematicas-modal, #excavacion-modal)
+  :is(.ci-title, .wb-label, .wp-section-title, .prog-section-title, .prog-block-group-title, .wp-palette-title, .mat-label, .csim-title) {
+  color: var(--ce-azul-t);
+  font-weight: 800;
+}
+
+/* Campos de texto, números y listas: blancos con borde de lápiz */
+:is(#concreto-modal, #wall-modal, #prog-modal, #matematicas-modal, #excavacion-modal, #cut-modal, #color-picker-popup, #plano-overlay)
+  :is(input:not([type=range], [type=color], [type=checkbox], [type=radio]), select, textarea) {
+  background: #fff;
+  color: var(--ce-tinta);
+  border: 2px solid var(--ce-borde);
+  border-radius: 10px;
+  font-family: var(--ce-letra);
+  font-weight: 700;
+  box-shadow: inset 0 2px 0 rgba(35, 49, 77, .04);
+}
+:is(#concreto-modal, #wall-modal, #prog-modal, #matematicas-modal, #excavacion-modal, #cut-modal, #color-picker-popup, #plano-overlay)
+  :is(input:not([type=range], [type=color], [type=checkbox], [type=radio]), select, textarea):focus {
+  border-color: var(--ce-azul-t);
+  box-shadow: 0 0 0 3px rgba(37, 99, 201, .18);
+  outline: none;
+}
+:is(#concreto-modal, #wall-modal, #prog-modal, #matematicas-modal, #excavacion-modal, #plano-overlay) input:disabled { background: var(--ce-papel-2); color: var(--ce-tinta-3); }
+:is(#concreto-modal, #wall-modal, #prog-modal, #matematicas-modal, #excavacion-modal, #cut-modal, #plano-overlay) input::placeholder { color: var(--ce-tinta-3); }
+:is(#concreto-modal, #wall-modal, #matematicas-modal, #excavacion-modal, #plano-overlay) :is(input[type=checkbox], input[type=radio], input[type=range]) { accent-color: var(--ce-azul-t); }
+
+/* Tarjetas y recuadros que eran azul marino: ahora papel con borde.
+   Van en dos reglas (por clase y por id) para que «seleccionado» y «hover» de más abajo, que son de clase, les ganen. */
+:is(#concreto-modal, #wall-modal, #prog-modal, #matematicas-modal, #excavacion-modal, #cut-modal, #color-picker-popup, #wp-palette-popup, #plano-overlay)
+  :is(.cmat-row, .wall-tab, .wb-mode-card, .wb-mode-counter, .wb-vent-btn, .wb-opt, .wp-section-block, .wp-size-opt, .wp-color-btn,
+      .roof-shape-card, .exc-suelo-card, .exc-preview-card, .exc-stat-item, .cswatch) {
+  background-color: #fff;
+  border-color: var(--ce-borde);
+  color: var(--ce-tinta);
+}
+:is(#concreto-modal, #wall-modal, #prog-modal, #matematicas-modal, #excavacion-modal, #cut-modal, #color-picker-popup, #wp-palette-popup, #plano-overlay)
+  :is(#cmat-total-bar-wrap, #wb-svg-wrap, #wb-preview, #wp-coverage-wrap, #wp-color-section, #wp-open-palette-btn, #wp-palette-popup-inner,
+      #wp-custom-color-row, #roof-svg-wrap, #roof-preview-info, #prog-blocks-panel, #prog-workspace, #prog-pseudocode, #prog-code-panel,
+      #prog-canvas-panel, #exc-suelo-card, #exc-res-cadena, #exc-svg-wrap, #cut-preview-container, #cut-cancel,
+      #plano-zanjas-panel, #plano-panel, #replanteo-panel, #cimentacion-panel) {
+  background-color: #fff;
+  border-color: var(--ce-borde);
+  color: var(--ce-tinta);
+}
+/* Instrucciones: hoja rayada con margen rojo */
+:is(#concreto-modal, #matematicas-modal, #excavacion-modal) :is(#concreto-instrucciones, #mat-instrucciones, #exc-instrucciones) {
+  background:
+    linear-gradient(90deg, transparent 10px, var(--ce-margen) 10px 12px, transparent 12px),
+    repeating-linear-gradient(transparent 0 23px, var(--ce-renglon) 23px 24px),
+    #fffef9;
+  border: 2px solid var(--ce-borde);
+  border-radius: 12px;
+  padding-left: 22px;
+}
+/* Recuadros de notas dentro de las instrucciones (fórmulas, avisos): nota amarilla */
+:is(#matematicas-modal, #concreto-modal, #excavacion-modal) .ci-note {
+  background: #fff8d6;
+  border-color: #ecd56a;
+}
+:is(#matematicas-modal, #concreto-modal, #excavacion-modal) .ci-rule { background: transparent; border-color: transparent; }
+/* Números de los pasos: círculo de marcatextos */
+:is(#concreto-modal, #matematicas-modal, #excavacion-modal) .ci-num {
+  background: var(--ce-amarillo);
+  color: var(--ce-tinta);
+  border: 2px solid #ecd56a;
+  font-weight: 800;
+}
+
+/* Barras de avance (pista clara) */
+:is(#concreto-modal, #wall-modal) :is(#cmat-bar-track, #wp-coverage-track) { background: var(--ce-papel-2); border: 1px solid var(--ce-borde); }
+
+/* Seleccionado / activo: marcatextos azul */
+:is(#concreto-modal, #wall-modal, #prog-modal, #wp-palette-popup, #plano-overlay)
+  :is(.wall-tab, .wb-mode-card, .wb-vent-btn, .wb-opt, .wp-size-opt, .wp-color-btn, .roof-shape-card, .plano-btn):is(.selected, .active, .activa) {
+  background-color: var(--ce-azul);
+  border-color: var(--ce-azul-t);
+  color: var(--ce-azul-t);
+  box-shadow: 0 2px 0 var(--ce-azul-t);
+}
+:is(#wall-modal, #wp-palette-popup) :is(.wall-tab, .wb-mode-card, .wb-vent-btn, .wb-opt, .wp-size-opt, .wp-color-btn, .roof-shape-card):is(.selected, .active) * { color: var(--ce-azul-t); }
+:is(#wall-modal, #concreto-modal, #prog-modal, #plano-overlay)
+  :is(.wall-tab, .wb-mode-card, .wb-vent-btn, .wb-opt, .wp-size-opt, .wp-color-btn, .roof-shape-card, .plano-btn):hover:not(.selected, .active, .activa, :disabled, .disabled) {
+  background-color: #fff7cc;
+  border-color: #ecd56a;
+}
+:is(#wall-modal) .wb-mode-card.disabled { background: var(--ce-papel-2); opacity: .55; }
+#wall-modal .wp-size-tag { background: var(--ce-papel-2); color: var(--ce-tinta-2); }
+#wall-modal .wp-size-opt.selected .wp-size-tag { background: var(--ce-azul-t); color: #fff; }
+
+/* Botones dentro de los modales */
+:is(#concreto-modal, #wall-modal, #prog-modal, #reset-modal, #matematicas-modal, #excavacion-modal) .btn,
+#cut-cancel {
+  background: #fff;
+  color: var(--ce-tinta);
+  border: 2px solid var(--ce-borde);
+  border-radius: 10px;
+  font-family: var(--ce-letra);
+  font-weight: 700;
+  letter-spacing: 0;
+  box-shadow: 0 2px 0 var(--ce-borde);
+}
+#cut-cancel { background: #fff !important; color: var(--ce-tinta) !important; border: 2px solid var(--ce-borde) !important; }
+:is(#concreto-modal, #wall-modal, #prog-modal, #reset-modal, #matematicas-modal, #excavacion-modal) .btn:hover { background: var(--ce-rojo); color: var(--ce-rojo-t); border-color: #f0b4ad; }
+
+/* Botón principal de cada modal: verde de «listo», con escalón abajo */
+:is(#concreto-modal, #wall-modal, #prog-modal, #matematicas-modal, #excavacion-modal)
+  :is(#btn-validar-mat, #btn-mezclar, .wb-build-btn, #btn-iniciar-excavacion, .prog-run-btn) {
+  background: #3cbf73;
+  color: #fff;
+  border: 2px solid var(--ce-verde-t);
+  border-radius: 12px;
+  font-family: var(--ce-letra);
+  font-weight: 800;
+  letter-spacing: .01em;
+  box-shadow: 0 4px 0 var(--ce-verde-t);
+  text-shadow: none;
+}
+:is(#concreto-modal, #wall-modal, #prog-modal, #matematicas-modal, #excavacion-modal)
+  :is(#btn-validar-mat, #btn-mezclar, .wb-build-btn, #btn-iniciar-excavacion, .prog-run-btn):hover:not(:disabled) {
+  background: #34ad67;
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 var(--ce-verde-t);
+}
+:is(#concreto-modal, #wall-modal, #prog-modal, #matematicas-modal, #excavacion-modal)
+  :is(#btn-validar-mat, #btn-mezclar, .wb-build-btn, #btn-iniciar-excavacion, .prog-run-btn):active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ce-verde-t);
+}
+:is(#concreto-modal, #wall-modal, #prog-modal, #matematicas-modal, #excavacion-modal)
+  :is(#btn-validar-mat, #btn-mezclar, .wb-build-btn, #btn-iniciar-excavacion, .prog-run-btn):disabled {
+  background: var(--ce-papel-2);
+  color: var(--ce-tinta-3);
+  border-color: var(--ce-borde);
+  box-shadow: none;
+}
+/* «Ejecutar» y «Limpiar» de Programar traen !important en casa.css */
+#prog-modal .prog-run-btn { background: #3cbf73 !important; color: #fff !important; border-color: var(--ce-verde-t) !important; }
+#prog-modal .prog-run-btn:hover { background: #34ad67 !important; }
+#prog-modal .prog-clear-btn { background: #fff !important; color: var(--ce-rojo-t) !important; border-color: #f0b4ad !important; }
+#prog-modal .prog-clear-btn:hover { background: var(--ce-rojo) !important; }
+#cut-confirm { background: #3cbf73 !important; color: #fff !important; border: 2px solid var(--ce-verde-t) !important; box-shadow: 0 3px 0 var(--ce-verde-t) !important; }
+
+/* Botones de peligro (borrar excavación, reiniciar, limpiar) */
+:is(#excavacion-modal, #reset-modal, #prog-modal) :is(#btn-eliminar-excavacion, #btnResetConfirm, .prog-clear-btn) {
+  background: #fff;
+  color: var(--ce-rojo-t);
+  border: 2px solid #f0b4ad;
+  border-radius: 12px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 #f0b4ad;
+}
+:is(#excavacion-modal, #reset-modal, #prog-modal) :is(#btn-eliminar-excavacion, #btnResetConfirm, .prog-clear-btn):hover { background: var(--ce-rojo); }
+#reset-footer { border-top: 1px dashed var(--ce-borde); background: var(--ce-papel-2); }
+
+/* Resultados de excavación: ok / atención / error */
+#excavacion-modal .exc-stat-item.highlight { background: var(--ce-azul); border-color: #a9cbf5; }
+#excavacion-modal .exc-stat-item.highlight .exc-stat-val { color: var(--ce-azul-t); }
+#excavacion-modal .exc-eval-box { background: #fff; border-color: var(--ce-borde); }
+#excavacion-modal .exc-eval-box.ok { background: #effbf3; border-color: #9fdcb5; }
+#excavacion-modal .exc-eval-box.warn { background: #fff8d6; border-color: #ecd56a; }
+#excavacion-modal .exc-eval-box.error { background: #fff0ee; border-color: #f0b4ad; }
+#excavacion-modal .exc-eval-tag.ok { background: var(--ce-verde); color: var(--ce-verde-t); }
+#excavacion-modal .exc-eval-tag.fail { background: var(--ce-rojo); color: var(--ce-rojo-t); }
+#excavacion-modal .exc-unit-badge { background: var(--ce-papel-2); color: var(--ce-tinta-2); border-color: var(--ce-borde); }
+
+/* Calcular Área: mensaje de error */
+#matematicas-modal .mat-error { color: var(--ce-rojo-t); background: #fff0ee; border-color: #f0b4ad; }
+
+/* Concreto: total y mensajes de cobertura */
+#concreto-modal #concreto-resultado { background: var(--ce-papel-2); border-top: 1px dashed var(--ce-borde); }
+#wall-modal #wp-coverage-msg.ok { color: var(--ce-verde-t); }
+#wall-modal #wp-coverage-msg.over { color: var(--ce-rojo-t); }
+
+/* Programar: bloques con colores de marcatextos */
+#prog-modal .prog-block.condition, #prog-modal .prog-ws-block.condition { background: var(--ce-azul); color: var(--ce-azul-t); border-color: #a9cbf5; }
+#prog-modal .prog-block.structure, #prog-modal .prog-ws-block.structure { background: var(--ce-amarillo); color: var(--ce-amarillo-t); border-color: #ecd56a; }
+#prog-modal .prog-block.action, #prog-modal .prog-ws-block.action { background: var(--ce-verde); color: var(--ce-verde-t); border-color: #9fdcb5; }
+#prog-modal .prog-ws-block.condition { border-left-color: var(--ce-azul-t); }
+#prog-modal .prog-ws-block.structure { border-left-color: var(--ce-amarillo-t); }
+#prog-modal .prog-ws-block.action { border-left-color: var(--ce-verde-t); }
+#prog-modal :is(.prog-block, .prog-ws-block) * { color: inherit; }
+#prog-modal .prog-block:hover:not(.used) { box-shadow: 0 3px 0 rgba(35, 49, 77, .18); }
+#prog-modal #prog-workspace {
+  background:
+    radial-gradient(circle, var(--ce-renglon) 1.2px, transparent 1.3px) 0 0 / 18px 18px,
+    #fff;
+  border: 2px dashed var(--ce-borde);
+}
+#prog-modal #prog-workspace.drag-over { background-color: #f0f7ff; border-color: var(--ce-azul-t); }
+#prog-modal #prog-pseudocode { background: #fffef9; font-family: 'Courier New', Consolas, monospace; }
+#prog-modal .pseudo-kw { color: var(--ce-morado-t); }
+#prog-modal .pseudo-cond { color: var(--ce-azul-t); }
+#prog-modal .pseudo-act { color: var(--ce-verde-t); }
+#prog-modal .pseudo-ph { color: var(--ce-tinta-3); }
+#prog-modal .prog-out-ok { color: var(--ce-verde-t); background: #effbf3; }
+#prog-modal .prog-out-warn { color: #8a6400; background: #fff8d6; }
+#prog-modal .prog-out-skip { color: var(--ce-tinta-2); background: var(--ce-papel-2); }
+#prog-modal .prog-ws-del { color: var(--ce-rojo-t); }
+
+/* Selector de color y paleta de vitropiso */
+#color-picker-popup, #wp-palette-popup-inner {
+  background: var(--ce-papel);
+  border: 2px solid var(--ce-borde);
+  box-shadow: var(--ce-sombra);
+}
+#color-picker-header { background: var(--ce-papel-2); border-bottom: 1px dashed var(--ce-borde); }
+#wp-palette-popup .wp-color-circle, .cswatch, .wp-swatch { border-color: rgba(35, 49, 77, .25); }
+
+/* Panel de medidas sobre la escena */
+#measure-panel {
+  background: #fff;
+  backdrop-filter: none;
+  border: 2px solid var(--ce-borde);
+  box-shadow: var(--ce-sombra);
+}
+#measure-panel .mp-title { font-family: var(--ce-letra-mano); font-size: 18px; font-weight: 400; }
+#measure-panel .mp-val, #measure-panel .mp-area-val { color: var(--ce-azul-t); }
+#measure-panel .mp-divider { background: var(--ce-borde); }
+
+/* Menú contextual (cortar block) */
+#block-ctx-menu { background: #fff !important; border: 2px solid var(--ce-borde) !important; box-shadow: var(--ce-sombra) !important; }
+#ctx-cut-btn { color: var(--ce-tinta) !important; font-family: var(--ce-letra); font-weight: 700; }
+
+/* ═════════ Editor de plano: barra y paneles claros; el lienzo sigue siendo plano azul ═════════ */
+#plano-overlay { font-family: var(--ce-letra); }
+#plano-barra, #plano-pie {
+  background: var(--ce-papel);
+  border-color: var(--ce-borde);
+  box-shadow: 0 2px 0 var(--ce-borde);
+}
+#plano-titulo { font-family: var(--ce-letra-mano); font-size: 22px; font-weight: 400; color: var(--ce-tinta); }
+#plano-overlay .plano-btn {
+  background: #fff;
+  color: var(--ce-tinta);
+  border: 2px solid var(--ce-borde);
+  border-radius: 10px;
+  font-family: var(--ce-letra);
+  font-weight: 700;
+}
+#plano-overlay .plano-btn.primary { background: #3cbf73; color: #fff; border-color: var(--ce-verde-t); }
+#plano-overlay .plano-btn.danger { color: var(--ce-rojo-t); border-color: #f0b4ad; }
+#plano-overlay .plano-btn.danger:hover:not(:disabled) { background: var(--ce-rojo); }
+#plano-overlay .plano-btn:disabled { background: var(--ce-papel-2); color: var(--ce-tinta-3); }
+#plano-overlay .plano-btn kbd { background: var(--ce-papel-2); color: var(--ce-tinta-2); border-color: var(--ce-borde); }
+#plano-overlay :is(#plano-panel, #replanteo-panel, #cimentacion-panel, #plano-zanjas-panel) {
+  background: var(--ce-papel);
+  border: 2px solid var(--ce-borde);
+  box-shadow: var(--ce-sombra);
+}
+#plano-overlay #plano-panel-titulo { font-family: var(--ce-letra-mano); font-size: 19px; font-weight: 400; }
+#plano-overlay #plano-tip { background: #fff; border: 2px solid var(--ce-borde); box-shadow: var(--ce-sombra); }
+#plano-overlay :is(#plano-mat-aviso, #plano-vano-aviso, #plano-hab-solape) { background: #fff8d6; border-color: #ecd56a; }
+#plano-overlay :is(#plano-confirma, .plano-dialogo) { background: rgba(35, 49, 77, .3); }
+#plano-overlay :is(#plano-confirma-caja, .plano-dialogo-caja) {
+  background: var(--ce-papel);
+  border: 2px solid var(--ce-borde);
+  box-shadow: 0 20px 50px rgba(35, 49, 77, .28);
+}
+#plano-overlay #replanteo-medidas :is(td, th) { border-color: var(--ce-borde); }
+#plano-overlay :is([data-estado="vigente"]) { color: var(--ce-verde-t); }
+#plano-overlay :is([data-estado="desactualizado"], [data-estado="desactualizada"]) { color: #8a6400; }
+
+/* ═════════ Estilos en línea de sandbox.html y casa.js (solo color) ═════════ */
+[style*="100,220,255"] { color: var(--ce-azul-t) !important; }
+[style*="20,80,120"] { background: #eaf3ff !important; border-color: #a9cbf5 !important; color: var(--ce-azul-t) !important; }
+[style*="80,60,10"], [style*="80,50,15"] { background: #fff8d6 !important; border-color: #ecd56a !important; color: #8a6400 !important; }
+[style*="255,160,80"] { color: var(--ce-naranja-t) !important; }
+[style*="180,195,225"] { color: var(--ce-tinta-2) !important; }
+[style*="150,170,210"] { color: var(--ce-tinta-3) !important; }
+/* Vista previa del techo: fondo cuadriculado claro y rótulo del dibujo en tinta */
+:is(#roof-svg-wrap, #roof-preview-info)[style*="8,20,55"] {
+  background: #fff !important;
+  border: 2px solid var(--ce-borde) !important;
+}
+#roof-svg-wrap[style] {
+  background:
+    linear-gradient(var(--ce-renglon) 1px, transparent 1px) 0 0 / 16px 16px,
+    linear-gradient(90deg, var(--ce-renglon) 1px, transparent 1px) 0 0 / 16px 16px,
+    #fff !important;
+}
+#roof-svg text { fill: var(--ce-tinta); }
+
+/* Reglas de casa.css que traen !important */
+#topbar #btnExcavacion.completed { background: #effbf3 !important; color: var(--ce-verde-t) !important; border-color: #9fdcb5 !important; }
+#concreto-modal .cmat-add { background: var(--ce-morado) !important; color: var(--ce-morado-t) !important; border: 2px solid #c6b5f2 !important; border-radius: 9px; font-weight: 800; }
+#concreto-modal .cmat-add:hover:not(:disabled) { background: #d8c9ff !important; }
+
+/* ═════════ Tutorial: tarjeta de papel con la ilustración en un pizarrón ═════════ */
+#tut-overlay { font-family: var(--ce-letra); }
+#tut-overlay.tut-sin-foco { background: rgba(35, 49, 77, .45); }
+#tut-foco { box-shadow: 0 0 0 9999px rgba(35, 49, 77, .45), 0 0 0 3px #ffc21a, 0 0 0 7px rgba(255, 194, 26, .35); }
+@keyframes tut-pulso {
+  0%, 100% { box-shadow: 0 0 0 9999px rgba(35, 49, 77, .45), 0 0 0 3px #ffc21a, 0 0 0 6px rgba(255, 194, 26, .30); }
+  50%      { box-shadow: 0 0 0 9999px rgba(35, 49, 77, .45), 0 0 0 3px #ffc21a, 0 0 0 11px rgba(255, 194, 26, .18); }
+}
+#tut-box {
+  background: var(--ce-papel);
+  border: 2px solid var(--ce-borde);
+  box-shadow: 0 4px 0 rgba(35, 49, 77, .10), 0 24px 60px rgba(35, 49, 77, .30);
+  color: var(--ce-tinta);
+}
+#tut-box .tut-ilus {
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, .08), transparent 70%),
+    #2f4a3c;
+  border-bottom: 6px solid #a8764a;          /* repisa de madera del pizarrón */
+}
+#tut-box .tut-etiqueta { color: var(--ce-azul-t); font-weight: 800; }
+#tut-box h3 { color: var(--ce-tinta); font-family: var(--ce-letra-mano); font-size: 24px; font-weight: 400; }
+#tut-box p, #tut-box ul.tut-lista li { color: var(--ce-tinta-2); }
+#tut-box p b, #tut-box ul.tut-lista li b { color: var(--ce-tinta); font-weight: 800; }
+#tut-box .tut-num { color: var(--ce-tinta); background: var(--ce-amarillo); box-shadow: inset 0 0 0 2px #ecd56a; font-weight: 800; }
+#tut-box .tut-num.opc { background: #fff; color: var(--ce-tinta-2); border: 2px dashed var(--ce-borde); box-shadow: none; }
+#tut-box kbd { background: #fff; border: 2px solid var(--ce-borde); border-bottom-width: 3px; color: var(--ce-tinta); font-family: var(--ce-letra); }
+#tut-box .tut-reto { color: #8a6400; background: #fff8d6; border: 2px dashed #ecd56a; font-weight: 600; }
+#tut-box .tut-reto .tut-reto-ico { background: var(--ce-amarillo); }
+#tut-box .tut-reto.hecho { color: var(--ce-verde-t); background: #effbf3; border: 2px solid #9fdcb5; }
+#tut-box .tut-reto.hecho .tut-reto-ico { background: #3cbf73; color: #fff; }
+#tut-box .tut-puntos button { background: var(--ce-borde); }
+#tut-box .tut-puntos button.hecho { background: #9fdcb5; }
+#tut-box .tut-puntos button.actual { background: var(--ce-azul-t); }
+#tut-box .tut-botones button { font-family: var(--ce-letra); font-weight: 800; }
+#tut-prev { background: #fff; border: 2px solid var(--ce-borde); color: var(--ce-tinta); }
+#tut-prev:hover { background: var(--ce-papel-2); }
+#tut-next { background: #3cbf73; border: 2px solid var(--ce-verde-t); color: #fff; box-shadow: 0 3px 0 var(--ce-verde-t); }
+#tut-next:hover { background: #34ad67; }
+#tut-box .tut-botones button:focus-visible, #tut-skip:focus-visible, #tut-box .tut-puntos button:focus-visible { outline-color: var(--ce-azul-t); }
+#tut-skip { color: var(--ce-tinta-3); font-family: var(--ce-letra); }
+#tut-skip:hover { color: var(--ce-tinta); }
+
+@media (prefers-reduced-motion: reduce) {
+  #topbar .btn.etapa-actual { animation: none; }
+  .cat-item:hover .ico { transform: none; }
+}

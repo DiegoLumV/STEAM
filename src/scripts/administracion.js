@@ -1109,7 +1109,7 @@ async function loadProjects() {
               <span class="course-meta-text">${escHTML(p.url_simulador || 'Simulador 3D')}</span>
               <div style="display:flex;gap:8px;">
                 <button class="btn-classroom-primary" style="padding:4px 10px;font-size:11px;" onclick="window.location.href='PanelAdministrativo.html?proyecto=${id}'">Ver Alumnos</button>
-                <button class="btn-classroom-ghost" style="padding:4px 10px;font-size:11px;color:#204e40;border-color:rgba(35,78,64,0.2);" onclick="window.openEditProject(${id})">Editar</button>
+                <button class="btn-classroom-ghost" style="padding:4px 10px;font-size:11px;color:var(--t-marca, #204e40);border-color:rgba(var(--t-tinte-rgb, 35,78,64),0.25);" onclick="window.openEditProject(${id})">Editar</button>
               </div>
             </div>
           </div>

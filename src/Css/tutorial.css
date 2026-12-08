@@ -179,6 +179,68 @@ body:has(#tut-overlay) #mat-ficha { z-index: 10001; }
 }
 #tut-skip:hover { color: #fff; }
 
+/* ═════════ Aviso «¡Terminaste el tutorial!» (tutorial.js: mostrarFin) ═════════
+   Tarjeta centrada que no bloquea la escena; se va sola a los 5 s o con «¡A construir!», Enter o Esc. */
+#tut-fin {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 9999;
+  width: min(360px, calc(100vw - 32px));
+  padding: 26px 26px 22px;
+  border-radius: 18px;
+  text-align: center;
+  background: var(--ce-papel, #fffdf7);
+  border: 2px solid var(--ce-borde, #c9cfdb);
+  border-top: 6px solid var(--ce-verde-t, #1f8a4c);
+  box-shadow: 0 4px 0 rgba(35, 49, 77, .10), 0 24px 60px rgba(35, 49, 77, .30);
+  color: var(--ce-tinta, #23314d);
+  font-family: var(--ce-letra, 'Segoe UI', system-ui, sans-serif);
+  transform: translate(-50%, -50%);
+  animation: tut-fin-entra .45s cubic-bezier(.2, 1.3, .4, 1) both;
+}
+#tut-fin.sale { animation: tut-fin-sale .3s ease forwards; }
+#tut-fin .tut-fin-medalla {
+  display: inline-grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  font-size: 32px;
+  color: #fff;
+  background: #3cbf73;
+  box-shadow: 0 0 0 6px var(--ce-verde, #c9f2d6), 0 4px 0 6px rgba(31, 138, 76, .25);
+  animation: tut-pop .5s .15s cubic-bezier(.3, 1.6, .5, 1) both;
+}
+#tut-fin h3 {
+  margin: 0 0 8px;
+  font-family: var(--ce-letra-mano, inherit);
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--ce-tinta, #23314d);
+}
+#tut-fin p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ce-tinta-2, #55617a); }
+#tut-fin p b { color: var(--ce-tinta, #23314d); font-weight: 800; }
+#tut-fin .tut-fin-nota { margin-top: 8px; font-size: 12.5px; color: var(--ce-tinta-3, #8590a6); }
+#tut-fin .tut-fin-ok {
+  margin-top: 18px;
+  height: 40px;
+  padding: 0 24px;
+  border-radius: 12px;
+  border: 2px solid var(--ce-verde-t, #1f8a4c);
+  background: #3cbf73;
+  color: #fff;
+  font: 800 14px/1 var(--ce-letra, 'Segoe UI', system-ui, sans-serif);
+  box-shadow: 0 3px 0 var(--ce-verde-t, #1f8a4c);
+  cursor: pointer;
+}
+#tut-fin .tut-fin-ok:hover { background: #34ad67; }
+#tut-fin .tut-fin-ok:focus-visible { outline: 3px solid var(--ce-azul-t, #2563c9); outline-offset: 2px; }
+@keyframes tut-fin-entra { from { transform: translate(-50%, -40%) scale(.9); opacity: 0; } to { transform: translate(-50%, -50%); opacity: 1; } }
+@keyframes tut-fin-sale { to { transform: translate(-50%, -46%) scale(.96); opacity: 0; } }
+
 /* ═════════ Animaciones de las ilustraciones (SVG) ═════════ */
 .tut-svg { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .tut-svg .trazo { stroke-dasharray: 1; stroke-dashoffset: 1; animation: tut-dibuja 1.4s ease forwards; }
@@ -228,6 +290,7 @@ body:has(#tut-overlay) #mat-ficha { z-index: 10001; }
 
 @media (prefers-reduced-motion: reduce) {
   #tut-foco, #tut-box, #tut-box .tut-entra, #tut-box .tut-reto.hecho .tut-reto-ico { animation: none !important; transition: none !important; }
+  #tut-fin, #tut-fin .tut-fin-medalla { animation: none !important; }
   .tut-svg *, .tut-svg { animation: none !important; }
   .tut-svg .trazo, .tut-svg .llenado, .tut-svg .plano-rect { stroke-dashoffset: 0; }
   .tut-svg .aparece, .tut-svg .bloque, .tut-svg .ficha { opacity: 1; }

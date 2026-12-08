@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="./Css/iconos.css">
   <link rel="stylesheet" href="./Css/casa-vista.css">
   <link rel="stylesheet" href="./Css/tutorial.css">
+  <link rel="stylesheet" href="./Css/casa-escolar.css">
   <script>
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('token')) {
@@ -22,13 +23,63 @@
 
 <body>
 
-  <div id="loading">
-    <h2>Constructor de Casa · STEAM</h2>
-    <div id="lbar">
-      <div id="lfill"></div>
+  <!-- Pantalla de carga «cuaderno escolar»: casita que se dibuja, regla con lápiz y lista de pasos.
+       casa.js solo mueve #lfill y #lmsg; scripts/carga-escolar.js traduce ese avance a la casita y la lista.
+       Estilos en Css/casa-escolar.css. -->
+  <div id="loading" style="--p: 0">
+    <div class="lc-hoja" role="status" aria-live="polite">
+      <div class="lc-cabeza">
+        <span class="lc-etiqueta">Proyecto STEAM</span>
+        <h2>Constructor de Casa</h2>
+        <p class="lc-sub">Estamos preparando tu hoja de trabajo…</p>
+      </div>
+
+      <div class="lc-cuerpo">
+        <svg class="lc-casa" viewBox="0 0 220 170" aria-hidden="true">
+          <g class="lc-relleno">
+            <path class="lc-r-muro" d="M45 78h130v72H45z" />
+            <path class="lc-r-techo" d="M33 82 110 22l77 60z" />
+            <path class="lc-r-puerta" d="M96 108h28v42H96z" />
+            <path class="lc-r-ventana" d="M138 96h24v22h-24z" />
+            <path class="lc-r-ventana" d="M58 96h24v22H58z" />
+          </g>
+          <g class="lc-trazo">
+            <path pathLength="1" style="--a: 0; --b: 15" d="M12 150h196" />
+            <path pathLength="1" style="--a: 15; --b: 38" d="M45 150V78M175 78v72" />
+            <path pathLength="1" style="--a: 38; --b: 55" d="M33 82 110 22l77 60" />
+            <path pathLength="1" style="--a: 55; --b: 68" d="M96 150v-42h28v42" />
+            <path pathLength="1" style="--a: 68; --b: 82" d="M138 96h24v22h-24zM150 96v22M58 96h24v22H58zM70 96v22" />
+            <path pathLength="1" style="--a: 82; --b: 96" d="M146 52V30h16v34" />
+          </g>
+          <circle class="lc-pomo" cx="118" cy="130" r="2.4" />
+        </svg>
+
+        <ol class="lc-pasos">
+          <li data-desde="0">Abriendo tu cuaderno</li>
+          <li data-desde="18">Encendiendo la luz del sol</li>
+          <li data-desde="38">Sacando los materiales</li>
+          <li data-desde="52">Preparando el terreno</li>
+          <li data-desde="68">Acomodando las herramientas</li>
+          <li data-desde="94">Dando los últimos retoques</li>
+        </ol>
+      </div>
+
+      <div class="lc-regla-caja">
+        <div id="lbar" class="lc-regla" aria-hidden="true">
+          <div id="lfill"><span class="lc-lapiz"></span></div>
+        </div>
+        <span class="lc-porciento">0 %</span>
+      </div>
+      <div id="lmsg" class="lc-oculto">Cargando Babylon.js…</div>
+      <p class="lc-paso-actual">Abriendo tu cuaderno…</p>
+
+      <aside class="lc-postit">
+        <strong>¿Sabías que…?</strong>
+        <span class="lc-dato">Antes de construir una casa se dibuja un plano a escala.</span>
+      </aside>
     </div>
-    <div id="lmsg">Cargando Babylon.js…</div>
   </div>
+  <script src="./scripts/carga-escolar.js"></script>
 
   <div id="topbar">
     <button class="btn" id="btnBack" onclick="history.back()" title="Regresar"> ⤶ Curso</button>

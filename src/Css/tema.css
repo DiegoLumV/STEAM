@@ -135,6 +135,16 @@ html[data-tema="oscuro"] .close-modal:hover { background: var(--t-superficie-2);
 /* Portada (index.html) */
 html[data-tema="oscuro"] .discipline-art { background: #1f2e27; }
 html[data-tema="oscuro"] .journey { background: #15211c; }
+/* Lista S·T·E·A·M (inicio): letras, líneas y resaltado al apuntar, legibles sobre fondo oscuro */
+html[data-tema="oscuro"] .approach { border-top-color: rgba(186, 224, 205, .12); }
+html[data-tema="oscuro"] .discipline-list article { border-bottom-color: rgba(186, 224, 205, .14); }
+html[data-tema="oscuro"] .discipline-list article.revelar { border-bottom-color: transparent; background-image: linear-gradient(rgba(186, 224, 205, .14), rgba(186, 224, 205, .14)); }
+html[data-tema="oscuro"] .discipline-list article > span { color: #e98466; }
+html[data-tema="oscuro"] .discipline-list article:nth-child(1) { --tinte: rgba(99, 189, 149, .14);  --tono: #63bd95; }
+html[data-tema="oscuro"] .discipline-list article:nth-child(2) { --tinte: rgba(126, 177, 230, .14); --tono: #7eb1e6; }
+html[data-tema="oscuro"] .discipline-list article:nth-child(3) { --tinte: rgba(227, 184, 102, .14); --tono: #e3b866; }
+html[data-tema="oscuro"] .discipline-list article:nth-child(4) { --tinte: rgba(190, 160, 220, .14); --tono: #bea0dc; }
+html[data-tema="oscuro"] .discipline-list article:nth-child(5) { --tinte: rgba(233, 132, 102, .14); --tono: #e98466; }
 html[data-tema="oscuro"] .steam-home .campo-aviso[data-estado="error"] .campo-aviso-caja { background: rgba(233, 132, 102, .14); }
 html[data-tema="oscuro"] .steam-home .campo-aviso[data-estado="info"] .campo-aviso-caja { background: rgba(227, 184, 102, .12); }
 html[data-tema="oscuro"] .steam-home .campo-aviso[data-estado="ok"] .campo-aviso-caja { background: rgba(99, 189, 149, .12); }

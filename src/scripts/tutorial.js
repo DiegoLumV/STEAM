@@ -325,7 +325,7 @@ export function startTutorial() {
         ${ultimo ? '' : '<button type="button" id="tut-skip">Omitir tutorial</button>'}
       </div>`;
     box.querySelector('#tut-prev')?.addEventListener('click', () => ir(paso - 1));
-    box.querySelector('#tut-next').addEventListener('click', () => (ultimo ? cerrar(true) : ir(paso + 1)));
+    box.querySelector('#tut-next').addEventListener('click', () => (ultimo ? cerrar(true, true) : ir(paso + 1)));
     box.querySelector('#tut-skip')?.addEventListener('click', () => cerrar(true));
     box.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => ir(Number(b.dataset.ir))));
 
@@ -359,14 +359,15 @@ export function startTutorial() {
     // Enter avanza, salvo cuando el foco está en un botón (ahí Enter ya lo pulsa)
     if (e.key === 'Enter' && !(e.target && e.target.closest && e.target.closest('button'))) {
       e.preventDefault();
-      paso === PASOS.length - 1 ? cerrar(true) : ir(paso + 1);
+      paso === PASOS.length - 1 ? cerrar(true, true) : ir(paso + 1);
     }
   };
   document.addEventListener('keydown', teclas);
   const alRedimensionar = () => posicionar();
   window.addEventListener('resize', alRedimensionar);
 
-  function cerrar(marcar) {
+  // completo = se llegó al último paso y se pulsó «Terminar» (o Enter); omitir o Esc no lo muestran
+  function cerrar(marcar, completo = false) {
     limpiarReto();
     document.removeEventListener('click', frenarClics, true);
     document.removeEventListener('keydown', teclas);
@@ -374,9 +375,38 @@ export function startTutorial() {
     overlay.remove();
     activo = null;
     if (marcar) localStorage.setItem(claveUsuario(), 'true');
+    if (completo) mostrarFin();
   }
   activo = { cerrar };
   pintar();
+}
+
+// Aviso «¡Terminaste el tutorial!»: tarjeta centrada que no bloquea la escena y se va sola a los 5 s
+function mostrarFin() {
+  document.getElementById('tut-fin')?.remove();
+  const fin = document.createElement('div');
+  fin.id = 'tut-fin';
+  fin.setAttribute('role', 'status');
+  fin.setAttribute('aria-live', 'polite');
+  fin.innerHTML = `
+    <div class="tut-fin-medalla" aria-hidden="true">${ICONO_HECHO}</div>
+    <h3>¡Terminaste el tutorial!</h3>
+    <p>Ya conoces el simulador. Empieza con <b>Calcular Área</b> y construye tu casa como tú quieras.</p>
+    <p class="tut-fin-nota">Puedes repetirlo cuando quieras con el botón <b>Ayuda</b>.</p>
+    <button type="button" class="tut-fin-ok">¡Vamos!</button>`;
+  document.body.appendChild(fin);
+  let temporizador = null;
+  const quitar = () => {
+    clearTimeout(temporizador);
+    document.removeEventListener('keydown', alTeclear);
+    fin.classList.add('sale');
+    setTimeout(() => fin.remove(), 300);
+  };
+  const alTeclear = e => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); quitar(); } };
+  fin.querySelector('.tut-fin-ok').addEventListener('click', quitar);
+  document.addEventListener('keydown', alTeclear);
+  temporizador = setTimeout(quitar, 5000);
+  fin.querySelector('.tut-fin-ok').focus({ preventScroll: true });
 }
 
 export function checkTutorial() {
