@@ -92,10 +92,8 @@
 #topbar .btn.etapa-opcional:not(.etapa-hecha)::before { background: transparent; box-shadow: none; border: 1px dashed rgba(160, 195, 255, .6); width: 17px; height: 17px; }
 /* Hecha: ✓ verde */
 #topbar .btn.etapa-hecha::before {
-  content: '✓';
-  font-size: 11px;
-  color: #04210f;
-  background: #34c77b;
+  content: '';                              /* palomita: icono del sistema (--ic-check, trazo oscuro) sobre el círculo verde */
+  background: var(--ic-check) center / 11px 11px no-repeat, #34c77b;
   box-shadow: 0 0 0 3px rgba(52, 199, 123, .18);
 }
 #topbar .btn.etapa-hecha { border-color: rgba(52, 199, 123, .35); }

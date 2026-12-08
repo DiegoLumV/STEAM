@@ -1748,7 +1748,8 @@ function updateObjListUI() {
       wallBadge.style.display = 'none';
     } else if (buildPhase >= 2) {
       wallBadge.style.display = '';
-      wallBadge.textContent = String.fromCodePoint(0x1F9F1) + ' ' + wc + '/4 paredes';
+      // Respaldo original (emoji): wallBadge.textContent = String.fromCodePoint(0x1F9F1) + ' ' + wc + '/4 paredes';
+      wallBadge.innerHTML = icono('ladrillo') + ' ' + wc + '/4 paredes';
       wallBadge.style.color = wc >= 4 ? 'rgba(80,220,120,.9)' : 'rgba(150,200,255,.7)';
     } else {
       wallBadge.style.display = 'none';
@@ -2088,16 +2089,16 @@ function concretoMezclar() {
 
   const errores = [];
   if (isNaN(vals.cemento) || vals.cemento !== CONCRETO_CORRECTO.cemento) {
-    errores.push(`❌ Cemento: debes ingresar <b>${CONCRETO_CORRECTO.cemento} m³</b> (1/6 de 6,000 m³)`);
+    errores.push(`${icono('x-circulo')} Cemento: debes ingresar <b>${CONCRETO_CORRECTO.cemento} m³</b> (1/6 de 6,000 m³)`);
   }
   if (isNaN(vals.arena) || vals.arena !== CONCRETO_CORRECTO.arena) {
-    errores.push(`❌ Arena: debes ingresar <b>${CONCRETO_CORRECTO.arena} m³</b> (2/6 de 6,000 m³)`);
+    errores.push(`${icono('x-circulo')} Arena: debes ingresar <b>${CONCRETO_CORRECTO.arena} m³</b> (2/6 de 6,000 m³)`);
   }
   if (isNaN(vals.grava) || vals.grava !== CONCRETO_CORRECTO.grava) {
-    errores.push(`❌ Grava: debes ingresar <b>${CONCRETO_CORRECTO.grava} m³</b> (3/6 de 6,000 m³)`);
+    errores.push(`${icono('x-circulo')} Grava: debes ingresar <b>${CONCRETO_CORRECTO.grava} m³</b> (3/6 de 6,000 m³)`);
   }
   if (isNaN(vals.agua) || vals.agua !== CONCRETO_CORRECTO.agua) {
-    errores.push(`❌ Agua: debes ingresar <b>${CONCRETO_CORRECTO.agua} m³</b> (10% de 6,000 m³)`);
+    errores.push(`${icono('x-circulo')} Agua: debes ingresar <b>${CONCRETO_CORRECTO.agua} m³</b> (10% de 6,000 m³)`);
   }
 
   const errEl = document.getElementById('cmat-error');
@@ -2260,7 +2261,7 @@ function concretoFinalizar() {
   if (btnStormCreate) {
     btnStormCreate.disabled = true;
     btnStormCreate.style.opacity = '0.45';
-    btnStormCreate.title = '🪨 Ya tienes el concreto creado. Elimínalo primero para poder crearlo de nuevo.';
+    btnStormCreate.title = 'Ya tienes el concreto creado. Elimínalo primero para poder crearlo de nuevo.';
   }
   unlockPhase2();
   closeConcretoModal();
@@ -2273,11 +2274,11 @@ function validateHouse() {
   const hasCemento = objList.some(o =>
     o.type === 'concreto' || o.type === 'concreto_slab' || o.type === 'concreto_slab_20'
   );
-  if (!hasCemento) return { ok: false, msg: '⚠ La casa necesita el concreto base.' };
+  if (!hasCemento) return { ok: false, msg: 'La casa necesita el concreto base.' };
 
   // Requiere al menos una pared
   const hasParedes = objList.some(o => o.type === 'wall_block' || o.type === 'wall_madera');
-  if (!hasParedes) return { ok: false, msg: '⚠ La casa necesita al menos una pared.' };
+  if (!hasParedes) return { ok: false, msg: 'La casa necesita al menos una pared.' };
 
   // Requiere al menos un color aplicado — detecta cualquier material clonado/personalizado en paredes
   const hasColor = objList.some(o => {
@@ -2292,7 +2293,7 @@ function validateHouse() {
         (matName !== defaultName && matName !== '' && !matName.startsWith('wall'));
     });
   });
-  if (!hasColor) return { ok: false, msg: '⚠ La casa necesita al menos un color aplicado. Selecciona una pared y usa el selector de color.' };
+  if (!hasColor) return { ok: false, msg: 'La casa necesita al menos un color aplicado. Selecciona una pared y usa el selector de color.' };
 
   return { ok: true };
 }
@@ -2325,7 +2326,7 @@ function openProgramar() {
   if (buildPhase < 4 && !modoLibreActivo) {
     const walls = countWalls();
     const remaining = 4 - walls;
-    showLockedMessage('🔒 Necesitas construir al menos 4 paredes para desbloquear la programación. Te faltan ' + remaining + ' pared(es).');
+    showLockedMessage(icono('candado') + ' Necesitas construir al menos 4 paredes para desbloquear la programación. Te faltan ' + remaining + ' pared(es).');
     return;
   }
   document.getElementById('prog-overlay').classList.add('open');

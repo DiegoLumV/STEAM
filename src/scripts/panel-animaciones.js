@@ -1,4 +1,4 @@
-// Panel Administrativo: animaciones e interactividad visual.
+// Panel Administrativo (y Panel Docente, maestro.html): animaciones e interactividad visual.
 // Solo cambia cómo se ve y se siente el panel: no hace peticiones al servidor ni toca la lógica de administracion.js.
 // Se engancha a lo que ese archivo ya hace (clases .active/.visible/.show, números y tablas que se rellenan)
 // observando el DOM, y usa su función pública window.switchTab para los atajos.
@@ -308,7 +308,8 @@ function tarjetasKpi() {
   };
   document.querySelectorAll('.kpi-card').forEach((tarjeta) => {
     const valor = tarjeta.querySelector('.kpi-value');
-    const destino = destinos[valor?.id];
+    // Otros paneles (p. ej. maestro.html) indican la pestaña en la propia tarjeta: data-destino="tab-…"
+    const destino = destinos[valor?.id] || (tarjeta.dataset.destino ? [tarjeta.dataset.destino] : null);
     if (destino && typeof window.switchTab === 'function') {
       const etiqueta = tarjeta.querySelector('.kpi-label')?.textContent.trim() || 'detalle';
       tarjeta.classList.add('kpi-enlace');

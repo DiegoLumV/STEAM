@@ -1705,18 +1705,68 @@
 
       const modal = document.getElementById('lessonModal');
       const body = document.getElementById('modalBody');
+      const caja = document.querySelector('.modal-content');
 
-      body.style.opacity = '0';
-      body.style.transform = 'translateY(8px)';
-      modal.style.display = 'flex';
+      // Transición entre lecciones con la ventana ya abierta: la actual sale hacia un lado y la nueva entra por el
+      // otro (← al avanzar, → al regresar). El salto al inicio ocurre mientras no se ve nada y la barra de progreso
+      // se llena desde donde iba. Antes el contenido se cambiaba de golpe a la mitad del desvanecido.
+      const yaAbierta = modal.style.display === 'flex' && body.childElementCount > 0;
+      const anterior = transicionLeccion.ultima;
+      const sentido = yaAbierta && anterior && anterior.modulo === moduleKey ? Math.sign(lessonNum - anterior.leccion) || 1 : 0;
+      const progresoPrevio = body.querySelector('.progress-bar-fill')?.style.width || null;
+      transicionLeccion.ultima = { modulo: moduleKey, leccion: lessonNum };
+      const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-      setTimeout(() => {
+      const pintar = () => {
         body.innerHTML = buildLessonHTML(moduleKey, lessonNum);
-        body.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+        caja.scrollTop = 0;
+        animarProgresoLeccion(body, progresoPrevio, sinMovimiento);
+      };
+
+      body.getAnimations?.().forEach(a => a.cancel());   // un doble clic no apila animaciones
+      if (sinMovimiento || !body.animate) {
+        modal.style.display = 'flex';
+        pintar();
         body.style.opacity = '1';
-        body.style.transform = 'translateY(0)';
-        document.querySelector('.modal-content').scrollTop = 0;
-      }, 50);
+        body.style.transform = 'none';
+        return;
+      }
+
+      if (!yaAbierta) {
+        // Primera apertura: aparece subiendo suavemente (como antes)
+        body.style.opacity = '';
+        body.style.transform = '';
+        modal.style.display = 'flex';
+        pintar();
+        body.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
+          { duration: 300, easing: 'ease-out' });
+        return;
+      }
+
+      const dx = 48 * (sentido || 1);
+      const salida = body.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-dx}px)` }],
+        { duration: 200, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+      const token = (transicionLeccion.token = (transicionLeccion.token || 0) + 1);
+      salida.finished.then(() => {
+        if (token !== transicionLeccion.token) return;   // ya se pidió otra lección mientras salía esta
+        pintar();
+        salida.cancel();
+        body.animate([{ opacity: 0, transform: `translateX(${dx}px)` }, { opacity: 1, transform: 'none' }],
+          { duration: 340, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      }).catch(() => { /* animación cancelada por un clic más nuevo */ });
+    }
+    const transicionLeccion = { ultima: null, token: 0 };
+
+    // La barra «x / 6 completadas» se llena desde el avance que mostraba la lección anterior
+    function animarProgresoLeccion(body, desde, sinMovimiento) {
+      const barra = body.querySelector('.progress-bar-fill');
+      if (!barra || sinMovimiento) return;
+      const hasta = barra.style.width;
+      barra.style.transition = 'none';
+      barra.style.width = desde || '0%';
+      void barra.offsetWidth;                            // aplica el ancho inicial antes de animar
+      barra.style.transition = 'width .7s cubic-bezier(.3,.9,.3,1) .15s';
+      barra.style.width = hasta;
     }
 
     function completeLesson(moduleKey, lessonNum) {
@@ -1734,7 +1784,8 @@
       const total = 6;
       if (lessonNum < total && leccionDisponible(moduleKey, lessonNum + 1)) {
         showToast(`¡Lección ${lessonNum + 1} desbloqueada!`);
-        setTimeout(() => openLesson(moduleKey, lessonNum + 1), 300);
+        // Antes: setTimeout(() => openLesson(moduleKey, lessonNum + 1), 300); la transición de salida ya da ese respiro
+        openLesson(moduleKey, lessonNum + 1);
       } else if (lessonNum < total) {
         closeLesson();
         showToast('¡Lección completada!', 'check');

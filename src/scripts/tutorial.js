@@ -7,6 +7,10 @@
 // - Enter avanza, Esc lo cierra; se repite con el botón «Ayuda» (window.startTutorial).
 import { leerToken } from './sesion.js';
 
+// Iconos del sistema (Css/iconos.css), en lugar de emojis
+const ICONO_RETO = '<i class="ic ic-destellos"></i>';
+const ICONO_HECHO = '<i class="ic ic-check"></i>';
+
 // ═════════ Ilustraciones (SVG animadas con Css/tutorial.css) ═════════
 const AZUL = '#6ea2ff', VERDE = '#34c77b', AMBAR = '#ffb454', CLARO = '#a9c6ff', TENUE = 'rgba(160,190,255,.35)';
 
@@ -136,7 +140,7 @@ const PASOS = [
       <li><span class="tut-num">3</span><span><b>Crear Concreto:</b> mezcla la losa que sirve de base.</span></li>
       <li><span class="tut-num">4</span><span><b>Construir:</b> con <b>4 paredes</b> se desbloquea Programar.</span></li>
       <li><span class="tut-num">5</span><span><b>Programar:</b> enciende y apaga las luces con bloques.</span></li>
-    </ul><p style="margin-top:8px">Cada etapa terminada se marca con <b style="color:#34c77b">✓</b>.</p>`,
+    </ul><p style="margin-top:8px">Cada etapa terminada se marca con <b style="color:#34c77b"><i class="ic ic-check-circulo" aria-label="una palomita"></i></b>.</p>`,
   },
   {
     // separacion: deja espacio para la ficha del material (sim-interfaz.js, 260 px a la derecha del panel)
@@ -306,7 +310,7 @@ export function startTutorial() {
           <h3 id="tut-titulo">${p.titulo}</h3>
           ${p.html}
           ${p.reto ? `<div class="tut-reto${retosHechos.has(paso) ? ' hecho' : ''}" role="status" aria-live="polite">
-            <span class="tut-reto-ico" aria-hidden="true">${retosHechos.has(paso) ? '✓' : '☝'}</span>
+            <span class="tut-reto-ico" aria-hidden="true">${retosHechos.has(paso) ? ICONO_HECHO : ICONO_RETO}</span>
             <span class="tut-reto-txt">${retosHechos.has(paso) ? p.reto.hecho : p.reto.texto}</span></div>` : ''}
         </div>
         <div class="tut-pie">
@@ -333,7 +337,7 @@ export function startTutorial() {
         const r = box.querySelector('.tut-reto');
         if (r) {
           r.classList.add('hecho');
-          r.querySelector('.tut-reto-ico').textContent = '✓';
+          r.querySelector('.tut-reto-ico').innerHTML = ICONO_HECHO;
           r.querySelector('.tut-reto-txt').textContent = p.reto.hecho;
         }
         limpiarReto();
