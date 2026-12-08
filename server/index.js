@@ -17,26 +17,22 @@ import maestroRoutes from './routes/maestro.js';
 import alumnoRoutes from './routes/alumno.js';
 import progresoRoutes from './routes/progreso.js';
 import proyectosRoutes from './routes/proyectos.js';
+import { cabecerasSeguridad, manejadorHealth, noEncontrado, manejadorErrores } from './seguridad.js';
 
 const app = express();
+app.disable('x-powered-by');   // Bug 39: Express no anuncia su nombre en ninguna respuesta (cabecerasSeguridad lo repite por si acaso)
 const PORT = process.env.PORT || 3001;
 
 /* ── Middleware global ── */
+app.use(cabecerasSeguridad);   // primero: CSP, X-Frame-Options y nosniff en TODAS las respuestas
 app.use(cors({
   origin: ['http://localhost:3000', 'http://127.0.0.1:3000'],
   credentials: true,
 }));
 app.use(express.json());
 
-/* ── Health check ── */
-app.get('/api/health', async (req, res) => {
-  try {
-    const result = await pool.query('SELECT NOW() AS time');
-    res.json({ status: 'ok', db_time: result.rows[0].time });
-  } catch (err) {
-    res.status(500).json({ status: 'error', message: err.message });
-  }
-});
+/* ── Health check (solo estado: sin hora de la base ni mensajes de error) ── */
+app.get('/api/health', manejadorHealth(pool));
 
 /* ── Configuración pública (sin secretos) ── */
 app.get('/api/config', (req, res) => {
@@ -57,6 +53,10 @@ app.use('/api/maestro', maestroRoutes);
 app.use('/api/alumno', alumnoRoutes);
 app.use('/api', progresoRoutes);
 app.use('/api', proyectosRoutes);
+
+/* ── Rutas inexistentes y errores: respuestas JSON genéricas, con las cabeceras de seguridad ── */
+app.use(noEncontrado);
+app.use(manejadorErrores);
 
 /* ── Arrancar servidor ── */
 try {

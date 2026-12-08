@@ -8,8 +8,25 @@ import { verifyToken } from '../middleware/auth.js';
 import { registrarActividad } from '../actividad.js';
 
 const router = Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'casasteam_fallback_secret';
+// El secreto de firma de JWT es obligatorio: no hay valor por defecto.
+if (!process.env.JWT_SECRET) {
+  console.error('FATAL: JWT_SECRET no está en .env. El servidor no puede arrancar sin él.');
+  process.exit(1);
+}
+if (process.env.JWT_SECRET.length < 32) {
+  console.error(
+    `FATAL: JWT_SECRET debe tener al menos 32 caracteres (tiene ${process.env.JWT_SECRET.length}). ` +
+    `Genera uno con: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
+  );
+  process.exit(1);
+}
+const JWT_SECRET = process.env.JWT_SECRET;
 const SALT_ROUNDS = 10;
+
+// Registro público: la validación vive en el SERVIDOR (el HTML solo es una ayuda para quien escribe).
+// Desde el registro público nunca se crea un admin; los admins se dan de alta por el seed o por un admin.
+const PASSWORD_MIN = 8;
+const ROLES_REGISTRO_PUBLICO = ['alumno', 'maestro'];
 
 // Client ID público de Google (se expone en el frontend de todas formas)
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
@@ -123,18 +140,44 @@ function calcularEdad(year, month, day) {
 
 /* ───────────────────────────────────────────
    POST /api/auth/register
-   Body: { nombre_completo, email, password }
+   Body: { nombre_completo, email, password, rol?, edad?, genero?, carrera? }   rol: 'alumno' (por defecto) | 'maestro'
+   edad, genero y carrera son OPCIONALES (el formulario puede dejarlos vacíos); si vienen, se validan igual que al completar el registro con Google.
    ─────────────────────────────────────────── */
 router.post('/register', async (req, res) => {
   try {
-    const { nombre_completo, email, password } = req.body;
+    const { nombre_completo, email, password, rol, edad, genero, carrera } = req.body || {};
 
-    // Validaciones básicas
+    // Validaciones (en el servidor: no se confía en lo que valide o no el formulario)
     if (!nombre_completo || !email || !password) {
       return res.status(400).json({ error: 'Todos los campos son obligatorios' });
     }
-    if (password.length < 6) {
-      return res.status(400).json({ error: 'La contraseña debe tener al menos 6 caracteres' });
+    if (typeof nombre_completo !== 'string' || typeof email !== 'string' || typeof password !== 'string') {
+      return res.status(400).json({ error: 'Datos de registro inválidos' });
+    }
+    if (password.length < PASSWORD_MIN) {
+      return res.status(400).json({ error: `La contraseña debe tener al menos ${PASSWORD_MIN} caracteres` });
+    }
+
+    // Datos opcionales del perfil (Bug 7): vacíos → NULL; inválidos → 400 antes de tocar la base.
+    const edadOk = validarEdadManual(edad);
+    if (edadOk.error) return res.status(400).json({ error: edadOk.error });
+    const generoOk = validarGeneroManual(genero);
+    if (generoOk.error) return res.status(400).json({ error: generoOk.error });
+    const carreraOk = validarCarreraManual(carrera);
+    if (carreraOk.error) return res.status(400).json({ error: carreraOk.error });
+
+    // Rol pedido: solo alumno o maestro. Admin → 403; cualquier otra cosa → 400.
+    let rolNombre = 'alumno';
+    if (rol !== undefined && rol !== null) {
+      if (typeof rol !== 'string') return res.status(400).json({ error: 'Rol inválido' });
+      const pedido = rol.trim().toLowerCase();
+      if (pedido === 'admin') {
+        return res.status(403).json({ error: 'No se puede crear una cuenta de administrador desde el registro público' });
+      }
+      if (!ROLES_REGISTRO_PUBLICO.includes(pedido)) {
+        return res.status(400).json({ error: 'Rol inválido: elige alumno o maestro' });
+      }
+      rolNombre = pedido;
     }
 
     // Verificar si ya existe
@@ -143,10 +186,10 @@ router.post('/register', async (req, res) => {
       return res.status(409).json({ error: 'Ya existe una cuenta con ese correo' });
     }
 
-    // Obtener rol "alumno" por defecto
-    const rolResult = await query("SELECT id FROM roles WHERE nombre = 'alumno'");
+    // Obtener el id del rol pedido
+    const rolResult = await query('SELECT id FROM roles WHERE nombre = $1', [rolNombre]);
     if (rolResult.rows.length === 0) {
-      return res.status(500).json({ error: 'Rol alumno no encontrado. Ejecuta seed primero.' });
+      return res.status(500).json({ error: `Rol ${rolNombre} no encontrado. Ejecuta seed primero.` });
     }
     const rolId = rolResult.rows[0].id;
 
@@ -155,17 +198,17 @@ router.post('/register', async (req, res) => {
 
     // Insertar usuario
     const insertResult = await query(
-      `INSERT INTO usuarios (nombre_completo, email, password_hash, rol_id, creado_en)
-       VALUES ($1, $2, $3, $4, NOW())
+      `INSERT INTO usuarios (nombre_completo, email, password_hash, rol_id, creado_en, edad, genero, carrera)
+       VALUES ($1, $2, $3, $4, NOW(), $5, $6, $7)
        RETURNING id, nombre_completo, email, rol_id`,
-      [nombre_completo, email.toLowerCase(), passwordHash, rolId]
+      [nombre_completo, email.toLowerCase(), passwordHash, rolId, edadOk.valor, generoOk.valor, carreraOk.valor]
     );
 
     const user = insertResult.rows[0];
 
-    // Generar JWT
+    // Generar JWT (con rol_nombre, igual que el login)
     const token = jwt.sign(
-      { id: user.id, nombre_completo: user.nombre_completo, email: user.email, rol_id: user.rol_id },
+      { id: user.id, nombre_completo: user.nombre_completo, email: user.email, rol_id: user.rol_id, rol_nombre: rolNombre },
       JWT_SECRET,
       { expiresIn: '24h' }
     );
@@ -178,6 +221,7 @@ router.post('/register', async (req, res) => {
         nombre_completo: user.nombre_completo,
         email: user.email,
         rol_id: user.rol_id,
+        rol_nombre: rolNombre,
       },
     });
   } catch (err) {
@@ -431,9 +475,55 @@ router.post('/google', async (req, res) => {
   }
 });
 
+// Edad y género que el alumno escribe a mano al completar el registro con Google (Google no los manda con permisos básicos).
+const EDAD_MIN = 5;
+const EDAD_MAX = 120;
+const GENERO_MAX = 50;
+
+/** Edad opcional: undefined/null/'' → { valor: null }; entero 5–120 (número o texto «21») → { valor }; otra cosa → { error }. */
+function validarEdadManual(edad) {
+  if (edad === undefined || edad === null || edad === '') return { valor: null };
+  let n = NaN;
+  if (typeof edad === 'number') n = edad;
+  else if (typeof edad === 'string' && /^\d{1,3}$/.test(edad.trim())) n = Number(edad.trim());
+  if (!Number.isInteger(n) || n < EDAD_MIN || n > EDAD_MAX) {
+    return { error: `La edad debe ser un número entero entre ${EDAD_MIN} y ${EDAD_MAX}` };
+  }
+  return { valor: n };
+}
+
+/** Género opcional: texto de hasta 50 caracteres (se recortan espacios); vacío → null. */
+function validarGeneroManual(genero) {
+  if (genero === undefined || genero === null) return { valor: null };
+  if (typeof genero !== 'string') return { error: 'El género debe ser un texto' };
+  const limpio = genero.trim();
+  if (limpio.length > GENERO_MAX) return { error: `El género no puede pasar de ${GENERO_MAX} caracteres` };
+  return { valor: limpio || null };
+}
+
+/** Carrera opcional en el registro normal: texto de hasta 150 caracteres (columna VARCHAR(150)); vacío → null. */
+const CARRERA_MAX = 150;
+function validarCarreraManual(carrera) {
+  if (carrera === undefined || carrera === null) return { valor: null };
+  if (typeof carrera !== 'string') return { error: 'La carrera debe ser un texto' };
+  const limpia = carrera.trim();
+  if (limpia.length > CARRERA_MAX) return { error: `La carrera no puede pasar de ${CARRERA_MAX} caracteres` };
+  return { valor: limpia || null };
+}
+
+/** Rol pedido al completar el registro con Google: mismas reglas que /register (alumno | maestro; admin → 403; otro → 400). */
+function validarRolPublico(rol) {
+  if (rol === undefined || rol === null || rol === '') return { rolNombre: 'alumno' };
+  if (typeof rol !== 'string') return { status: 400, error: 'Rol inválido' };
+  const pedido = rol.trim().toLowerCase();
+  if (pedido === 'admin') return { status: 403, error: 'No se puede crear una cuenta de administrador desde el registro público' };
+  if (!ROLES_REGISTRO_PUBLICO.includes(pedido)) return { status: 400, error: 'Rol inválido: elige alumno o maestro' };
+  return { rolNombre: pedido };
+}
+
 /* ───────────────────────────────────────────
    POST /api/auth/google/completar-registro
-   Body: { registroToken | code | credential, carrera, autoriza_compartir_datos }
+   Body: { registroToken | code | credential, carrera, autoriza_compartir_datos, edad?, genero?, rol? }
    Crea el usuario en PostgreSQL asociando los datos automáticos de Google
    y los datos del formulario (carrera y consentimiento).
    ─────────────────────────────────────────── */
@@ -445,6 +535,9 @@ router.post('/google/completar-registro', async (req, res) => {
       credential,
       carrera,
       autoriza_compartir_datos,
+      edad,
+      genero,
+      rol,
     } = req.body;
 
     if (!registroToken && !code && !credential) {
@@ -462,6 +555,14 @@ router.post('/google/completar-registro', async (req, res) => {
         error: 'Debes seleccionar explícitamente si autorizas o no la compartición de información'
       });
     }
+
+    // Edad y género escritos a mano (opcionales) y rol elegido en el registro
+    const edadManual = validarEdadManual(edad);
+    if (edadManual.error) return res.status(400).json({ error: edadManual.error });
+    const generoManual = validarGeneroManual(genero);
+    if (generoManual.error) return res.status(400).json({ error: generoManual.error });
+    const rolPedido = validarRolPublico(rol);
+    if (rolPedido.error) return res.status(rolPedido.status).json({ error: rolPedido.error });
 
     // Obtener datos de Google
     let googleData;
@@ -559,8 +660,8 @@ router.post('/google/completar-registro', async (req, res) => {
           autoriza_compartir_datos,
           alcanceConsentimiento,
           googleData.picture ?? null,
-          googleData.edad ?? null,
-          googleData.gender ?? null,
+          edadManual.valor ?? googleData.edad ?? null,
+          generoManual.valor ?? googleData.gender ?? null,
           googleData.fechaNacimiento ?? null,
           existingId,
         ]
@@ -590,10 +691,10 @@ router.post('/google/completar-registro', async (req, res) => {
       });
     }
 
-    // Obtener rol 'alumno' para nuevos registros
-    const rolResult = await query("SELECT id, nombre FROM roles WHERE nombre = 'alumno'");
+    // Rol del usuario nuevo: el elegido en el registro (alumno por defecto)
+    const rolResult = await query('SELECT id, nombre FROM roles WHERE nombre = $1', [rolPedido.rolNombre]);
     if (rolResult.rows.length === 0) {
-      return res.status(500).json({ error: 'Rol alumno no encontrado. Ejecuta seed primero.' });
+      return res.status(500).json({ error: `Rol ${rolPedido.rolNombre} no encontrado. Ejecuta seed primero.` });
     }
     const rolId = rolResult.rows[0].id;
     const rolNombre = rolResult.rows[0].nombre;
@@ -625,8 +726,8 @@ router.post('/google/completar-registro', async (req, res) => {
         email.toLowerCase(),
         rolId,
         googleId,
-        googleData.edad ?? null,          // null si Google no lo proporcionó
-        googleData.gender ?? null,        // null si Google no lo proporcionó
+        edadManual.valor ?? googleData.edad ?? null,       // lo escrito a mano; si no, lo de Google; si no, null
+        generoManual.valor ?? googleData.gender ?? null,   // ídem
         carrera.trim(),
         googleData.picture ?? null,       // null si no hay foto
         googleData.fechaNacimiento ?? null, // null si Google no lo proporcionó
@@ -709,6 +810,166 @@ router.get('/me', verifyToken, async (req, res) => {
     res.json({ user: result.rows[0] });
   } catch (err) {
     console.error('Error en /me:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+/* ───────────────────────────────────────────
+   PUT /api/auth/me   (Ajustes del perfil · Bug 12)
+   Body (todos opcionales, pero al menos uno): { nombre_completo, edad, genero, carrera, autoriza_compartir_datos }
+   · Solo se toca lo que viene en el cuerpo. edad/genero/carrera se pueden borrar ('' o null → NULL); el nombre no.
+   · Correo, rol, id, contraseña y google_id NO se pueden cambiar por aquí (se ignoran aunque se manden).
+   · Si cambia la decisión de consentimiento se guarda también la fecha y el alcance (igual que en el registro con Google).
+   · Responde con el usuario y un token NUEVO (el nombre viaja dentro del JWT y las pantallas lo leen de ahí).
+   Los errores de validación son 400, nunca 401: el cliente interpreta 401 como «sesión vencida».
+   ─────────────────────────────────────────── */
+const NOMBRE_MAX = 150;
+function validarNombrePerfil(nombre) {
+  if (typeof nombre !== 'string') return { error: 'El nombre debe ser un texto' };
+  const limpio = nombre.trim();
+  if (!limpio) return { error: 'El nombre no puede quedar vacío' };
+  if (limpio.length > NOMBRE_MAX) return { error: `El nombre no puede pasar de ${NOMBRE_MAX} caracteres` };
+  return { valor: limpio };
+}
+
+const ALCANCE_CONSENTIMIENTO_SI = 'Consentimiento explícito otorgado: Uso interno en plataforma STEAM y compartición con docentes/institución para seguimiento y analíticas académicas.';
+const ALCANCE_CONSENTIMIENTO_NO = 'Consentimiento denegado: Solo uso operativo esencial en plataforma STEAM. Prohibida la compartición con terceros o analíticas externas.';
+
+router.put('/me', verifyToken, async (req, res) => {
+  try {
+    const cuerpo = req.body && typeof req.body === 'object' ? req.body : {};
+    const campos = ['nombre_completo', 'edad', 'genero', 'carrera', 'autoriza_compartir_datos'].filter(c => Object.prototype.hasOwnProperty.call(cuerpo, c));
+    if (campos.length === 0) {
+      return res.status(400).json({ error: 'No hay nada que actualizar: manda nombre, edad, género, carrera o consentimiento' });
+    }
+
+    // Se valida TODO antes de escribir: si algo viene mal no se guarda nada.
+    const cambios = {};
+    if (campos.includes('nombre_completo')) {
+      const v = validarNombrePerfil(cuerpo.nombre_completo);
+      if (v.error) return res.status(400).json({ error: v.error });
+      cambios.nombre_completo = v.valor;
+    }
+    if (campos.includes('edad')) {
+      const v = validarEdadManual(cuerpo.edad);
+      if (v.error) return res.status(400).json({ error: v.error });
+      cambios.edad = v.valor;
+    }
+    if (campos.includes('genero')) {
+      const v = validarGeneroManual(cuerpo.genero);
+      if (v.error) return res.status(400).json({ error: v.error });
+      cambios.genero = v.valor;
+    }
+    if (campos.includes('carrera')) {
+      const v = validarCarreraManual(cuerpo.carrera);
+      if (v.error) return res.status(400).json({ error: v.error });
+      cambios.carrera = v.valor;
+    }
+    if (campos.includes('autoriza_compartir_datos') && typeof cuerpo.autoriza_compartir_datos !== 'boolean') {
+      return res.status(400).json({ error: 'El consentimiento para compartir datos debe ser verdadero o falso' });
+    }
+
+    const actual = await query('SELECT autoriza_compartir_datos FROM usuarios WHERE id = $1', [req.user.id]);
+    if (actual.rows.length === 0) return res.status(404).json({ error: 'Usuario no encontrado' });
+
+    const sets = [];
+    const valores = [];
+    for (const [col, valor] of Object.entries(cambios)) {
+      valores.push(valor);
+      sets.push(`${col} = $${valores.length}`);
+    }
+    if (campos.includes('autoriza_compartir_datos') && cuerpo.autoriza_compartir_datos !== actual.rows[0].autoriza_compartir_datos) {
+      valores.push(cuerpo.autoriza_compartir_datos);
+      sets.push(`autoriza_compartir_datos = $${valores.length}`);
+      sets.push('fecha_consentimiento = NOW()');
+      valores.push(cuerpo.autoriza_compartir_datos ? ALCANCE_CONSENTIMIENTO_SI : ALCANCE_CONSENTIMIENTO_NO);
+      sets.push(`alcance_consentimiento = $${valores.length}`);
+    }
+    if (sets.length > 0) {
+      valores.push(req.user.id);
+      await query(`UPDATE usuarios SET ${sets.join(', ')} WHERE id = $${valores.length}`, valores);
+    }
+
+    const result = await query(
+      `SELECT u.id, u.nombre_completo, u.email, u.rol_id, r.nombre AS rol_nombre,
+              u.edad, u.genero, u.carrera, u.autoriza_compartir_datos,
+              u.fecha_consentimiento, u.alcance_consentimiento,
+              u.foto_perfil, u.fecha_nacimiento, u.creado_en
+         FROM usuarios u
+         JOIN roles r ON r.id = u.rol_id
+        WHERE u.id = $1`,
+      [req.user.id]
+    );
+    const user = result.rows[0];
+    const token = jwt.sign(
+      { id: user.id, nombre_completo: user.nombre_completo, email: user.email, rol_id: user.rol_id, rol_nombre: user.rol_nombre },
+      JWT_SECRET,
+      { expiresIn: '24h' }
+    );
+    res.json({ message: 'Perfil actualizado', token, user });
+  } catch (err) {
+    console.error('Error en PUT /me:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+/* ───────────────────────────────────────────
+   PUT /api/auth/password   (Ajustes del perfil · Bug 12)
+   Body: { password_actual, password_nuevo }
+   · Pide la contraseña actual: un token robado solo no basta para dejarse la cuenta.
+   · Contraseña actual incorrecta → 400 (NO 401). Tras 5 fallos seguidos → 429 durante 15 minutos.
+   · Una cuenta creada solo con Google no tiene contraseña: mensaje claro (400).
+   ─────────────────────────────────────────── */
+const PASSWORD_MAX = 200;
+const INTENTOS_PASSWORD_MAX = 5;
+const BLOQUEO_PASSWORD_MS = 15 * 60 * 1000;
+const intentosPassword = new Map();   // id de usuario → { fallos, desde }   (en memoria: se reinicia con el servidor)
+
+router.put('/password', verifyToken, async (req, res) => {
+  try {
+    const registro = intentosPassword.get(req.user.id);
+    if (registro && Date.now() - registro.desde > BLOQUEO_PASSWORD_MS) intentosPassword.delete(req.user.id);
+    if ((intentosPassword.get(req.user.id)?.fallos || 0) >= INTENTOS_PASSWORD_MAX) {
+      return res.status(429).json({ error: 'Demasiados intentos fallidos. Inténtalo de nuevo en unos minutos.' });
+    }
+
+    const { password_actual, password_nuevo } = req.body || {};
+    if (password_actual === undefined || password_actual === null || password_actual === '' ||
+        password_nuevo === undefined || password_nuevo === null || password_nuevo === '') {
+      return res.status(400).json({ error: 'La contraseña actual y la nueva son obligatorias' });
+    }
+    if (typeof password_actual !== 'string' || typeof password_nuevo !== 'string') {
+      return res.status(400).json({ error: 'Datos de contraseña inválidos' });
+    }
+    if (password_nuevo.length < PASSWORD_MIN) {
+      return res.status(400).json({ error: `La contraseña debe tener al menos ${PASSWORD_MIN} caracteres` });
+    }
+    if (password_nuevo.length > PASSWORD_MAX) {
+      return res.status(400).json({ error: `La contraseña nueva es demasiado larga (máximo ${PASSWORD_MAX} caracteres)` });
+    }
+    if (password_nuevo === password_actual) {
+      return res.status(400).json({ error: 'La contraseña nueva debe ser distinta de la actual' });
+    }
+
+    const r = await query('SELECT password_hash FROM usuarios WHERE id = $1', [req.user.id]);
+    if (r.rows.length === 0) return res.status(404).json({ error: 'Usuario no encontrado' });
+    if (!r.rows[0].password_hash) {
+      return res.status(400).json({ error: 'Tu cuenta entra con Google y no tiene una contraseña propia: usa el inicio de sesión con Google' });
+    }
+
+    const coincide = await bcrypt.compare(password_actual, r.rows[0].password_hash);
+    if (!coincide) {
+      const previo = intentosPassword.get(req.user.id);
+      intentosPassword.set(req.user.id, { fallos: (previo?.fallos || 0) + 1, desde: previo?.desde || Date.now() });
+      return res.status(400).json({ error: 'La contraseña actual no es correcta' });
+    }
+
+    const nuevoHash = await bcrypt.hash(password_nuevo, SALT_ROUNDS);
+    await query('UPDATE usuarios SET password_hash = $1 WHERE id = $2', [nuevoHash, req.user.id]);
+    intentosPassword.delete(req.user.id);
+    res.json({ message: 'Contraseña actualizada' });
+  } catch (err) {
+    console.error('Error en PUT /password:', err);
     res.status(500).json({ error: 'Error interno del servidor' });
   }
 });

@@ -3,10 +3,12 @@
 
 <head>
   <meta charset="UTF-8" />
+  <script src="/seguridad.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="./Css/styles.css">
   <link rel="icon" href="img/icon.png">
   <title>Cuestionario del Proyecto · STEAM</title>
+  <meta name="robots" content="noindex, nofollow">
   <style>
     .quiz-wrap {
       max-width: 760px;
@@ -219,6 +221,131 @@
       font-family: inherit;
     }
 
+    /* ── Foro: avisos, contadores, editar / borrar ── */
+    .quiz-wrap [hidden], .modal-box-q [hidden] { display: none !important; }
+
+    .modal-box-q { position: relative; }          /* la ✕ de cerrar quedaba pegada a la esquina de la PANTALLA, fuera del recuadro */
+    .modal-box-q .mq-head h2 { padding-right: 28px; overflow-wrap: anywhere; }
+
+    .foro-aviso {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #fff4e5;
+      border: 1px solid #f0c987;
+      color: #7a4b00;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 13px;
+    }
+
+    .foro-error {
+      color: #9b1c1c;
+      background: #fdecec;
+      border: 1px solid #f3b8b8;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      line-height: 1.4;
+    }
+
+    .mq-error {
+      margin: 0 20px 10px;
+    }
+
+    .contador {
+      font-size: 11px;
+      color: var(--text-light);
+      text-align: right;
+      margin-top: -4px;
+    }
+
+    .new-q-placeholder {
+      all: unset;
+      display: block;
+      width: 100%;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .new-q-placeholder:focus-visible,
+    .q-card:focus-visible {
+      outline: 2px solid #2563eb;
+      outline-offset: 3px;
+      border-radius: 10px;
+    }
+
+    .q-btn:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+
+    .q-btn.mini {
+      padding: 4px 10px;
+      font-size: 11.5px;
+    }
+
+    .q-btn.danger {
+      background: transparent;
+      color: #b3261e;
+      border: 1px solid #e3b5b1;
+    }
+
+    .mq-acciones,
+    .mq-r-acciones {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .mq-edit {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .mq-edit input,
+    .mq-edit textarea,
+    .mq-r-editar {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid var(--border-mid);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 12.5px;
+      color: var(--text-dark);
+      background: var(--surface-2);
+      resize: vertical;
+    }
+
+    .mq-body,
+    .mq-r-texto {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .lista-nota {
+      text-align: center;
+      color: var(--text-light);
+      font-size: 12px;
+      margin: 10px 0 0;
+    }
+
+    .mq-footer {
+      flex-wrap: wrap;
+    }
+
+    .mq-footer .contador {
+      flex-basis: 100%;
+      margin-top: 0;
+    }
+
     .mq-close {
       position: absolute;
       top: 16px;
@@ -248,6 +375,11 @@
     <button class="nav-btn active-quiz">
       <span class="dot"></span>💬 Cuestionario del Proyecto
     </button>
+    <a href="alumno.html?tab=ajustes" style="all:unset">
+      <button class="nav-btn">
+        <span class="dot"></span>⚙️ Ajustes
+      </button>
+    </a>
     <div id="sidebar-user-learn" style="padding:8px 12px;font-size:0.75rem;color:var(--text-muted);line-height:1.5;">
     </div>
   </aside>
@@ -260,35 +392,56 @@
           participar.</p>
       </div>
 
-      <div class="new-q-box" id="newQBox" onclick="abrirFormNueva()">
+      <div class="foro-aviso" id="foroAviso" role="alert" hidden></div>
+
+      <div class="new-q-box" id="newQBox">
         <div class="q-form" id="qForm">
-          <input type="text" id="qTitulo" placeholder="Escribe tu pregunta…" maxlength="200">
-          <textarea id="qCuerpo" placeholder="Agrega contexto (opcional)" rows="3"></textarea>
+          <input type="text" id="qTitulo" placeholder="Escribe tu pregunta…" maxlength="200" aria-label="Tu pregunta">
+          <div class="contador" id="qTituloContador" aria-hidden="true">0/200</div>
+          <textarea id="qCuerpo" placeholder="Agrega contexto (opcional)" rows="3" maxlength="2000" aria-label="Contexto de tu pregunta"></textarea>
+          <div class="contador" id="qCuerpoContador" aria-hidden="true">0/2000</div>
+          <div class="foro-error" id="qError" role="alert" hidden></div>
           <div class="q-form-actions">
-            <button class="q-btn ghost" onclick="cerrarFormNueva(event)">Cancelar</button>
-            <button class="q-btn primary" onclick="publicarPregunta(event)">Publicar</button>
+            <button type="button" class="q-btn ghost" id="btnCancelarPregunta">Cancelar</button>
+            <button type="button" class="q-btn primary" id="btnPublicar">Publicar</button>
           </div>
         </div>
-        <div id="newQPlaceholder">+ Haz una pregunta al grupo…</div>
+        <button type="button" class="new-q-placeholder" id="newQPlaceholder">+ Haz una pregunta al grupo…</button>
       </div>
 
       <div id="listaPreguntas"></div>
+      <p class="lista-nota" id="listaNota" hidden></p>
     </div>
   </div>
 
-  <div class="modal-overlay-q" id="mqOverlay" onclick="cerrarDetalle(event)">
-    <div class="modal-box-q" onclick="event.stopPropagation()">
+  <div class="modal-overlay-q" id="mqOverlay">
+    <div class="modal-box-q" id="mqCaja" role="dialog" aria-modal="true" aria-labelledby="mqTitulo" tabindex="-1">
       <div class="mq-head">
-        <button class="mq-close" onclick="cerrarDetalle()">✕</button>
+        <button type="button" class="mq-close" id="mqCerrar" aria-label="Cerrar">✕</button>
         <h2 id="mqTitulo"></h2>
         <div class="meta" id="mqMeta"></div>
+        <div class="mq-acciones" id="mqAccionesPregunta" hidden>
+          <button type="button" class="q-btn mini ghost" id="btnEditarPregunta" hidden>Editar</button>
+          <button type="button" class="q-btn mini danger" id="btnBorrarPregunta" hidden>Eliminar</button>
+        </div>
+      </div>
+      <div class="mq-edit" id="mqEditForm" hidden>
+        <input type="text" id="mqEditTitulo" maxlength="200" aria-label="Título de tu pregunta">
+        <div class="contador" id="mqEditTituloContador" aria-hidden="true">0/200</div>
+        <textarea id="mqEditCuerpo" rows="3" maxlength="2000" aria-label="Contexto de tu pregunta"></textarea>
+        <div class="contador" id="mqEditCuerpoContador" aria-hidden="true">0/2000</div>
+        <div class="q-form-actions">
+          <button type="button" class="q-btn ghost" id="btnCancelarEdicion">Cancelar</button>
+          <button type="button" class="q-btn primary" id="btnGuardarPregunta">Guardar</button>
+        </div>
       </div>
       <div class="mq-body" id="mqCuerpo"></div>
       <div class="mq-respuestas" id="mqRespuestas"></div>
+      <div class="foro-error mq-error" id="mqError" role="alert" hidden></div>
       <div class="mq-footer">
-        <input type="text" id="mqInput" placeholder="Escribe una respuesta…"
-          onkeydown="if(event.key==='Enter') enviarRespuesta()">
-        <button class="q-btn primary" onclick="enviarRespuesta()">Enviar</button>
+        <input type="text" id="mqInput" placeholder="Escribe una respuesta…" maxlength="1000" aria-label="Tu respuesta">
+        <button type="button" class="q-btn primary" id="btnEnviarRespuesta">Enviar</button>
+        <div class="contador" id="mqContador" aria-hidden="true">0/1000</div>
       </div>
     </div>
   </div>
@@ -298,13 +451,18 @@
     if (!token) window.location.href = 'index.html';
     const authHeaders = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` };
     let preguntaActualId = null;
+    let detalleActual = null;           // { pregunta, respuestas } de lo que se ve en el detalle
+    let tarjetaOrigen = null;           // la tarjeta que abrió el detalle (el foco vuelve a ella al cerrar)
+    let rolDelToken = '';
 
     (function loadUserInfo() {
       try {
-        const payload = JSON.parse(atob(token.split('.')[1]));
+        const payload = STEAMSeguridad.decodificarJwt(token);     // UTF-8 + base64url (Bug 18)
+        if (!payload) throw new Error('Token inválido');
+        rolDelToken = String(payload.rol_nombre || '');
         const rolLabel = payload.rol_nombre ? payload.rol_nombre.charAt(0).toUpperCase() + payload.rol_nombre.slice(1) : 'Usuario';
         const sidebarUser = document.getElementById('sidebar-user-learn');
-        if (sidebarUser) sidebarUser.innerHTML = `<strong style="color:var(--text-dark);display:block">${payload.nombre_completo || 'Usuario'}</strong>${rolLabel}`;
+        if (sidebarUser) sidebarUser.innerHTML = `<strong style="color:var(--text-dark);display:block">${escaparHtml(STEAMSeguridad.nombreVisible(payload.nombre_completo))}</strong>${escaparHtml(rolLabel)}`;   // Bug 21
       } catch (e) { }
     })();
 
@@ -312,88 +470,370 @@
     const linkVolver = document.getElementById('btn-volver-alumno');
     if (linkVolver) linkVolver.href = 'alumno.html?proyecto=' + pid;
 
-    // Defensa extra: si no ha entregado, lo regresamos a la ruta de aprendizaje.
-    fetch('/api/entrega?proyecto_id=' + pid, { headers: authHeaders })
-      .then(r => r.json())
-      .then(d => { if (!d.entregado) window.location.href = 'alumno.html?proyecto=' + pid; })
-      .catch(() => { });
-
+    const $ = id => document.getElementById(id);
+    function escapeHtml(s) { return escaparHtml(s); }   // escaparHtml viene de /seguridad.js (declaración: se eleva, como antes)
     function fmt(fecha) {
       return new Date(fecha).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     }
 
-    async function cargarPreguntas() {
-      const res = await fetch('/api/preguntas?proyecto_id=' + pid, { headers: authHeaders });
-      const { preguntas } = await res.json();
-      const cont = document.getElementById('listaPreguntas');
-      if (!preguntas.length) {
-        cont.innerHTML = '<div class="q-empty">Nadie ha publicado preguntas todavía. ¡Sé el primero!</div>';
+    /* ── Avisos dentro de la página (nada de alert()) ── */
+    function mostrarError(id, texto) { const el = $(id); el.textContent = texto; el.hidden = false; }
+    function ocultarError(id) { const el = $(id); el.textContent = ''; el.hidden = true; }
+    /** Aviso general de arriba. `tipo` permite que cada causa solo borre el suyo (entrega / detalle). */
+    function avisar(texto, tipo, conReintento) {
+      const el = $('foroAviso');
+      el.textContent = '';
+      el.dataset.tipo = tipo;
+      const span = document.createElement('span');
+      span.textContent = texto;
+      el.appendChild(span);
+      if (conReintento) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'btn-reintentar'; b.textContent = 'Reintentar';
+        b.addEventListener('click', conReintento);
+        el.appendChild(b);
+      }
+      el.hidden = false;
+    }
+    function limpiarAviso(tipo) { const el = $('foroAviso'); if (el.dataset.tipo === tipo) { el.hidden = true; el.textContent = ''; delete el.dataset.tipo; } }
+
+    /** Petición con 15 s de espera máxima. Nunca lanza: devuelve { ok, status, datos } y status 0 si no hubo red / se agotó el tiempo. */
+    async function pedir(url, metodo, cuerpo) {
+      const control = new AbortController();
+      const temporizador = setTimeout(() => control.abort(), 15000);
+      try {
+        const res = await fetch(url, { method: metodo, headers: authHeaders, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo), signal: control.signal });
+        let datos = null;
+        try { datos = await res.json(); } catch (e) { /* sin cuerpo */ }
+        return { ok: res.ok, status: res.status, datos };
+      } catch (e) {
+        return { ok: false, status: 0, datos: null };
+      } finally { clearTimeout(temporizador); }
+    }
+    /** Mensaje para el usuario: el del servidor si lo hay; si no, uno claro según el fallo. `accion`: «publicar», «enviar», «guardar»… */
+    function mensajeDe(r, accion) {
+      if (r.status === 0) return `No se pudo ${accion}. Revisa tu conexión e inténtalo de nuevo.`;
+      if (r.status === 401) return STEAMSeguridad.MENSAJE_SESION_VENCIDA;
+      if (r.datos && typeof r.datos.error === 'string') return r.datos.error;
+      return `No se pudo ${accion}. Inténtalo de nuevo.`;
+    }
+    function contar(idCampo, idContador) {
+      const campo = $(idCampo), cont = $(idContador);
+      const pintar = () => { cont.textContent = `${campo.value.length}/${campo.maxLength}`; };
+      campo.addEventListener('input', pintar);
+      pintar();
+      return pintar;
+    }
+
+    /* ── Defensa extra: si no ha entregado, lo regresamos a la ruta de aprendizaje ──
+       Un maestro o admin entra a moderar sin haber entregado. Si la COMPROBACIÓN falla (red caída, error del servidor) NO se echa a nadie:
+       se avisa y se puede reintentar. */
+    async function comprobarEntrega() {
+      if (rolDelToken === 'maestro' || rolDelToken === 'admin') return;
+      const r = await pedir('/api/entrega?proyecto_id=' + pid, 'GET');
+      if (r.status === 401) return;                                    // seguridad.js ya se encarga de la sesión vencida
+      if (r.ok && r.datos) {
+        if (r.datos.entregado) { limpiarAviso('entrega'); return; }
+        window.location.href = 'alumno.html?proyecto=' + pid;
         return;
       }
-      cont.innerHTML = preguntas.map(p => `
-        <div class="q-card" onclick="abrirDetalle(${p.id})">
+      avisar('No se pudo comprobar tu entrega. Puedes seguir en el foro; si el problema continúa, recarga la página.', 'entrega', comprobarEntrega);
+    }
+    comprobarEntrega();
+
+    /* ── Lista ── */
+    const textoRespuestas = n => { n = Number(n) || 0; return `${n} ${n === 1 ? 'respuesta' : 'respuestas'}`; };
+    async function cargarPreguntas() {
+      const cont = $('listaPreguntas');
+      if (!cont.children.length) cont.innerHTML = '<div class="q-empty">Cargando preguntas…</div>';
+      let datos;
+      try {
+        datos = await STEAMSeguridad.cargarJson('/api/preguntas?proyecto_id=' + pid, { headers: authHeaders });   // 5 s máx. (Bug 29)
+      } catch (err) {
+        if (err && err.message === '401') {           // seguridad.js ya borró la sesión y redirige al inicio
+          cont.innerHTML = `<div class="q-empty">${escaparHtml(STEAMSeguridad.MENSAJE_SESION_VENCIDA)}</div>`;
+          return;
+        }
+        cont.innerHTML = '<div class="q-empty">No se pudo cargar. <button type="button" class="btn-reintentar" id="btnReintentarPreguntas">Reintentar</button></div>';
+        $('btnReintentarPreguntas').addEventListener('click', () => {
+          cont.innerHTML = '<div class="q-empty">Cargando preguntas…</div>';
+          cargarPreguntas();
+        });
+        return;
+      }
+      const { preguntas, total } = datos;
+      const nota = $('listaNota');
+      if (!preguntas.length) {
+        cont.innerHTML = '<div class="q-empty">Nadie ha publicado preguntas todavía. ¡Sé el primero!</div>';
+        nota.hidden = true;
+        return;
+      }
+      cont.innerHTML = preguntas.map(p => {
+        const letras = Array.from(String(p.cuerpo || ''));
+        const vista = letras.length > 140 ? letras.slice(0, 140).join('') + '…' : letras.join('');       // se corta el TEXTO y luego se escapa: nunca a media entidad
+        return `
+        <div class="q-card" role="button" tabindex="0" data-id="${Number(p.id)}">
           <h3>${escapeHtml(p.titulo)}</h3>
-          <div class="meta">${escapeHtml(p.autor)} · ${fmt(p.creado_en)} · ${p.total_respuestas} respuesta(s)</div>
-          ${p.cuerpo ? `<div class="body-preview">${escapeHtml(p.cuerpo).slice(0, 140)}</div>` : ''}
-        </div>
-      `).join('');
+          <div class="meta">${escapeHtml(p.autor)} · ${fmt(p.creado_en)} · ${escapeHtml(textoRespuestas(p.total_respuestas))}</div>
+          ${vista ? `<div class="body-preview">${escapeHtml(vista)}</div>` : ''}
+        </div>`;
+      }).join('');
+      if (Number.isInteger(total) && total > preguntas.length) {
+        nota.textContent = `Mostrando las ${preguntas.length} más recientes de ${total}.`;
+        nota.hidden = false;
+      } else nota.hidden = true;
     }
+    $('listaPreguntas').addEventListener('click', e => {
+      const tarjeta = e.target.closest('.q-card');
+      if (tarjeta) abrirDetalle(Number(tarjeta.dataset.id), tarjeta);
+    });
+    $('listaPreguntas').addEventListener('keydown', e => {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('q-card')) {
+        e.preventDefault();
+        abrirDetalle(Number(e.target.dataset.id), e.target);
+      }
+    });
 
-    function escapeHtml(s) {
-      return (s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    }
-
+    /* ── Nueva pregunta ── */
+    const pintarContadorTitulo = contar('qTitulo', 'qTituloContador');
+    const pintarContadorCuerpo = contar('qCuerpo', 'qCuerpoContador');
+    ['qTitulo', 'qCuerpo'].forEach(id => $(id).addEventListener('input', () => ocultarError('qError')));
     function abrirFormNueva() {
-      document.getElementById('qForm').classList.add('open');
-      document.getElementById('newQPlaceholder').style.display = 'none';
+      $('qForm').classList.add('open');
+      $('newQPlaceholder').style.display = 'none';
+      $('qTitulo').focus();
     }
     function cerrarFormNueva(e) {
-      e.stopPropagation();
-      document.getElementById('qForm').classList.remove('open');
-      document.getElementById('newQPlaceholder').style.display = 'block';
-      document.getElementById('qTitulo').value = '';
-      document.getElementById('qCuerpo').value = '';
+      if (e) e.stopPropagation();
+      $('qForm').classList.remove('open');
+      $('newQPlaceholder').style.display = 'block';
+      $('qTitulo').value = '';
+      $('qCuerpo').value = '';
+      pintarContadorTitulo(); pintarContadorCuerpo();
+      ocultarError('qError');
     }
+    let publicando = false;
     async function publicarPregunta(e) {
-      e.stopPropagation();
-      const titulo = document.getElementById('qTitulo').value.trim();
-      const cuerpo = document.getElementById('qCuerpo').value.trim();
-      if (!titulo) { alert('Escribe una pregunta antes de publicar.'); return; }
-      const res = await fetch('/api/preguntas', { method: 'POST', headers: authHeaders, body: JSON.stringify({ proyecto_id: pid, titulo, cuerpo }) });
-      if (!res.ok) { alert('No se pudo publicar la pregunta.'); return; }
-      cerrarFormNueva(e);
+      if (e) e.stopPropagation();
+      if (publicando) return;                                         // doble clic: la segunda vez no hace nada
+      ocultarError('qError');
+      const titulo = $('qTitulo').value.trim();
+      const cuerpo = $('qCuerpo').value.trim();
+      if (!titulo) { mostrarError('qError', 'Escribe una pregunta antes de publicar.'); $('qTitulo').focus(); return; }
+      const boton = $('btnPublicar');
+      publicando = true; boton.disabled = true; boton.textContent = 'Publicando…';
+      const r = await pedir('/api/preguntas', 'POST', { proyecto_id: pid, titulo, cuerpo });
+      publicando = false; boton.disabled = false; boton.textContent = 'Publicar';
+      if (!r.ok) {
+        mostrarError('qError', mensajeDe(r, 'publicar'));
+        if (r.status === 409) cargarPreguntas();                      // «ya la publicaste»: que la vea en la lista
+        return;
+      }
+      cerrarFormNueva();
       cargarPreguntas();
     }
+    $('newQBox').addEventListener('click', () => { if (!$('qForm').classList.contains('open')) abrirFormNueva(); });   // con el formulario abierto, un clic dentro NO le quita el foco al campo
+    $('newQPlaceholder').addEventListener('click', e => { e.stopPropagation(); abrirFormNueva(); });
+    $('btnCancelarPregunta').addEventListener('click', cerrarFormNueva);
+    $('btnPublicar').addEventListener('click', publicarPregunta);
 
-    async function abrirDetalle(id) {
-      preguntaActualId = id;
-      const res = await fetch(`/api/preguntas/${id}`, { headers: authHeaders });
-      if (!res.ok) return;
-      const { pregunta, respuestas } = await res.json();
-      document.getElementById('mqTitulo').textContent = pregunta.titulo;
-      document.getElementById('mqMeta').textContent = `${pregunta.autor} · ${fmt(pregunta.creado_en)}`;
-      document.getElementById('mqCuerpo').textContent = pregunta.cuerpo || '';
-      document.getElementById('mqRespuestas').innerHTML = respuestas.length
-        ? respuestas.map(r => `<div class="mq-r-item"><div class="meta">${escapeHtml(r.autor)} · ${fmt(r.creado_en)}</div>${escapeHtml(r.cuerpo)}</div>`).join('')
+    /* ── Detalle ── */
+    const pintarContadorRespuesta = contar('mqInput', 'mqContador');
+    $('mqInput').addEventListener('input', () => ocultarError('mqError'));
+    function pintarDetalle(datos) {
+      detalleActual = datos;
+      const { pregunta, respuestas } = datos;
+      $('mqTitulo').textContent = pregunta.titulo;
+      $('mqMeta').textContent = `${pregunta.autor} · ${fmt(pregunta.creado_en)}`;
+      $('mqCuerpo').textContent = pregunta.cuerpo || '';
+      $('btnEditarPregunta').hidden = !pregunta.es_mio;
+      $('btnBorrarPregunta').hidden = !pregunta.puede_borrar;
+      $('mqAccionesPregunta').hidden = !pregunta.es_mio && !pregunta.puede_borrar;
+      $('mqRespuestas').innerHTML = respuestas.length
+        ? respuestas.map(r => `<div class="mq-r-item" data-respuesta-id="${Number(r.id)}">
+            <div class="meta">${escapeHtml(r.autor)} · ${fmt(r.creado_en)}</div>
+            <div class="mq-r-texto">${escapeHtml(r.cuerpo)}</div>
+            ${r.es_mio || r.puede_borrar ? `<div class="mq-r-acciones">${r.es_mio ? '<button type="button" class="q-btn mini ghost btn-editar-resp">Editar</button>' : ''}${r.puede_borrar ? '<button type="button" class="q-btn mini danger btn-borrar-resp">Eliminar</button>' : ''}</div>` : ''}
+          </div>`).join('')
         : '<div class="mq-r-item" style="color:var(--text-light)">Sin respuestas todavía.</div>';
-      document.getElementById('mqInput').value = '';
-      document.getElementById('mqOverlay').classList.add('open');
+    }
+    let abriendo = false;
+    async function abrirDetalle(id, tarjeta) {
+      if (abriendo) return;
+      abriendo = true;
+      const r = await pedir(`/api/preguntas/${id}`, 'GET');
+      abriendo = false;
+      if (!r.ok || !r.datos || !r.datos.pregunta) {
+        if (r.status === 404) { avisar('Esa pregunta ya no existe. Se actualizó la lista.', 'detalle'); cargarPreguntas(); }
+        else if (r.status !== 401) avisar('No se pudo abrir la pregunta. Inténtalo de nuevo.', 'detalle');
+        return;
+      }
+      limpiarAviso('detalle');
+      preguntaActualId = id;
+      tarjetaOrigen = tarjeta || null;
+      pintarDetalle(r.datos);
+      cancelarEdicionPregunta();
+      $('mqInput').value = ''; pintarContadorRespuesta();
+      ocultarError('mqError');
+      $('mqOverlay').classList.add('open');
+      $('mqCaja').focus();
+    }
+    /** Vuelve a pedir la pregunta abierta (después de responder / editar / borrar una respuesta) sin tocar lo que se esté escribiendo. */
+    async function refrescarDetalle() {
+      const id = preguntaActualId;
+      const r = await pedir(`/api/preguntas/${id}`, 'GET');
+      if (id !== preguntaActualId) return;
+      if (r.ok && r.datos && r.datos.pregunta) { pintarDetalle(r.datos); return; }
+      if (r.status === 404) { cerrarDetalle(); cargarPreguntas(); return; }
+      mostrarError('mqError', 'Se guardó, pero no se pudo actualizar la vista. Cierra y vuelve a abrir la pregunta.');
     }
     function cerrarDetalle(e) {
       if (e && e.target !== e.currentTarget) return;
-      document.getElementById('mqOverlay').classList.remove('open');
-      preguntaActualId = null;
+      $('mqOverlay').classList.remove('open');
+      preguntaActualId = null; detalleActual = null;
+      if (tarjetaOrigen && document.contains(tarjetaOrigen)) tarjetaOrigen.focus();
+      tarjetaOrigen = null;
     }
+    $('mqOverlay').addEventListener('click', cerrarDetalle);
+    $('mqCaja').addEventListener('click', e => e.stopPropagation());
+    $('mqCerrar').addEventListener('click', () => cerrarDetalle());
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape' || !$('mqOverlay').classList.contains('open')) return;
+      if (document.querySelector('[data-steam-confirmar]')) return;     // Esc dentro del «¿Seguro?» cierra solo ese aviso
+      cerrarDetalle();
+    });
+
+    /* ── Responder ── */
+    let enviando = false;
     async function enviarRespuesta() {
-      const input = document.getElementById('mqInput');
+      if (enviando || !preguntaActualId) return;                        // Enter repetido o doble clic: una sola petición
+      ocultarError('mqError');
+      const input = $('mqInput');
       const cuerpo = input.value.trim();
-      if (!cuerpo || !preguntaActualId) return;
-      const res = await fetch(`/api/preguntas/${preguntaActualId}/respuestas`, { method: 'POST', headers: authHeaders, body: JSON.stringify({ cuerpo }) });
-      if (!res.ok) { alert('No se pudo enviar la respuesta.'); return; }
-      input.value = '';
-      abrirDetalle(preguntaActualId);
+      if (!cuerpo) { mostrarError('mqError', 'Escribe una respuesta antes de enviar.'); input.focus(); return; }
+      const id = preguntaActualId, boton = $('btnEnviarRespuesta');
+      enviando = true; boton.disabled = true;
+      const r = await pedir(`/api/preguntas/${id}/respuestas`, 'POST', { cuerpo });
+      enviando = false; boton.disabled = false;
+      if (!r.ok) {
+        mostrarError('mqError', mensajeDe(r, 'enviar'));
+        if (r.status === 409 && id === preguntaActualId) refrescarDetalle();
+        return;
+      }
+      if (id !== preguntaActualId) { cargarPreguntas(); return; }
+      input.value = ''; pintarContadorRespuesta();
+      await refrescarDetalle();
       cargarPreguntas();
     }
+    $('btnEnviarRespuesta').addEventListener('click', enviarRespuesta);
+    $('mqInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); enviarRespuesta(); } });
+
+    /* ── Editar mi pregunta ── */
+    const pintarContadorEditTitulo = contar('mqEditTitulo', 'mqEditTituloContador');
+    const pintarContadorEditCuerpo = contar('mqEditCuerpo', 'mqEditCuerpoContador');
+    function cancelarEdicionPregunta() {
+      $('mqEditForm').hidden = true;
+      if (detalleActual) $('mqAccionesPregunta').hidden = !detalleActual.pregunta.es_mio && !detalleActual.pregunta.puede_borrar;
+    }
+    $('btnEditarPregunta').addEventListener('click', () => {
+      if (!detalleActual) return;
+      ocultarError('mqError');
+      $('mqEditTitulo').value = detalleActual.pregunta.titulo;
+      $('mqEditCuerpo').value = detalleActual.pregunta.cuerpo || '';
+      pintarContadorEditTitulo(); pintarContadorEditCuerpo();
+      $('mqEditForm').hidden = false;
+      $('mqAccionesPregunta').hidden = true;
+      $('mqEditTitulo').focus();
+    });
+    $('btnCancelarEdicion').addEventListener('click', () => { ocultarError('mqError'); cancelarEdicionPregunta(); });
+    let guardandoPregunta = false;
+    $('btnGuardarPregunta').addEventListener('click', async () => {
+      if (guardandoPregunta || !preguntaActualId) return;
+      ocultarError('mqError');
+      const titulo = $('mqEditTitulo').value.trim(), cuerpo = $('mqEditCuerpo').value.trim();
+      if (!titulo) { mostrarError('mqError', 'El título no puede estar vacío.'); $('mqEditTitulo').focus(); return; }
+      const id = preguntaActualId, boton = $('btnGuardarPregunta');
+      guardandoPregunta = true; boton.disabled = true;
+      const r = await pedir(`/api/preguntas/${id}`, 'PUT', { titulo, cuerpo });
+      guardandoPregunta = false; boton.disabled = false;
+      if (!r.ok) { mostrarError('mqError', mensajeDe(r, 'guardar')); return; }
+      if (id !== preguntaActualId) { cargarPreguntas(); return; }
+      cancelarEdicionPregunta();
+      await refrescarDetalle();
+      cargarPreguntas();
+    });
+
+    /* ── Borrar mi pregunta (o cualquiera, si soy maestro / admin) ── */
+    let borrando = false;
+    async function borrarConConfirmacion({ url, titulo, mensaje, despues }) {
+      if (borrando) return;
+      const quiere = await STEAMSeguridad.confirmar({ titulo, mensaje, textoConfirmar: 'Eliminar', textoCancelar: 'Cancelar', peligro: true });
+      if (!quiere || borrando) return;
+      ocultarError('mqError');
+      borrando = true;
+      const r = await pedir(url, 'DELETE');
+      borrando = false;
+      if (!r.ok && r.status !== 404) { mostrarError('mqError', mensajeDe(r, 'eliminar')); return; }   // 404: ya no estaba; el resultado es el mismo
+      despues();
+    }
+    $('btnBorrarPregunta').addEventListener('click', () => {
+      const id = preguntaActualId;
+      if (!id) return;
+      borrarConConfirmacion({
+        url: `/api/preguntas/${id}`,
+        titulo: '¿Eliminar esta pregunta?',
+        mensaje: 'Se borrarán también todas sus respuestas. Esta acción no se puede deshacer.',
+        despues: () => { if (id === preguntaActualId) cerrarDetalle(); cargarPreguntas(); },
+      });
+    });
+
+    /* ── Mis respuestas: editar y borrar (delegado en la lista de respuestas) ── */
+    let guardandoRespuesta = false;
+    $('mqRespuestas').addEventListener('click', e => {
+      const item = e.target.closest('.mq-r-item');
+      if (!item || !item.dataset.respuestaId) return;
+      const idResp = item.dataset.respuestaId;
+      const boton = e.target.closest('button');
+      if (!boton) return;
+
+      if (boton.classList.contains('btn-editar-resp')) {
+        ocultarError('mqError');
+        const texto = item.querySelector('.mq-r-texto');
+        const original = texto.textContent;
+        item.dataset.original = original;
+        const caja = document.createElement('textarea');
+        caja.className = 'mq-r-editar'; caja.maxLength = 1000; caja.rows = 3; caja.value = original;
+        caja.setAttribute('aria-label', 'Editar tu respuesta');
+        texto.replaceWith(caja);
+        const acciones = item.querySelector('.mq-r-acciones');
+        acciones.innerHTML = '<button type="button" class="q-btn mini primary btn-guardar-resp">Guardar</button><button type="button" class="q-btn mini ghost btn-cancelar-resp">Cancelar</button>';
+        caja.focus();
+      } else if (boton.classList.contains('btn-cancelar-resp')) {
+        ocultarError('mqError');
+        pintarDetalle(detalleActual);
+      } else if (boton.classList.contains('btn-guardar-resp')) {
+        if (guardandoRespuesta) return;
+        ocultarError('mqError');
+        const cuerpo = item.querySelector('.mq-r-editar').value.trim();
+        if (!cuerpo) { mostrarError('mqError', 'La respuesta no puede estar vacía.'); return; }
+        const id = preguntaActualId;
+        guardandoRespuesta = true; boton.disabled = true;
+        pedir(`/api/respuestas/${idResp}`, 'PUT', { cuerpo }).then(async r => {
+          guardandoRespuesta = false; boton.disabled = false;
+          if (!r.ok) { mostrarError('mqError', mensajeDe(r, 'guardar')); return; }
+          if (id !== preguntaActualId) return;
+          await refrescarDetalle();
+        });
+      } else if (boton.classList.contains('btn-borrar-resp')) {
+        const id = preguntaActualId;
+        borrarConConfirmacion({
+          url: `/api/respuestas/${idResp}`,
+          titulo: '¿Eliminar esta respuesta?',
+          mensaje: 'Esta acción no se puede deshacer.',
+          despues: async () => { if (id === preguntaActualId) await refrescarDetalle(); cargarPreguntas(); },
+        });
+      }
+    });
 
     cargarPreguntas();
   </script>

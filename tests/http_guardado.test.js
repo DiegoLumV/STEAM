@@ -11,11 +11,12 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { randomBytes } from 'node:crypto';
 
 const SOCKET = process.env.STEAM_TEST_PG_SOCKET;
 const OMITIR = SOCKET ? false : 'define STEAM_TEST_PG_SOCKET para ejecutar las pruebas HTTP con la base temporal';
 const SOCKET_AUTORIZADO = '/var/tmp/steam_pg_f2/sock';
-const SECRETO = 'solo-pruebas-http-fase2';
+const SECRETO = randomBytes(32).toString('hex'); // el servidor exige un JWT_SECRET de al menos 32 caracteres
 const FECHA = '2026-10-23T16:00:00.000Z';
 const EXC = { largo: 12, ancho: 10, profundidad: 1.5, volumen: 180, activa: true };
 const clon = o => JSON.parse(JSON.stringify(o));
@@ -174,12 +175,19 @@ test('GET: guardado v2 se entrega sin migrar', { skip: OMITIR }, async () => {
   assert.deepEqual(r.json.estado, estado);
 });
 
-test('GET: un alumno que envía alumno_id ajeno recibe solo sus propios datos', { skip: OMITIR }, async () => {
+// Fix 4 (seguridad, 2 dic 2026): antes el servidor ignoraba en silencio el alumno_id ajeno y devolvía lo propio;
+// ahora responde 403 y no filtra nada del otro alumno (el detalle de maestro/admin está en seguridad_servidor.test.js).
+test('GET: un alumno que envía alumno_id ajeno recibe 403 y ningún dato del otro alumno', { skip: OMITIR }, async () => {
   await sembrar('b', 3, { version: 2, estado: v2({ progreso: { dueno: 'b' } }), progreso: { dueno: 'b' } });
   await sembrar('a', 3, { version: 2, estado: v2({ progreso: { dueno: 'a' } }), progreso: { dueno: 'a' } });
   const r = await get('a', `?proyecto_id=1&slot=3&alumno_id=${usuarios.b.id}`);
-  assert.equal(r.status, 200);
-  assert.deepEqual(r.json.progreso, { dueno: 'a' });
+  assert.equal(r.status, 403);
+  assert.equal(r.json.progreso, undefined);
+  assert.equal(r.json.estado, undefined);
+  assert.equal(JSON.stringify(r.json).includes('"dueno"'), false);
+  const propio = await get('a', `?proyecto_id=1&slot=3&alumno_id=${usuarios.a.id}`);   // su propio id sigue permitido
+  assert.equal(propio.status, 200);
+  assert.deepEqual(propio.json.progreso, { dueno: 'a' });
 });
 
 /* ═════════════════ PUT /api/guardado ═════════════════ */

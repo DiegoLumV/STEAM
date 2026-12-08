@@ -865,35 +865,35 @@ body:has(.classroom-layout) {
 
 /* 1(center) to 2(left) */
 .node-col:nth-child(1)::before {
-  height: 115px;
+  height: 75px;
   transform: rotate(-25deg);
   transform-origin: top center;
 }
 
 /* 2(left) to 3(center) */
 .node-col:nth-child(2)::before {
-  height: 115px;
+  height: 75px;
   transform: rotate(25deg);
   transform-origin: top center;
 }
 
 /* 3(center) to 4(right) */
 .node-col:nth-child(3)::before {
-  height: 115px;
+  height: 75px;
   transform: rotate(25deg);
   transform-origin: top center;
 }
 
 /* 4(right) to 5(center) */
 .node-col:nth-child(4)::before {
-  height: 115px;
+  height: 75px;
   transform: rotate(-25deg);
   transform-origin: top center;
 }
 
 /* 5(center) to 6(left) */
 .node-col:nth-child(5)::before {
-  height: 115px;
+  height: 75px;
   transform: rotate(-25deg);
   transform-origin: top center;
 }
@@ -955,10 +955,11 @@ body:has(.classroom-layout) {
   padding: 2px;
 }
 
+/* margin-top: deja libre la zona del mango de la lupa (.node-col::before), que termina unos 106 px bajo el borde superior del nodo. */
 .node-subtitle {
   text-align: center;
   max-width: 140px;
-  margin-top: 12px;
+  margin-top: 40px;
 }
 
 .sub-line {
@@ -2189,6 +2190,19 @@ body:has(.classroom-layout) {
   gap: 12px;
 }
 
+.auth-row-edad-genero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 14px;
+}
+
+@media (max-width: 520px) {
+  .auth-row-edad-genero { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+
+.campo-opcional { font-weight: 400; color: var(--text-muted, #64776e); font-size: 0.85em; }
+
 .field-hint {
   font-size: 0.76rem;
   color: var(--text-muted);
@@ -2353,4 +2367,10 @@ body:has(.classroom-layout) {
 
 #lessonModal .modal-content {
   overscroll-behavior: contain;
+}
+
+/* Bug 28 · los nodos de lección se alcanzan con Tab: el foco del teclado debe verse */
+.lesson-cube:focus-visible {
+  outline: 3px solid var(--text-dark, #203e35);
+  outline-offset: 5px;
 }

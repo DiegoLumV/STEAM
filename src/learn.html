@@ -3,11 +3,14 @@
 
 <head>
   <meta charset="UTF-8" />
+  <script src="/seguridad.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="./Css/styles.css">
   <link rel="stylesheet" href="./Css/steam-theme.css">
   <link rel="icon" href="img/icon.png">
   <title>Aprende a Construir · STEAM</title>
+  <meta name="description" content="Lecciones interactivas para aprender a construir una casa: terreno, mezclas, estructura, acabados y casa inteligente.">
+  <link rel="canonical" href="https://homelab.tail626100.ts.net/learn.html">
 </head>
 
 <body>
@@ -58,6 +61,12 @@
         <span class="dot"></span>📋 Mi Dashboard
       </button>
     </a>
+    <!-- Ajustes del perfil: solo para alumnos (oculto por defecto) -->
+    <a href="alumno.html?tab=ajustes" style="all: unset;" id="link-ajustes">
+      <button class="nav-btn active-quiz" id="btn-ajustes" style="display:none;">
+        <span class="dot"></span>⚙️ Ajustes
+      </button>
+    </a>
     <!-- Opción solo visible para administradores (oculta por defecto) -->
     <a href="PanelAdministrativo.html" style="all: unset;" id="link-admin">
       <button class="nav-btn inactive-admin" id="btn-admin" style="display:none;">
@@ -104,7 +113,7 @@
       <div class="module-header">
         <span class="module-badge">Módulo 01</span>
         <h2 class="module-title">Fundamentos y Preparación.</h2>
-        <div class="progress-chip" id="prog-intro">0 / 6 completadas</div>
+        <div class="progress-chip" id="prog-intro">Cargando...</div>
       </div>
       <p class="module-subtitle">Identificación de necesidades · Análisis del terreno y entorno </p>
       <div class="path-container">
@@ -143,7 +152,7 @@
             </div>
             <div class="node-subtitle">
               <div class="sub-line">Lección 4</div>
-              <div class="sub-title">Topografía : Planos e inclinaciones</div>
+              <div class="sub-title">Topografía: Planos e inclinaciones</div>
             </div>
           </div>
           <div class="node-col center">
@@ -177,7 +186,7 @@
       <div class="module-header">
         <span class="module-badge">Módulo 02</span>
         <h2 class="module-title">Fundamentos Matemáticos</h2>
-        <div class="progress-chip" id="prog-math">0 / 6 completadas</div>
+        <div class="progress-chip" id="prog-math">Cargando...</div>
       </div>
       <p class="module-subtitle">Cálculo de medidas · Áreas y proporciones · Planos numéricos</p>
       <div class="path-container">
@@ -250,7 +259,7 @@
       <div class="module-header">
         <span class="module-badge">Módulo 03</span>
         <h2 class="module-title">Mezclas y proporciones</h2>
-        <div class="progress-chip" id="prog-science">0 / 6 completadas</div>
+        <div class="progress-chip" id="prog-science">Cargando...</div>
       </div>
       <p class="module-subtitle">Física de materiales · Impermeabilización</p>
       <div class="path-container">
@@ -323,7 +332,7 @@
       <div class="module-header">
         <span class="module-badge">Módulo 04</span>
         <h2 class="module-title">Construcción</h2>
-        <div class="progress-chip" id="prog-engineering">0 / 6 completadas</div>
+        <div class="progress-chip" id="prog-engineering">Cargando...</div>
       </div>
       <p class="module-subtitle">Cimentación · Estructura · Proceso constructivo completo</p>
       <div class="path-container">
@@ -397,7 +406,7 @@
       <div class="module-header">
         <span class="module-badge">Módulo 05</span>
         <h2 class="module-title">Casa Inteligente</h2>
-        <div class="progress-chip" id="prog-tech">0 / 6 completadas</div>
+        <div class="progress-chip" id="prog-tech">Cargando...</div>
       </div>
       <p class="module-subtitle">Circuitos eléctricos · Domótica · Focos y sensores inteligentes</p>
       <div class="path-container">
@@ -471,7 +480,7 @@
       <div class="module-header">
         <span class="module-badge">Módulo 06</span>
         <h2 class="module-title">Acabados y Decoración</h2>
-        <div class="progress-chip" id="prog-arts">0 / 6 completadas</div>
+        <div class="progress-chip" id="prog-arts">Cargando...</div>
       </div>
       <p class="module-subtitle">Diseño de interiores · Paleta cromática · Acabados y decoración</p>
       <div class="path-container">
@@ -540,7 +549,7 @@
   <!-- MODAL -->
   <div id="lessonModal" class="modal-overlay">
     <div class="modal-content">
-      <button class="close-modal" id="closeModalBtn">✕</button>
+      <button class="close-modal" id="closeModalBtn" aria-label="Cerrar lección">✕</button>
       <div id="modalBody"></div>
     </div>
   </div>
@@ -561,26 +570,29 @@
           return;
         }
 
-        const payload = JSON.parse(atob(token.split('.')[1]));
+        const payload = STEAMSeguridad.decodificarJwt(token);     // UTF-8 + base64url (Bug 18)
+        if (!payload) throw new Error('Token inválido');
 
         // Topbar chip
         const rolLabel = payload.rol_nombre
           ? payload.rol_nombre.charAt(0).toUpperCase() + payload.rol_nombre.slice(1)
           : 'Usuario';
-        const nameUser = payload.nombre_completo || 'Usuario';
+        const nameUser = STEAMSeguridad.nombreVisible(payload.nombre_completo);   // Bug 21
         const nameSpan = document.querySelector('.user-name');
         if (nameSpan) nameSpan.textContent = `${nameUser} · ${rolLabel}`;
 
         // Sidebar info
         const sidebarUser = document.getElementById('sidebar-user-learn');
         if (sidebarUser) {
-          sidebarUser.innerHTML = `<strong style="color:var(--text-dark);display:block">${nameUser}</strong>${rolLabel}`;
+          sidebarUser.innerHTML = `<strong style="color:var(--text-dark);display:block">${escaparHtml(nameUser)}</strong>${escaparHtml(rolLabel)}`;
         }
 
         // Mostrar Mi Dashboard solo a alumnos
         if (payload.rol_nombre === 'alumno') {
           const btnDash = document.getElementById('btn-dash-alumno');
           if (btnDash) btnDash.style.display = 'flex';
+          const btnAjustes = document.getElementById('btn-ajustes');
+          if (btnAjustes) btnAjustes.style.display = 'flex';
         }
 
         // Mostrar botón admin solo si es admin
@@ -597,7 +609,15 @@
         // Cerrar sesión
         const logoutBtn = document.getElementById('btn-logout-learn');
         if (logoutBtn) {
-          logoutBtn.addEventListener('click', () => {
+          logoutBtn.addEventListener('click', async () => {
+            // Bug 41: nunca se cierra la sesión de un solo clic
+            const confirmado = await STEAMSeguridad.confirmar({
+              titulo: '¿Cerrar sesión?',
+              mensaje: 'Tendrás que iniciar sesión de nuevo para volver a entrar.',
+              textoConfirmar: 'Cerrar sesión',
+              peligro: true,
+            });
+            if (!confirmado) return;
             localStorage.removeItem('token');
             localStorage.removeItem('user');
             window.location.href = 'index.html';
@@ -643,6 +663,10 @@
     const completed = { intro: [], math: [], science: [], engineering: [], tech: [], arts: [] };
     let currentModule = null;
     let currentLesson = null;
+    let progresoListo = false;      // el GET del progreso guardado terminó bien: hasta entonces no se puede completar nada (si no, se mandaría el avance vacío)
+    let progresoError = false;      // el GET falló: tampoco se deja completar, para no pisar el avance real
+    let leccionRenderizada = false; // el contenido de la lección abierta ya está en pantalla
+    const leidas = new Set();       // 'modulo:n' de las lecciones cuyo final ya se vio en esta sesión
 
     // ---- LESSON DATA ------------------------------------------------------------------------------------------------------------------------
     const lessons = {
@@ -734,11 +758,11 @@
           ]
         },
         4: {
-          title: 'Topografía : Planos e inclinaciones',
+          title: 'Topografía: Planos e inclinaciones',
           subtitle: '¿Cómo es el terreno? Consideraciones a tener en cuenta.',
           steps: [
             {
-              num: '01', title: 'Topografía : Planos e inclinaciones',
+              num: '01', title: 'Topografía: Planos e inclinaciones',
               body: `<p>Determina los desniveles del terreno y condiciona el diseño de la casa.</p>
               <ul>
                 <li><strong>Terreno plano:</strong> Ofrece diseño libre y flexible. Las construcciones son más económicas.</li>
@@ -1562,6 +1586,129 @@
           ]
         }
       }
+    }
+
+    // ---- REFERENCIAS (Bug 3) ----------------------------------------------------------------------------------------------------------------
+    // Fuentes que respaldan cada lección: normas (NMX, NOM, NSR-10, NTC, ACI, ASTM, ISO), manuales y libros.
+    // Un catálogo único (cada fuente se escribe una vez) y el mapa lección → fuentes; buildLessonHTML las pinta al final de la lección.
+    const FUENTES = {
+      nmx156: 'NMX-C-156-ONNCCE. Industria de la construcción – Concreto hidráulico – Determinación del revenimiento en el concreto fresco. ONNCCE.',
+      nmx083: 'NMX-C-083-ONNCCE. Industria de la construcción – Concreto – Determinación de la resistencia a la compresión de especímenes – Método de ensayo. ONNCCE.',
+      nmx159: 'NMX-C-159-ONNCCE-2016. Industria de la construcción – Concreto – Elaboración y curado de especímenes de ensayo. ONNCCE.',
+      nmx414: 'NMX-C-414-ONNCCE-2017. Industria de la construcción – Cementantes hidráulicos – Especificaciones y métodos de ensayo. ONNCCE.',
+      nmx111: 'NMX-C-111-ONNCCE-2018. Industria de la construcción – Agregados para concreto hidráulico – Especificaciones y métodos de ensayo. ONNCCE.',
+      nmx122: 'NMX-C-122-ONNCCE-2019. Industria de la construcción – Agua para concreto – Especificaciones. ONNCCE.',
+      nmx155: 'NMX-C-155-ONNCCE. Industria de la construcción – Concreto hidráulico industrializado – Especificaciones. ONNCCE.',
+      nmx059: 'NMX-C-059-ONNCCE-2017. Industria de la construcción – Cementantes hidráulicos – Determinación del tiempo de fraguado (método Vicat). ONNCCE.',
+      nmx404: 'NMX-C-404-ONNCCE-2012. Industria de la construcción – Mampostería – Bloques, tabiques o ladrillos y tabicones para uso estructural – Especificaciones y métodos de ensayo. ONNCCE.',
+      nom020: 'NOM-020-ENER-2011. Eficiencia energética en edificaciones – Envolvente de edificios para uso habitacional. Secretaría de Energía, DOF 09/08/2011.',
+      nsrB: 'NSR-10, Título B: Cargas. Reglamento Colombiano de Construcción Sismo Resistente (Decreto 926 de 2010).',
+      nsrC: 'NSR-10, Título C: Concreto estructural. Reglamento Colombiano de Construcción Sismo Resistente (Decreto 926 de 2010).',
+      nsrD: 'NSR-10, Título D: Mampostería estructural. Reglamento Colombiano de Construcción Sismo Resistente (Decreto 926 de 2010).',
+      nsrE: 'NSR-10, Título E: Casas de uno y dos pisos. Reglamento Colombiano de Construcción Sismo Resistente (Decreto 926 de 2010).',
+      nsrH: 'NSR-10, Título H: Estudios geotécnicos. Reglamento Colombiano de Construcción Sismo Resistente (Decreto 926 de 2010).',
+      ntcConcreto: 'Normas Técnicas Complementarias para Diseño y Construcción de Estructuras de Concreto. Reglamento de Construcciones de la Ciudad de México.',
+      ntcMamp: 'Normas Técnicas Complementarias para Diseño y Construcción de Estructuras de Mampostería. Reglamento de Construcciones de la Ciudad de México.',
+      ntcAcciones: 'Normas Técnicas Complementarias sobre Criterios y Acciones para el Diseño Estructural de las Edificaciones. Reglamento de Construcciones de la Ciudad de México.',
+      aci308: 'ACI 308R-16. Guide to External Curing of Concrete. American Concrete Institute.',
+      aci309: 'ACI 309R-05. Guide for Consolidation of Concrete. American Concrete Institute.',
+      aci304: 'ACI 304R-00. Guide for Measuring, Mixing, Transporting, and Placing Concrete. American Concrete Institute.',
+      aci302: 'ACI 302.1R-15. Guide for Concrete Floor and Slab Construction. American Concrete Institute.',
+      aci224: 'ACI 224.1R-07. Causes, Evaluation, and Repair of Cracks in Concrete Structures. American Concrete Institute.',
+      aci515: 'ACI 515.2R-13. Guide to Selecting Protective Treatments for Concrete. American Concrete Institute.',
+      astmC143: 'ASTM C143/C143M. Standard Test Method for Slump of Hydraulic-Cement Concrete. ASTM International.',
+      astmC33: 'ASTM C33/C33M. Standard Specification for Concrete Aggregates. ASTM International.',
+      astmD2487: 'ASTM D2487. Standard Practice for Classification of Soils for Engineering Purposes (Unified Soil Classification System). ASTM International.',
+      astmC926: 'ASTM C926. Standard Specification for Application of Portland Cement-Based Plaster. ASTM International.',
+      astmC897: 'ASTM C897. Standard Specification for Aggregate for Job-Mixed Portland Cement-Based Plasters. ASTM International.',
+      astmD5295: 'ASTM D5295. Standard Guide for Preparation of Concrete Surfaces for Adhered (Bonded) Membrane Waterproofing Systems. ASTM International.',
+      ansiA108: 'ANSI A108/A118. American National Standard Specifications for the Installation of Ceramic Tile. Tile Council of North America (TCNA).',
+      ashrae55: 'ANSI/ASHRAE Standard 55. Thermal Environmental Conditions for Human Occupancy. ASHRAE.',
+      iso14543: 'ISO/IEC 14543-3. Information technology – Home electronic systems (HES) architecture (serie en la que se basa el estándar KNX).',
+      iso50001: 'ISO 50001. Energy management systems – Requirements with guidance for use. ISO.',
+      iso2382: 'ISO/IEC 2382-37. Information technology – Vocabulary – Part 37: Biometrics. ISO/IEC.',
+      kosmatka: 'Kosmatka, S. H.; Wilson, M. L. (2016). Design and Control of Concrete Mixtures (16.ª ed.). Portland Cement Association.',
+      neville: 'Neville, A. M. (2011). Properties of Concrete (5.ª ed.). Pearson.',
+      gonzalezCuevas: 'González Cuevas, O. M.; Robles Fernández-Villegas, F. Aspectos fundamentales del concreto reforzado. Limusa.',
+      ching: 'Ching, F. D. K. (1979). Arquitectura: forma, espacio y orden. Gustavo Gili (original: Architecture: Form, Space, and Order).',
+      neufert: 'Neufert, E. (1936). Arte de proyectar en arquitectura. Gustavo Gili (edición en español del manual Bauentwurfslehre).',
+      olgyay: 'Olgyay, V. (1998). Arquitectura y clima: manual de diseño bioclimático para arquitectos y urbanistas. Gustavo Gili.',
+      itten: 'Itten, J. (1961). Arte del color (Kunst der Farbe).',
+      heller: 'Heller, E. (2004). Psicología del color: cómo actúan los colores sobre los sentimientos y la razón. Gustavo Gili.',
+      albers: 'Albers, J. (1963). La interacción del color. Alianza Editorial.',
+      das: 'Das, B. M. Fundamentos de ingeniería geotécnica. Cengage Learning.',
+      romero: 'Romero Morales, C.; Vázquez Serrano, F.; de Castro Lozano, C. (2007). Domótica e inmótica: viviendas y edificios inteligentes. Ra-Ma.',
+      ies: 'Illuminating Engineering Society (2011). The Lighting Handbook (10.ª ed.). IES.',
+      suarez: 'Suárez Salazar, C. Costo y tiempo en edificación. Limusa.',
+      yepes: 'Yepes Piqueras, V. (2020). Procedimientos de construcción de cimentaciones y estructuras de contención (2.ª ed.). Editorial UPV.',
+      calavera: 'Calavera, J. Cálculo de estructuras de cimentación (4.ª ed.). INTEMAC.',
+      zamarripa: 'Zamarripa Medina, M. (2012). Apuntes de Topografía.',
+      arduino: 'Arduino. Language Reference: analogWrite() – modulación por ancho de pulso (PWM). docs.arduino.cc.',
+      haScenes: 'Home Assistant. Documentación: Scenes (escenas). home-assistant.io.',
+      haEnergy: 'Home Assistant. Documentación: Energy (gestión y monitoreo de energía). home-assistant.io.'
+    };
+
+    const REFERENCIAS_LECCION = {
+      intro: {
+        1: ['ching', 'neufert', 'nmx414', 'nmx404'],
+        2: ['ching', 'olgyay', 'nsrH'],
+        3: ['das', 'astmD2487', 'nsrH'],
+        4: ['zamarripa', 'das', 'nsrH'],
+        5: ['olgyay', 'nom020', 'ashrae55'],
+        6: ['ching', 'neufert', 'nsrB', 'nsrE']
+      },
+      math: {
+        1: ['itten', 'heller', 'albers'],
+        2: ['suarez', 'kosmatka', 'nmx404'],
+        3: ['zamarripa', 'nsrH', 'neufert'],
+        4: ['nsrB', 'ntcAcciones', 'nmx083', 'nsrC'],
+        5: ['nsrE', 'nmx404', 'neufert', 'ntcMamp'],
+        6: ['suarez', 'nsrB', 'kosmatka']
+      },
+      science: {
+        1: ['kosmatka', 'neville', 'nmx414', 'nmx122'],
+        2: ['nmx111', 'astmC33', 'kosmatka'],
+        3: ['nmx059', 'aci308', 'kosmatka'],
+        4: ['aci309', 'aci304', 'kosmatka'],
+        5: ['nmx156', 'astmC143', 'nmx083', 'aci224'],
+        6: ['kosmatka', 'nmx155', 'nmx083']
+      },
+      engineering: {
+        1: ['yepes', 'calavera', 'nsrE', 'nsrH'],
+        2: ['nsrE', 'aci302', 'yepes'],
+        3: ['nsrE', 'nsrD', 'ntcMamp'],
+        4: ['nmx404', 'nsrD', 'ntcMamp', 'nsrE'],
+        5: ['nsrE', 'nsrD', 'ntcMamp'],
+        6: ['nsrC', 'ntcConcreto', 'gonzalezCuevas']
+      },
+      tech: {
+        1: ['romero', 'iso14543'],
+        2: ['arduino', 'ies', 'romero'],
+        3: ['ashrae55', 'nom020', 'romero'],
+        4: ['romero', 'iso2382', 'iso14543'],
+        5: ['iso50001', 'romero', 'haEnergy'],
+        6: ['haScenes', 'iso14543', 'romero']
+      },
+      arts: {
+        1: ['itten', 'heller', 'albers'],
+        2: ['heller', 'ies', 'itten'],
+        3: ['astmC926', 'astmC897', 'nmx414'],
+        4: ['ansiA108', 'aci302', 'nmx414'],
+        5: ['aci515', 'astmD5295', 'aci224'],
+        6: ['itten', 'albers', 'heller']
+      }
+    };
+
+    // Sección «Referencias» del final de una lección. Si faltara el mapa (módulo o lección nuevos), no se pinta nada.
+    function referenciasHTML(moduleKey, lessonNum) {
+      const claves = (REFERENCIAS_LECCION[moduleKey] || {})[lessonNum] || [];
+      const items = claves.map(k => FUENTES[k]).filter(Boolean);
+      if (!items.length) return '';
+      return `
+          <section class="lesson-referencias" aria-labelledby="refs-titulo-leccion">
+            <h2 id="refs-titulo-leccion">Referencias y fuentes</h2>
+            <ol>${items.map(t => `<li>${t}</li>`).join('')}</ol>
+          </section>`;
     };
 
     // ---- RENDERING ----------------------------------------------------------------------------------------------------------------------------
@@ -1599,18 +1746,24 @@
             <h1>${lesson.title}</h1>
             <p>${lesson.subtitle}</p>
             <div style="margin-top:16px;max-width:280px;margin-left:auto;margin-right:auto;">
-              <div style="font-size:10px;color:var(--text-muted);margin-bottom:6px;font-family:'DM Mono',monospace">${completedCount} / ${total} completadas</div>
+              <div id="contadorLeccion" style="font-size:10px;color:var(--text-muted);margin-bottom:6px;font-family:'DM Mono',monospace">${textoProgreso(moduleKey)}</div>
               <div class="progress-bar-wrap">
-                <div class="progress-bar-fill" style="width:${(completedCount / total) * 100}%;background:${accentColor}"></div>
+                <div id="barraLeccion" class="progress-bar-fill" style="width:${(completedCount / total) * 100}%;background:${accentColor}"></div>
               </div>
             </div>
           </div>
 
           ${stepsHTML}
 
+          ${referenciasHTML(moduleKey, lessonNum)}
+
           <div class="lesson-nav-footer">
             ${prevBtn}
-            <button class="btn-primary" style="background:${accentColor}" onclick="completeLesson('${moduleKey}', ${lessonNum})">
+            <div class="lesson-check-wrap">
+              <label class="lesson-check"><input type="checkbox" id="chkLeccion" disabled onchange="marcarLeccionCompletada()"> Marcar esta lección como completada</label>
+              <p class="lesson-hint" id="leccionHint" role="status" aria-live="polite"></p>
+            </div>
+            <button class="btn-primary is-disabled" id="btnContinuar" aria-disabled="true" style="background:${accentColor}" onclick="continuarLeccion()">
               ${nextLabel}
             </button>
           </div>
@@ -1628,6 +1781,7 @@
       body.style.opacity = '0';
       body.style.transform = 'translateY(8px)';
       modal.style.display = 'flex';
+      leccionRenderizada = false;
 
       setTimeout(() => {
         body.innerHTML = buildLessonHTML(moduleKey, lessonNum);
@@ -1635,24 +1789,105 @@
         body.style.opacity = '1';
         body.style.transform = 'translateY(0)';
         document.querySelector('.modal-content').scrollTop = 0;
+        leccionRenderizada = true;
+        verificarFinalLeccion();          // si la lección cabe entera en pantalla, ya se vio completa
+        actualizarControlesLeccion();
       }, 50);
     }
 
+    // Marca la lección como completada y la guarda. No avanza: eso lo hace «Continuar» (continuarLeccion).
+    // Mientras no se sepa qué hay guardado (GET en curso o fallido) no hace nada: mandar el avance local, vacío, borraría el real.
     function completeLesson(moduleKey, lessonNum) {
+      if (!progresoListo) return false;
       if (!completed[moduleKey].includes(lessonNum)) {
         completed[moduleKey].push(lessonNum);
       }
       updateNodes(moduleKey);
       updateProgressChip(moduleKey);
       guardarProgresoModulos();
+      return true;
+    }
 
-      const total = 6;
-      if (lessonNum < total) {
-        showToast(`🔓 ¡Lección ${lessonNum + 1} desbloqueada!`);
-        setTimeout(() => openLesson(moduleKey, lessonNum + 1), 300);
+    // Desbloqueada = ya completada o la siguiente a la última completada (la misma regla que pinta los candados en updateNodes).
+    function leccionAccesible(moduleKey, lessonNum) {
+      const comp = completed[moduleKey];
+      const maxCompleted = comp.length > 0 ? Math.max(...comp) : 0;
+      return comp.includes(lessonNum) || lessonNum === maxCompleted + 1;
+    }
+
+    // El alumno «lee» la lección al llegar al final del texto (o si cabe entera sin desplazar).
+    function verificarFinalLeccion() {
+      if (!currentModule || !leccionRenderizada) return;
+      if (document.getElementById('lessonModal').style.display === 'none') return;
+      const mc = document.querySelector('#lessonModal .modal-content');
+      if (mc.scrollTop + mc.clientHeight >= mc.scrollHeight - 24) {
+        const clave = currentModule + ':' + currentLesson;
+        if (!leidas.has(clave)) { leidas.add(clave); actualizarControlesLeccion(); }
+      }
+    }
+
+    // Estado del check, del aviso y del botón «Continuar» de la lección abierta.
+    function actualizarControlesLeccion() {
+      const chk = document.getElementById('chkLeccion');
+      const btn = document.getElementById('btnContinuar');
+      const hint = document.getElementById('leccionHint');
+      if (!chk || !btn || !hint || !currentModule) return;
+      const hecha = completed[currentModule].includes(currentLesson);
+      const alFinal = leidas.has(currentModule + ':' + currentLesson);
+      hint.textContent = '';
+      if (hecha) {
+        chk.checked = true; chk.disabled = true;
+        hint.textContent = '✓ Lección completada';
+      } else if (progresoError) {
+        chk.checked = false; chk.disabled = true;
+        hint.textContent = 'No se pudo cargar tu progreso guardado. Recarga la página para poder completar lecciones.';
+      } else if (!progresoListo) {
+        chk.checked = false; chk.disabled = true;
+        const giro = document.createElement('span');
+        giro.className = 'spinner-mini';
+        giro.setAttribute('aria-hidden', 'true');
+        hint.appendChild(giro);
+        hint.appendChild(document.createTextNode('Cargando tu progreso guardado…'));
+      } else if (!alFinal) {
+        chk.checked = false; chk.disabled = true;
+        hint.textContent = 'Baja hasta el final de la lección para poder marcarla como completada.';
       } else {
+        chk.checked = false; chk.disabled = false;
+        hint.textContent = 'Marca la lección como completada para continuar.';
+      }
+      btn.setAttribute('aria-disabled', hecha ? 'false' : 'true');
+      btn.classList.toggle('is-disabled', !hecha);
+    }
+
+    // onchange del check: completa la lección abierta (solo si ya llegó al final y el progreso guardado ya cargó).
+    function marcarLeccionCompletada() {
+      const chk = document.getElementById('chkLeccion');
+      if (!chk || !chk.checked) { actualizarControlesLeccion(); return; }       // un check completado no se desmarca
+      const listaParaMarcar = leidas.has(currentModule + ':' + currentLesson);
+      // Bug 26: «desbloqueada» solo si la siguiente NO estaba ya completada (si ya la tenía hecha, no hay nada nuevo que avisar)
+      const siguienteYaCompletada = currentLesson < 6 && completed[currentModule].includes(currentLesson + 1);
+      const ok = listaParaMarcar && completeLesson(currentModule, currentLesson);
+      actualizarControlesLeccion();
+      if (ok && currentLesson < 6 && !siguienteYaCompletada) showToast(`¡Lección ${currentLesson + 1} desbloqueada!`, '🔓');   // Bug 24: el candado lo pone el icono del aviso, no el texto
+      // Bug 27: este es el momento en que el módulo queda terminado: se anuncia una sola vez (al pulsar «Completar módulo»)
+      if (ok && currentLesson === 6 && [1, 2, 3, 4, 5, 6].every(n => completed[currentModule].includes(n))) modulosPorAnunciar.add(currentModule);
+    }
+
+    // Módulos que el alumno acaba de terminar y aún no ha visto anunciados (Bug 27: repasar la última lección no vuelve a anunciarlo).
+    const modulosPorAnunciar = new Set();
+
+    // «Siguiente lección →» / «✓ Completar módulo»: solo avanza si la lección actual ya está completada (con su check).
+    function continuarLeccion() {
+      if (!currentModule || !completed[currentModule].includes(currentLesson)) {
+        showToast('Completa esta lección primero', '🔒');
+        return;
+      }
+      if (currentLesson < 6) {
+        openLesson(currentModule, currentLesson + 1);
+      } else {
+        const modulo = currentModule;
         closeLesson();
-        showToast(`🏆 ¡Módulo completado!`);
+        if (modulosPorAnunciar.delete(modulo)) showToast('¡Módulo completado!', '🏆');     // solo la primera vez
       }
     }
 
@@ -1684,22 +1919,60 @@
           lock.textContent = '🔒';
           node.appendChild(lock);
         }
+        etiquetarNodo(node);
       });
+    }
+
+    // Bug 28: cada nodo de lección es un botón para el teclado y para lectores de pantalla (Tab para llegar, Enter o Espacio para abrir).
+    // El nombre sale del subtítulo del propio nodo; el estado (completada / disponible / bloqueada) se actualiza con el progreso.
+    function etiquetarNodo(node) {
+      const col = node.closest('.node-col');
+      const linea = (col && col.querySelector('.sub-line') ? col.querySelector('.sub-line').textContent.trim() : '') || `Lección ${node.dataset.lesson}`;
+      const titulo = col && col.querySelector('.sub-title') ? col.querySelector('.sub-title').textContent.trim() : '';
+      const bloqueada = node.classList.contains('locked');
+      const estado = node.classList.contains('completed') ? 'completada' : bloqueada ? 'bloqueada, completa la lección anterior' : 'disponible';
+      node.setAttribute('role', 'button');
+      node.tabIndex = 0;
+      node.setAttribute('aria-label', `${linea}: ${titulo}, ${estado}`);
+      if (bloqueada) node.setAttribute('aria-disabled', 'true');
+      else node.removeAttribute('aria-disabled');
+    }
+    document.querySelectorAll('.lesson-cube').forEach(etiquetarNodo);
+
+    // Bug 22: el contador solo se escribe cuando el servidor ya respondió; antes dice «Cargando...» y, si falla, «Error al cargar».
+    // (Antes salía «0 / 6 completadas» desde el HTML aunque el alumno ya tuviera lecciones hechas.)
+    function textoProgreso(moduleKey) {
+      if (progresoError) return 'Error al cargar';
+      if (!progresoListo) return 'Cargando...';
+      return `${completed[moduleKey].length} / 6 completadas`;
     }
 
     function updateProgressChip(moduleKey) {
       const chip = document.getElementById(`prog-${moduleKey}`);
-      if (chip) chip.textContent = `${completed[moduleKey].length} / 6 completadas`;
+      if (chip) chip.textContent = textoProgreso(moduleKey);
     }
 
+    // Si hay una lección abierta mientras llega (o falla) el progreso, su contador se actualiza igual que los chips.
+    function refrescarContadorLeccion() {
+      const contador = document.getElementById('contadorLeccion');
+      if (!contador || !currentModule) return;
+      contador.textContent = textoProgreso(currentModule);
+      const barra = document.getElementById('barraLeccion');
+      if (barra) barra.style.width = `${(completed[currentModule].length / 6) * 100}%`;
+    }
+
+    let nodoAbiertoConTeclado = null;       // Bug 28: al cerrar la lección el foco vuelve al nodo que la abrió con el teclado
     function closeLesson() {
       const modal = document.getElementById('lessonModal');
       modal.style.opacity = '0';
       setTimeout(() => { modal.style.display = 'none'; modal.style.opacity = '1'; }, 200);
+      if (nodoAbiertoConTeclado) { nodoAbiertoConTeclado.focus({ preventScroll: true }); nodoAbiertoConTeclado = null; }
     }
 
-    function showToast(msg) {
+    // Bug 24: el icono del aviso (un solo emoji) va aparte del texto; antes el texto traía su propio candado y se veían dos.
+    function showToast(msg, icono = '🔓') {
       const toast = document.getElementById('unlockToast');
+      toast.querySelector('.toast-icon').textContent = icono;
       document.getElementById('toastMsg').textContent = msg;
       toast.classList.add('show');
       setTimeout(() => toast.classList.remove('show'), 3000);
@@ -1711,9 +1984,36 @@
       if (cube) {
         const moduleKey = cube.dataset.module;
         const lessonNum = parseInt(cube.dataset.lesson);
+        if (!leccionAccesible(moduleKey, lessonNum)) {      // con candado: el clic no abre la lección
+          if (progresoListo || progresoError) showToast('Completa la lección anterior primero', '🔒'); else showToast('Cargando tu progreso guardado…', '⏳');
+          return;
+        }
         openLesson(moduleKey, lessonNum);
       }
     });
+
+    // Bug 28: Enter o Espacio sobre un nodo de lección hacen lo mismo que el clic (abrir, o avisar si tiene candado).
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const cube = e.target.closest ? e.target.closest('.lesson-cube') : null;
+      if (!cube) return;
+      e.preventDefault();                                   // Espacio no debe desplazar la página de atrás
+      if (e.repeat) return;
+      cube.click();                                         // mismo camino que el clic con el ratón
+      if (document.getElementById('lessonModal').style.display === 'flex') {
+        nodoAbiertoConTeclado = cube;
+        document.getElementById('closeModalBtn').focus({ preventScroll: true });   // el foco entra a la lección (Enter/Espacio ya no reabren)
+      }
+    });
+
+    // Al desplazar la lección abierta: ¿ya llegó al final?
+    document.querySelector('#lessonModal .modal-content').addEventListener('scroll', verificarFinalLeccion, { passive: true });
+
+    // La rueda sobre el fondo oscuro no debe mover la página de atrás. La regla CSS de #lessonModal (overflow + overscroll-behavior)
+    // no la contiene en todos los Chromium; esto sí. Sobre la lección misma (.modal-content) el navegador ya se contiene solo.
+    document.getElementById('lessonModal').addEventListener('wheel', e => {
+      if (e.target === e.currentTarget) e.preventDefault();
+    }, { passive: false });
 
     document.getElementById('closeModalBtn').addEventListener('click', closeLesson);
     document.getElementById('lessonModal').addEventListener('click', function (e) {
@@ -1769,12 +2069,26 @@
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
         body: JSON.stringify({ completed })
+      }).then(r => {
+        // El servidor valida el avance (orden y una lección a la vez): si lo rechaza, manda el avance REAL y la pantalla vuelve a él
+        if (r.status !== 400) return;
+        return r.json().then(d => resincronizarProgreso(d && d.completed));
       }).catch(() => { /* si falla, no interrumpe al alumno; se reintenta en la próxima lección */ });
+    }
+
+    function resincronizarProgreso(real) {
+      moduleKeys.forEach(key => {
+        completed[key] = real && Array.isArray(real[key]) ? real[key] : [];
+        updateNodes(key);
+        updateProgressChip(key);
+      });
+      closeLesson();
+      showToast('Tu avance se sincronizó con el servidor: completa las lecciones en orden', '🔄');
     }
 
     (function cargarProgresoModulos() {
       fetch('/api/progreso-modulos', { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } })
-        .then(r => r.ok ? r.json() : { completed: null })
+        .then(r => r.ok ? r.json() : Promise.reject(new Error('progreso ' + r.status)))
         .then(d => {
           if (d.completed) {
             moduleKeys.forEach(key => {
@@ -1784,9 +2098,17 @@
           // Refresca la vista de cada módulo con el progreso ya aplicado
           // (si no había nada guardado, esto deja exactamente el mismo
           // estado inicial que ya se veía antes: lección 1 desbloqueada).
+          progresoListo = true;               // ya se sabe qué hay guardado: ahora sí se puede completar (y los contadores ya pueden mostrarse: Bug 22)
           moduleKeys.forEach(key => { updateNodes(key); updateProgressChip(key); });
+          refrescarContadorLeccion();
+          actualizarControlesLeccion();
+        }, () => {
+          progresoError = true;               // sin progreso fiable no se completa nada: así no se pisa el avance real
+          moduleKeys.forEach(updateProgressChip);   // Bug 22: «Error al cargar» en vez de un «0 / 6» inventado
+          refrescarContadorLeccion();
+          actualizarControlesLeccion();
         })
-        .catch(() => { /* sin progreso guardado o sin conexión: se queda como arrancaba antes */ });
+        .catch(() => { /* error al pintar: no interrumpe al alumno */ });
     })();
 
   </script>

@@ -82,14 +82,18 @@ router.get('/stats', async (req, res) => {
 
 /* ───────────────────────────────────────────
    DELETE /api/admin/users/:id
-   Elimina un usuario (no puede eliminarse a sí mismo)
+   Elimina un usuario. Un administrador NO puede eliminarse a sí mismo (Bug 32): 403.
+   El id debe ser un entero positivo escrito solo con dígitos («7abc» o «1e3» no valen).
    ─────────────────────────────────────────── */
 router.delete('/users/:id', async (req, res) => {
   try {
-    const userId = parseInt(req.params.id);
+    if (!/^\d{1,9}$/.test(req.params.id) || Number(req.params.id) < 1) {
+      return res.status(400).json({ error: 'ID de usuario inválido' });
+    }
+    const userId = Number(req.params.id);
 
-    if (userId === req.user.id) {
-      return res.status(400).json({ error: 'No puedes eliminar tu propia cuenta' });
+    if (userId === Number(req.user.id)) {
+      return res.status(403).json({ error: 'No puedes eliminarte a ti mismo' });
     }
 
     // Eliminar registros relacionados primero
@@ -106,11 +110,15 @@ router.delete('/users/:id', async (req, res) => {
 
 /* ───────────────────────────────────────────
    PUT /api/admin/users/:id/role
-   Cambia el rol de un usuario
+   Cambia el rol de un usuario.
+   El id debe ser un entero positivo escrito solo con dígitos: «7abc» ya no se lee como 7 (parseInt lo aceptaba): 400 «ID inválido».
    ─────────────────────────────────────────── */
 router.put('/users/:id/role', async (req, res) => {
   try {
-    const userId = parseInt(req.params.id);
+    if (!/^\d{1,9}$/.test(req.params.id) || Number(req.params.id) < 1) {
+      return res.status(400).json({ error: 'ID inválido' });
+    }
+    const userId = Number(req.params.id);
     const { rol_nombre } = req.body;
 
     if (userId === req.user.id) {

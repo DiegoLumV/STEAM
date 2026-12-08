@@ -3,12 +3,14 @@
 
 <head>
   <meta charset="UTF-8" />
+  <script src="/seguridad.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="./Css/styles.css">
   <link rel="stylesheet" href="./Css/steam-theme.css">
   <link rel="stylesheet" href="./Css/dashboard-classroom.css">
   <link rel="icon" href="img/icon.png">
   <title>Mi Dashboard · STEAM</title>
+  <meta name="robots" content="noindex, nofollow">
   <style>
     .dx-row {
       display: flex;
@@ -61,6 +63,30 @@
       color: var(--text-muted);
       line-height: 1.5;
     }
+    /* Ajustes del perfil (Bug 12) */
+    .aj-tarjeta { padding: 28px; max-width: 760px; }
+    .aj-titulo { font-family: 'Syne', sans-serif; margin: 0; }
+    .aj-ayuda { color: var(--text-muted); font-size: 13px; margin: 6px 0 22px; }
+    .aj-form { padding: 20px 0; border-top: 1px solid rgba(35, 78, 64, 0.12); }
+    .aj-form h3 { font-family: 'Syne', sans-serif; font-size: 16px; margin: 0 0 14px; color: var(--text-dark); }
+    .aj-fila { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+    @media (max-width: 560px) { .aj-fila { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+    .aj-campo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .aj-campo label, .aj-etiqueta { font-size: 12.5px; font-weight: 600; color: var(--text-dark); }
+    .aj-opcional { font-weight: 400; color: var(--text-muted); }
+    .aj-campo input, .aj-campo select {
+      width: 100%; box-sizing: border-box; padding: 10px 12px; font: inherit; font-size: 13.5px;
+      color: var(--text-dark); background: #fff; border: 1.5px solid #d6ddd2; border-radius: 10px;
+    }
+    .aj-campo input:focus, .aj-campo select:focus { outline: none; border-color: #234e40; box-shadow: 0 0 0 3px rgba(35, 78, 64, 0.12); }
+    .aj-solo-lectura { font-size: 13.5px; color: var(--text-dark); padding: 10px 12px; background: rgba(35, 78, 64, 0.05); border-radius: 10px; overflow-wrap: anywhere; }
+    .aj-pista { font-size: 11.5px; color: var(--text-muted); }
+    .aj-casilla { display: flex; gap: 10px; align-items: flex-start; font-size: 12.5px; line-height: 1.5; color: var(--text-dark); margin: 4px 0 14px; cursor: pointer; }
+    .aj-casilla input { margin-top: 3px; flex: none; }
+    .aj-msg { min-height: 1.4em; margin: 0 0 12px; font-size: 13px; color: var(--text-muted); }
+    .aj-msg.ok { color: #166534; font-weight: 600; }
+    .aj-msg.error { color: #b24b32; font-weight: 600; }
+    .aj-form button[disabled] { opacity: 0.6; cursor: progress; }
   </style>
 </head>
 
@@ -117,6 +143,12 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
             </span>
             <span>Mi perfil</span>
+          </button>
+          <button class="nav-item-btn" data-tab="tab-ajustes" id="nav-ajustes">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            </span>
+            <span>Ajustes</span>
           </button>
         </div>
 
@@ -203,6 +235,11 @@
 
       <!-- CONTENIDO PRINCIPAL -->
       <main class="classroom-content">
+        <!-- Bug 29: si algo no carga (red caída o servidor lento) se avisa aquí, con botón para volver a intentar -->
+        <div id="dashError" class="dash-error" role="alert" hidden>
+          <span>No se pudo cargar. Revisa tu conexión e inténtalo de nuevo.</span>
+          <button type="button" id="btnReintentarDash" class="btn-reintentar">Reintentar</button>
+        </div>
         <!-- VISTA 1: INICIO PERSONAL -->
         <section class="dash-view active" id="tab-inicio">
           <div class="classroom-hero-banner">
@@ -451,6 +488,89 @@
             <p style="color:var(--text-muted);font-size:13px;margin-bottom:24px;">Información académica registrada en la plataforma</p>
             <div id="alumnoProfileDetails" style="font-size:13px;color:var(--text-dark);line-height:1.8;">
               Cargando perfil…
+            </div>
+          </div>
+        </section>
+
+        <!-- Ajustes del perfil (Bug 12): editar mis datos, cambiar la contraseña y cerrar sesión -->
+        <section class="dash-view" id="tab-ajustes">
+          <div class="classroom-table-card aj-tarjeta">
+            <h2 class="aj-titulo">Ajustes</h2>
+            <p class="aj-ayuda">Edita tu información, cambia tu contraseña o cierra sesión.</p>
+
+            <form id="formAjustesPerfil" class="aj-form" novalidate>
+              <h3>Mis datos</h3>
+              <div class="aj-campo">
+                <label for="ajNombre">Nombre completo</label>
+                <input type="text" id="ajNombre" maxlength="150" autocomplete="name" required>
+              </div>
+              <div class="aj-campo">
+                <span class="aj-etiqueta">Correo electrónico</span>
+                <span id="ajCorreo" class="aj-solo-lectura">—</span>
+                <small class="aj-pista">El correo es tu usuario y no se cambia desde aquí.</small>
+              </div>
+              <div class="aj-fila">
+                <div class="aj-campo">
+                  <label for="ajEdad">Edad <span class="aj-opcional">(opcional)</span></label>
+                  <input type="number" id="ajEdad" inputmode="numeric" autocomplete="off">
+                </div>
+                <div class="aj-campo">
+                  <label for="ajGenero">Género <span class="aj-opcional">(opcional)</span></label>
+                  <input type="text" id="ajGenero" list="ajGeneroOpciones" maxlength="50" autocomplete="off">
+                  <datalist id="ajGeneroOpciones">
+                    <option value="Femenino"></option>
+                    <option value="Masculino"></option>
+                    <option value="No binario"></option>
+                    <option value="Prefiero no decirlo"></option>
+                  </datalist>
+                </div>
+              </div>
+              <div class="aj-campo">
+                <label for="ajCarrera">Carrera / Especialidad <span class="aj-opcional">(opcional)</span></label>
+                <select id="ajCarrera">
+                  <option value="">Prefiero no indicarla</option>
+                  <option value="Ingeniería en Tecnologías de la Información">Ingeniería en Tecnologías de la Información</option>
+                  <option value="Ingeniería Mecatrónica">Ingeniería Mecatrónica</option>
+                  <option value="Ingeniería en Sistemas Computacionales">Ingeniería en Sistemas Computacionales</option>
+                  <option value="Ingeniería Industrial">Ingeniería Industrial</option>
+                  <option value="Ingeniería Biomédica">Ingeniería Biomédica</option>
+                  <option value="Licenciatura en Administración y Gestión">Licenciatura en Administración y Gestión</option>
+                  <option value="otra">Otra carrera (especificar)</option>
+                </select>
+                <input type="text" id="ajCarreraOtra" maxlength="150" placeholder="Escribe el nombre de tu carrera" style="display:none;margin-top:8px;">
+              </div>
+              <label class="aj-casilla" for="ajConsentimiento">
+                <input type="checkbox" id="ajConsentimiento">
+                <span>Autorizo compartir mis datos académicos y de desempeño con mis docentes y la institución para seguimiento pedagógico. Puedes cambiar esta decisión cuando quieras.</span>
+              </label>
+              <p id="ajPerfilMsg" class="aj-msg" role="status" aria-live="polite"></p>
+              <button type="submit" id="btnGuardarPerfil" class="btn-classroom-primary">Guardar cambios</button>
+            </form>
+
+            <form id="formAjustesPassword" class="aj-form" novalidate>
+              <h3>Cambiar contraseña</h3>
+              <div class="aj-campo">
+                <label for="ajPassActual">Contraseña actual</label>
+                <input type="password" id="ajPassActual" autocomplete="current-password">
+              </div>
+              <div class="aj-fila">
+                <div class="aj-campo">
+                  <label for="ajPassNueva">Contraseña nueva</label>
+                  <input type="password" id="ajPassNueva" autocomplete="new-password" placeholder="Mínimo 8 caracteres">
+                </div>
+                <div class="aj-campo">
+                  <label for="ajPassConfirmar">Repite la contraseña nueva</label>
+                  <input type="password" id="ajPassConfirmar" autocomplete="new-password">
+                </div>
+              </div>
+              <p id="ajPasswordMsg" class="aj-msg" role="status" aria-live="polite"></p>
+              <button type="submit" id="btnCambiarPassword" class="btn-classroom-primary">Cambiar contraseña</button>
+            </form>
+
+            <div class="aj-form">
+              <h3>Sesión</h3>
+              <p class="aj-ayuda" style="margin:0 0 12px;">Al cerrar sesión tendrás que iniciar de nuevo para volver a entrar.</p>
+              <button type="button" id="btnAjustesLogout" class="btn-classroom-ghost">Cerrar sesión</button>
             </div>
           </div>
         </section>

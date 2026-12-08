@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="description" content="Conecta ciencia, tecnología, ingeniería, arte y matemáticas a través de proyectos. Explora, experimenta y construye tu aprendizaje."><title>STEAM · Conecta ideas, crea soluciones</title><link rel="stylesheet" href="./Css/styles.css"><link rel="stylesheet" href="./Css/inicio.css">
+<head><meta charset="UTF-8"><script src="/seguridad.js"></script><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="description" content="Conecta ciencia, tecnología, ingeniería, arte y matemáticas a través de proyectos. Explora, experimenta y construye tu aprendizaje."><title>STEAM · Conecta ideas, crea soluciones</title><link rel="canonical" href="https://homelab.tail626100.ts.net/"><link rel="stylesheet" href="./Css/styles.css"><link rel="stylesheet" href="./Css/inicio.css">
 <!-- Oculta el título y la descripción mientras arrancan sus animaciones (scripts/inicio-animaciones.js); el CSS los muestra solos a los 2.5 s si el script fallara -->
 <script>document.documentElement.classList.add('escritura-pendiente')</script>
 <!-- Google Identity Services -->
@@ -160,13 +160,44 @@
           <label for="regPassword">Contraseña</label>
           <div class="auth-input">
             <svg class="auth-icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            <input type="password" id="regPassword" placeholder="Mínimo 6 caracteres" required minlength="6"
+            <input type="password" id="regPassword" placeholder="Mínimo 8 caracteres" required minlength="8"
               autocomplete="new-password">
             <button type="button" class="auth-ver-clave" data-para="regPassword" aria-label="Mostrar contraseña" aria-pressed="false">
               <svg class="ojo-abierto" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
               <svg class="ojo-cerrado" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.4 10.4 0 0 1 12 5c7 0 10 7 10 7a13.2 13.2 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.39-1.61"/><path d="M2 2l20 20"/></svg>
             </button>
           </div>
+        </div>
+        <!-- Datos del perfil: los tres son opcionales (se pueden completar o cambiar después en Ajustes) -->
+        <div class="auth-row-edad-genero">
+          <div class="auth-field">
+            <label for="regEdad">Edad <span class="campo-opcional">(opcional)</span></label>
+            <input type="number" id="regEdad" inputmode="numeric" placeholder="Ej. 21" autocomplete="off">
+          </div>
+          <div class="auth-field">
+            <label for="regGenero">Género <span class="campo-opcional">(opcional)</span></label>
+            <input type="text" id="regGenero" list="regGeneroOpciones" maxlength="50" placeholder="Ej. Femenino" autocomplete="off">
+            <datalist id="regGeneroOpciones">
+              <option value="Femenino"></option>
+              <option value="Masculino"></option>
+              <option value="No binario"></option>
+              <option value="Prefiero no decirlo"></option>
+            </datalist>
+          </div>
+        </div>
+        <div class="auth-field">
+          <label for="regCarrera">Carrera / Especialidad <span class="campo-opcional">(opcional)</span></label>
+          <select id="regCarrera" class="auth-select">
+            <option value="" selected>Prefiero no indicarla</option>
+            <option value="Ingeniería en Tecnologías de la Información">Ingeniería en Tecnologías de la Información</option>
+            <option value="Ingeniería Mecatrónica">Ingeniería Mecatrónica</option>
+            <option value="Ingeniería en Sistemas Computacionales">Ingeniería en Sistemas Computacionales</option>
+            <option value="Ingeniería Industrial">Ingeniería Industrial</option>
+            <option value="Ingeniería Biomédica">Ingeniería Biomédica</option>
+            <option value="Licenciatura en Administración y Gestión">Licenciatura en Administración y Gestión</option>
+            <option value="otra">Otra carrera (especificar)</option>
+          </select>
+          <input type="text" id="regCarreraOtra" maxlength="150" placeholder="Escribe el nombre de tu carrera" style="display: none; margin-top: 8px;">
         </div>
         <div id="regError" class="auth-error" hidden></div>
         <button type="submit" class="auth-submit" id="btnRegister">
@@ -208,20 +239,28 @@
             <div class="google-profile-email" id="googleUserEmail">usuario@ejemplo.com</div>
           </div>
         </div>
-        <div class="google-profile-meta">
-          <div class="google-meta-item">
-            <span class="meta-label">Edad:</span>
-            <span class="meta-val" id="googleProfileEdad">No disponible</span>
-          </div>
-          <div class="google-meta-item">
-            <span class="meta-label">Género:</span>
-            <span class="meta-val" id="googleProfileGenero">No disponible</span>
-          </div>
-        </div>
       </div>
 
       <form id="formGoogleComplete" class="auth-form">
-        <!-- Único campo manual requerido: Carrera -->
+        <!-- Edad y género: Google no los comparte con los permisos básicos, así que se escriben a mano (opcionales) -->
+        <div class="auth-row-edad-genero">
+          <div class="auth-field">
+            <label for="googleRegEdad">Edad</label>
+            <input type="number" id="googleRegEdad" inputmode="numeric" placeholder="No compartido por Google" autocomplete="off">
+          </div>
+          <div class="auth-field">
+            <label for="googleRegGenero">Género</label>
+            <input type="text" id="googleRegGenero" list="googleGeneroOpciones" maxlength="50" placeholder="No compartido por Google" autocomplete="off">
+            <datalist id="googleGeneroOpciones">
+              <option value="Femenino"></option>
+              <option value="Masculino"></option>
+              <option value="No binario"></option>
+              <option value="Prefiero no decirlo"></option>
+            </datalist>
+          </div>
+        </div>
+        <small class="field-hint" style="margin:-6px 0 10px">Opcional: puedes escribirlos tú si Google no los compartió.</small>
+        <!-- Campo requerido: Carrera -->
         <div class="auth-field">
           <label for="googleRegCarrera">Carrera / Programa académico <span style="color: #b24b32;">*</span></label>
           <select id="googleRegCarrera" class="auth-select" required>

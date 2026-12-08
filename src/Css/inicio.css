@@ -293,3 +293,17 @@ html.auth-cambiando::after{content:"";position:fixed;inset:0;z-index:999;backgro
 .steam-home .auth-input.sacudir,.steam-home select.sacudir{animation:steam-sacudir .4s cubic-bezier(.36,.07,.19,.97)}
 /* Edge agrega su propio ojo a los campos de contraseña; se oculta para que solo quede el nuestro */
 .steam-home .auth-input input::-ms-reveal,.steam-home .auth-input input::-ms-clear{display:none}
+/* Bug 19 · celular (≤600px): sin scroll horizontal (las tarjetas entraban 36px «desde la derecha» y ensanchaban la página)
+   y controles táctiles de al menos 32px */
+@media(max-width:600px){
+.steam-home{overflow-x:clip}
+.home-hero,.approach,.journey-grid{grid-template-columns:minmax(0,1fr)}
+.home-actions{flex-wrap:wrap}
+.letter-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.art-arrow{font-size:64px}
+.revelar.revelar-derecha:not(.visible),.revelar.revelar-derecha.desde-arriba:not(.visible){transform:translateY(16px)}
+.steam-home .auth-close{min-width:40px;min-height:40px}
+.steam-home .auth-switch{display:inline-block;padding:9px 6px;min-height:36px}
+.home-footer a[href="#contenido"]{display:inline-block;padding:9px 0}
+.home-actions .text-link{display:inline-block;padding:10px 0}
+}

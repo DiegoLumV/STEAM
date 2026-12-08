@@ -5,6 +5,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Constructor de Casa · STEAM</title>
+  <meta name="description" content="Simulador 3D para diseñar y construir tu casa: excavación, cimentación, muros, techos y cálculo de materiales.">
+  <link rel="canonical" href="https://homelab.tail626100.ts.net/sandbox.html">
   <link rel="stylesheet" href="./Css/casa.css">
   <script>
     const urlParams = new URLSearchParams(window.location.search);
@@ -32,9 +34,6 @@
     <span class="logo">🏗</span>
     <span class="title">Constructor de Casa</span>
     <div class="sep"></div>
-    <div id="objetivo-badge">
-      🎨 <strong>Objetivo:</strong> Diseña una vivienda para un habitante tranquilo que prioriza su salud emocional
-    </div>
     <div id="opening-counters" style="display:flex;gap:8px;align-items:center;font-size:11px;">
       <span>🚪 0/2</span><span>🪟 0/3</span>
     </div>
@@ -44,7 +43,7 @@
     <button class="btn" onclick="openMatematicasModalGuarded()" id="btnMatematicas">📐 Calcular Área</button>
     <button class="btn" onclick="openExcavacionModal()" id="btnExcavacion"
       title="Etapa 1: Excavación y preparación del terreno">⛏️ Excavación</button>
-    <button class="btn" onclick="openConcretoModal()" id="btnStorm" disabled style="opacity:0.45"
+    <button class="btn" onclick="openConcretoModal()" id="btnConcreto" disabled style="opacity:0.45"
       title="Completa primero Calcular Área">🪨 Crear Concreto</button>
     <button class="btn" onclick="openWallBuilder()" id="btnWall" disabled style="opacity:0.45"
       title="Crea el concreto primero">🧱 Construir</button>
@@ -58,6 +57,11 @@
     <button class="btn" id="btnTutorial" onclick="window.startTutorial && window.startTutorial()"
       title="Ver tutorial interactivo">ℹ️ Ayuda</button>
   </div>
+
+  <!-- Objetivo de la actividad: flotante bajo la barra superior (dentro de ella quedaba en una columna de 77 px, porque la barra ya desborda) -->
+    <div id="objetivo-badge">
+      🎨 <strong>Objetivo:</strong> Diseña una vivienda para un habitante tranquilo que prioriza su salud emocional
+    </div>
 
   <!-- F4a · Botón del editor de plano: flotante (no va en la barra superior, que ya desborda a 1280 px y empujaría «Rayos X» fuera de pantalla) -->
   <button class="btn" onclick="openPlanoEditor()" id="btnPlano"

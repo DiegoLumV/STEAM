@@ -73,7 +73,7 @@ test('L3 · scroll: la rueda mueve la lección y no la página de atrás, ni al 
   expect(e.pagina).toBe(antes.pagina);                                                   // antes: se desplazaba (hasta miles de px)
   expect(e.main).toBe(antes.main);
 
-  await rueda(page, 4, -300);                                                            // subir responde de inmediato
+  await rueda(page, Math.ceil(e.max / 300), -300);                                       // subir responde de inmediato (las vueltas necesarias según lo larga que sea la lección: Bug 3 añadió «Referencias y fuentes»)
   e = await estado(page);
   expect(e.modal).toBe(0);
   expect(e.pagina).toBe(antes.pagina);
@@ -87,6 +87,24 @@ test('L3 · scroll: la rueda mueve la lección y no la página de atrás, ni al 
   await page.keyboard.press('Escape');                                                   // al cerrar, la página sigue donde estaba
   await expect(page.locator('#lessonModal')).toBeHidden();
   expect((await estado(page)).pagina).toBe(antes.pagina);
+  expect(errores).toEqual([]);
+});
+
+test('L3b · scroll: aunque el navegador no contenga el desplazamiento del fondo (regla CSS anulada), la rueda sobre el fondo oscuro no mueve la página', async ({ page }) => {
+  const errores = await abrirLecciones(page);
+  // Algunos Chromium (p. ej. el que trae Playwright en Windows) no contienen con overflow/overscroll-behavior el scroll del fondo del modal.
+  await page.addStyleTag({ content: '#lessonModal { overflow: visible !important; overscroll-behavior: auto !important; }' });
+  await page.evaluate(() => window.scrollTo(0, 300));
+  await page.waitForTimeout(800);
+  const antes = await estado(page);
+  await abrirLeccion(page, 'intro', 1);
+  expect(await page.evaluate(() => document.elementFromPoint(40, 500)?.id)).toBe('lessonModal');   // el cursor está sobre el fondo oscuro
+  await page.mouse.move(40, 500);
+  await rueda(page, 4, 300);
+  const e = await estado(page);
+  expect(e.pagina).toBe(antes.pagina);
+  expect(e.main).toBe(antes.main);
+  expect(e.modal).toBe(0);
   expect(errores).toEqual([]);
 });
 

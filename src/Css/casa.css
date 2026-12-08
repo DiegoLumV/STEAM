@@ -90,21 +90,36 @@ body.day-mode::after {
   flex: 1;
 }
 
-/* badge morado que muestra el objetivo de la actividad */
+/* badge morado que muestra el objetivo de la actividad.
+   Flota debajo de la barra superior y del aviso de posición #xinfo (top 60 px + ~30 px de alto = 90 px), entre el catálogo
+   (izquierda) y el botón «Plano» (derecha): la barra ya desborda (sus botones suman ~1430 px), así que dentro de ella el texto
+   se partía en una columna de 77 px. Aquí ocupa el ancho libre de esa franja: una línea en pantallas anchas, dos en las
+   angostas y, si aun así no cupiera, se corta con «…». Con un objeto seleccionado #xinfo ocupa el centro de arriba, por eso
+   el badge baja a 98 px (los 58 px de antes + 40): así nunca se tocan. Sin clics (no tapa la escena). */
 #objetivo-badge {
+  position: fixed;
+  top: 98px;                      /* 40 px más abajo que justo bajo la barra (58 px): deja libre el aviso de posición #xinfo (60–90 px) */
+  left: 172px;                    /* catálogo: left 14 px + 148 px de ancho + 10 px de aire */
+  right: 262px;                   /* botón «Plano»: right 176 px + ~78 px de ancho + 8 px de aire */
+  margin: 0 auto;                 /* con width fit-content, centra el badge dentro de la franja */
+  width: fit-content;
+  max-width: 560px;
+  z-index: 20;
+  pointer-events: none;
   background: rgba(180, 100, 255, .12);
   border: 1px solid rgba(180, 100, 255, .30);
   border-radius: 14px;
-  padding: 4px 12px;
+  padding: 8px 18px;              /* Bug 2: antes 4px 12px, el texto quedaba apretado contra el borde */
+  text-align: center;             /* Bug 2: con 2 líneas, el renglón corto quedaba pegado a la izquierda */
   color: rgba(210, 170, 255, .85);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: .03em;
-  max-width: 320px;
   white-space: normal;
-  overflow: visible;
-  text-overflow: unset;
-  line-height: 1.35;
-  flex-shrink: 1;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 #objetivo-badge strong {
@@ -3422,11 +3437,12 @@ body:has(#measure-panel) #aviso-colocacion {
   }
 }
 
-/* Botón «Plano»: flotante, siempre visible, en la zona libre bajo la barra superior (arriba a la derecha). */
+/* Botón «Plano»: flotante, siempre visible, bajo la barra superior y a la izquierda del panel «Colocados» (que ocupa
+   right:14px + 148px de ancho): así no tapa su título ni su lista, esté visible o no. */
 #btnPlano {
   position: fixed;
   top: 62px;
-  right: 14px;
+  right: 176px;
   z-index: 30;
   box-shadow: 0 4px 16px rgba(0, 0, 0, .4);
 }

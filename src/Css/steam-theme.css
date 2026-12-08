@@ -226,7 +226,21 @@ body {
 }
 
 .lesson-cube.locked .lesson-num {
-  color: #a9b9a8;
+  color: var(--text-muted);       /* Bug 13: #a9b9a8 sobre #eae9e3 daba 1.7:1; ahora ≥ 4.5:1 */
+}
+
+/* Bug 13: el dorado del módulo 1 (#c29540) daba 2.7:1 con el número en blanco (completada) y sobre blanco (en curso).
+   Solo se oscurece el relleno y el texto de los círculos: el resto del módulo conserva su color. */
+.intro .lesson-cube.next-up .lesson-num,
+.intro .lesson-cube.next-up .lesson-label {
+  color: #7a5800;
+}
+.intro .lesson-cube.completed {
+  background: #8a6410;
+  border-color: #8a6410;
+}
+.intro .lesson-cube.completed .check-icon {
+  color: #8a6410;
 }
 
 /* ── 8. Modal overlays ── */
@@ -1013,6 +1027,34 @@ tbody td {
   border-top: 1px solid #d6ddd2;
 }
 
+/* Referencias y fuentes al final de cada lección (Bug 3) */
+.lesson-referencias {
+  margin: 8px 0 24px;
+  padding: 18px 22px;
+  background: var(--surface-2);
+  border: 1px solid rgba(35, 78, 64, 0.12);
+  border-radius: 16px;
+}
+
+.lesson-referencias h2 {
+  font-size: 0.95rem;
+  margin: 0 0 10px;
+  color: var(--text-dark);
+}
+
+.lesson-referencias ol {
+  margin: 0;
+  padding-left: 22px;
+}
+
+.lesson-referencias li {
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+
 .tip-box {
   border-radius: 12px;
 }
@@ -1193,4 +1235,185 @@ select.form-select:focus {
 .calif-input:focus {
   border-color: #234e40;
   outline: none;
+}
+
+/* ── Lecciones: se completa con el check antes de «Continuar» (bugs 10 y 11) ── */
+.lesson-nav-footer {
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.lesson-check-wrap {
+  flex: 1 1 260px;
+  min-width: 220px;
+  text-align: center;
+}
+
+.lesson-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dark);
+  cursor: pointer;
+}
+
+.lesson-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: #234e40;
+  cursor: pointer;
+}
+
+.lesson-check input:disabled {
+  cursor: not-allowed;
+}
+
+.lesson-hint {
+  margin: 6px 0 0;
+  min-height: 1.4em;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.btn-primary.is-disabled,
+.btn-primary.is-disabled:hover {
+  opacity: 0.45;
+  filter: grayscale(0.4);
+  cursor: not-allowed;
+  transform: none;
+}
+
+.spinner-mini {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 6px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -1px;
+  animation: giro-mini 0.8s linear infinite;
+}
+
+@keyframes giro-mini {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner-mini { animation: none; }
+}
+
+/* ══════════════════════════════════════════
+   Bug 19 · celular: learn, cuestionario y mis-calificaciones
+   Su barra lateral (.sidebar, 210 px fijos) dejaba unos 165 px al contenido en un teléfono. Hasta 768 px pasa a ser una franja de
+   navegación horizontal (con su propio scroll) pegada arriba, y el contenido usa todo el ancho.
+   ══════════════════════════════════════════ */
+@media (max-width: 768px) {
+  body:has(> .sidebar) {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-right: 0;
+    border-bottom: 1px solid #d6ddd2;
+    scrollbar-width: none;
+  }
+
+  .sidebar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sidebar .logo-block {
+    flex: none;
+    margin: 0;
+    padding: 0 8px 0 0;
+    border-bottom: 0;
+  }
+
+  .sidebar .logo-block .steam-wordmark {
+    padding: 8px 0;
+  }
+
+  .sidebar .nav-label,
+  .sidebar > div[style*="flex:1"] {
+    display: none;
+  }
+
+  .sidebar > a {
+    flex: none;
+  }
+
+  .sidebar .nav-btn {
+    width: auto;
+    flex: none;
+    white-space: nowrap;
+    min-height: 40px;
+    padding: 8px 14px;
+  }
+
+  #sidebar-user-learn {
+    flex: none;
+    white-space: nowrap;
+    padding: 0 8px !important;
+  }
+
+  .learn-topbar {
+    position: static;
+    padding: 0 16px;
+  }
+
+  .module-section {
+    padding: 32px 16px 28px;
+    scroll-margin-top: 60px;
+  }
+}
+
+/* Bug 29 · botón «Reintentar» de las zonas que no pudieron cargar */
+.btn-reintentar {
+  margin-left: 8px;
+  padding: 8px 16px;
+  min-height: 36px;
+  border: 1.5px solid #234e40;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #234e40;
+  font: 600 13px 'Inter', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.btn-reintentar:hover {
+  background: #234e40;
+  color: #ffffff;
+}
+
+.dash-error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid rgba(178, 75, 50, 0.3);
+  border-radius: 12px;
+  background: #fbeee9;
+  color: #7a2d1a;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dash-error[hidden] {
+  display: none;
 }

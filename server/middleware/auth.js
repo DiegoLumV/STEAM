@@ -1,7 +1,19 @@
 import jwt from 'jsonwebtoken';
 import { query } from '../db.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'casasteam_fallback_secret';
+// El secreto de firma de JWT es obligatorio: no hay valor por defecto.
+if (!process.env.JWT_SECRET) {
+  console.error('FATAL: JWT_SECRET no está en .env. El servidor no puede arrancar sin él.');
+  process.exit(1);
+}
+if (process.env.JWT_SECRET.length < 32) {
+  console.error(
+    `FATAL: JWT_SECRET debe tener al menos 32 caracteres (tiene ${process.env.JWT_SECRET.length}). ` +
+    `Genera uno con: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
+  );
+  process.exit(1);
+}
+const JWT_SECRET = process.env.JWT_SECRET;
 
 /**
  * Verifica que el request tenga un JWT válido.

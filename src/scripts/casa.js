@@ -625,8 +625,8 @@ function enforceBlockCollision(node) {
 function unlockPhase1() {
   // Desbloquea Crear Concreto despues de Matematicas
   buildPhase = 1;
-  const btnStorm = document.getElementById('btnStorm');
-  if (btnStorm) { btnStorm.disabled = false; btnStorm.style.opacity = ''; btnStorm.title = ''; }
+  const btnConcreto = document.getElementById('btnConcreto');
+  if (btnConcreto) { btnConcreto.disabled = false; btnConcreto.style.opacity = ''; btnConcreto.title = ''; }
   setTip('Matematicas completadas! Ahora crea el concreto con el boton Crear Concreto');
 }
 function unlockPhase2() {
@@ -662,7 +662,7 @@ function aplicarEstadoBotonesEtapas() {
     b.style.opacity = habilitado ? '' : '0.45';
     b.title = habilitado ? '' : titulo;
   };
-  fijar('btnStorm', !slab && (modoLibreActivo || buildPhase >= 1),
+  fijar('btnConcreto', !slab && (modoLibreActivo || buildPhase >= 1),
     slab ? '🪨 Ya tienes el concreto creado. Elimínalo primero para poder crearlo de nuevo.' : 'Completa primero Calcular Área');
   fijar('btnWall', modoLibreActivo || concretoUnlocked, 'Crea el concreto primero');
   if (modoLibreActivo || buildPhase >= 4) {
@@ -1953,8 +1953,8 @@ function deleteConcreto(id) {
   node.dispose();
   objList = objList.filter(o => o.id !== id);
   // Re-habilitar el botón Crear Concreto
-  const btnStorm = document.getElementById('btnStorm');
-  if (btnStorm) { btnStorm.disabled = false; btnStorm.style.opacity = ''; btnStorm.title = ''; }
+  const btnConcreto = document.getElementById('btnConcreto');
+  if (btnConcreto) { btnConcreto.disabled = false; btnConcreto.style.opacity = ''; btnConcreto.title = ''; }
   // Bloquear Construir y Programar de nuevo
   concretoUnlocked = false;
   buildPhase = 1; // matematicas ya validadas
@@ -2251,11 +2251,11 @@ function concretoFinalizar() {
   updateObjListUI();
   selectObject(root);
   // Deshabilitar el botón Crear Concreto hasta que se elimine la losa
-  const btnStormCreate = document.getElementById('btnStorm');
-  if (btnStormCreate) {
-    btnStormCreate.disabled = true;
-    btnStormCreate.style.opacity = '0.45';
-    btnStormCreate.title = '🪨 Ya tienes el concreto creado. Elimínalo primero para poder crearlo de nuevo.';
+  const btnConcretoCreate = document.getElementById('btnConcreto');
+  if (btnConcretoCreate) {
+    btnConcretoCreate.disabled = true;
+    btnConcretoCreate.style.opacity = '0.45';
+    btnConcretoCreate.title = '🪨 Ya tienes el concreto creado. Elimínalo primero para poder crearlo de nuevo.';
   }
   unlockPhase2();
   closeConcretoModal();
@@ -2318,10 +2318,12 @@ const BLOCK_META = {
 
 function openProgramar() {
   if (buildPhase < 4 && !modoLibreActivo) {
-    const walls = countWalls();
-    const remaining = 4 - walls;
-    showLockedMessage('🔒 Necesitas construir al menos 4 paredes para desbloquear la programación. Te faltan ' + remaining + ' pared(es).');
-    return;
+    const remaining = 4 - countWalls();
+    if (remaining > 0) {
+      showLockedMessage('🔒 Necesitas construir al menos 4 paredes para desbloquear la programación. Te faltan ' + remaining + ' pared(es).');
+      return;
+    }
+    unlockAll(); // ya hay 4 paredes o más (duplicadas, del plano o cargadas) y la fase se había quedado atrás: se pone al día
   }
   document.getElementById('prog-overlay').classList.add('open');
   setupProgDragListeners();
@@ -4533,6 +4535,24 @@ function closeMatematicasModal(e) {
 const MAT_CORRECT = { perimetro: 80, area: 400, volumen: 6000 };
 const MAT_UNITS = { perimetro: 'm', area: 'm2', volumen: 'm3' };
 
+// Calcular Área y Crear Concreto: los campos son type=number, que por defecto admite «e», «+» y «-». Solo se dejan pasar dígitos y un
+// punto decimal (teclado, y también pegar, arrastrar o IME, que llegan por beforeinput). Los atajos (Ctrl+C, flechas, Tab, borrar...) no se tocan.
+(function limitarCamposNumericos() {
+  const esCampo = t => t instanceof HTMLInputElement && t.type === 'number' && !!t.closest('#matematicas-modal, #concreto-modal');
+  const hayPunto = el => el.value.includes('.') || el.validity.badInput;   // badInput: hay texto a medias (p. ej. «1.») que value no muestra
+  document.addEventListener('keydown', e => {
+    if (!esCampo(e.target) || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
+    if (!(/[0-9]/.test(e.key) || (e.key === '.' && !hayPunto(e.target)))) e.preventDefault();
+  }, true);
+  document.addEventListener('beforeinput', e => {
+    if (!esCampo(e.target)) return;
+    const texto = e.data ?? e.dataTransfer?.getData('text/plain');
+    if (typeof texto !== 'string') return;
+    const puntos = (texto.match(/\./g) || []).length;
+    if (!/^[0-9.]*$/.test(texto) || puntos > 1 || (puntos && hayPunto(e.target))) e.preventDefault();
+  }, true);
+})();
+
 function validarMatematicas() {
   const perVal = parseFloat(document.getElementById('mat-perimetro').value);
   const areaVal = parseFloat(document.getElementById('mat-area').value);
@@ -5199,7 +5219,7 @@ function montonTierraMostrar(ver) {
 // Avanzar de etapa = usar otra función (Calcular Área, Crear Concreto, Construir, Programar, Plano o una pieza del catálogo).
 // Un botón bloqueado (disabled) no genera clic, así que un intento sobre una etapa bloqueada no cuenta como avanzar.
 document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('#btnMatematicas, #btnStorm, #btnWall, #btnProgramar, #btnPlano, #cat-list .cat-item:not(#cat-excavacion)');
+  const b = e.target.closest && e.target.closest('#btnMatematicas, #btnConcreto, #btnWall, #btnProgramar, #btnPlano, #cat-list .cat-item:not(#cat-excavacion)');
   if (b && !b.disabled && !b.classList.contains('cat-disabled')) montonTierraMostrar(false);
 });
 
@@ -7611,11 +7631,11 @@ async function restaurarProgreso() {
       root.userData = { id: o.id, type: 'concreto_slab_20', label: `${LABELS.concreto} 20×20`, emoji: EMOJIS.concreto, isMainSlab: true };
       objList.push({ id: o.id, type: 'concreto_slab_20', label: `${LABELS.concreto} 20×20`, emoji: EMOJIS.concreto, node: root });
 
-      const btnStormCreate = document.getElementById('btnStorm');
-      if (btnStormCreate) {
-        btnStormCreate.disabled = true;
-        btnStormCreate.style.opacity = '0.45';
-        btnStormCreate.title = '🪨 Ya tienes el concreto creado. Elimínalo primero para poder crearlo de nuevo.';
+      const btnConcretoCreate = document.getElementById('btnConcreto');
+      if (btnConcretoCreate) {
+        btnConcretoCreate.disabled = true;
+        btnConcretoCreate.style.opacity = '0.45';
+        btnConcretoCreate.title = '🪨 Ya tienes el concreto creado. Elimínalo primero para poder crearlo de nuevo.';
       }
     } else if (o.type === 'floor_vitropiso') {
       const w = o.w || 5;

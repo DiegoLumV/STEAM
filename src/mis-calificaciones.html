@@ -3,10 +3,12 @@
 
 <head>
   <meta charset="UTF-8" />
+  <script src="/seguridad.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="./Css/styles.css">
   <link rel="icon" href="img/icon.png">
   <title>Mis Calificaciones · STEAM</title>
+  <meta name="robots" content="noindex, nofollow">
   <style>
     .calif-wrap { max-width: 700px; margin: 0 auto; padding: 36px 24px 80px; }
     .calif-wrap h1 { font-size: 22px; color: var(--text-dark); margin: 0 0 20px; }
@@ -31,6 +33,7 @@
     <div class="nav-label">Módulos</div>
     <a href="alumno.html" style="all:unset"><button class="nav-btn"><span class="dot"></span>← Volver al inicio</button></a>
     <button class="nav-btn active-quiz"><span class="dot"></span>📊 Mis Calificaciones</button>
+    <a href="alumno.html?tab=ajustes" style="all:unset"><button class="nav-btn"><span class="dot"></span>⚙️ Ajustes</button></a>
     <div id="sidebar-user-learn" style="padding:8px 12px;font-size:0.75rem;color:var(--text-muted);line-height:1.5;"></div>
   </aside>
 
@@ -47,20 +50,25 @@
     const headers = { 'Authorization': `Bearer ${token}` };
 
     try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
+      const payload = STEAMSeguridad.decodificarJwt(token);       // UTF-8 + base64url (Bug 18)
+      if (!payload) throw new Error('Token inválido');
       document.getElementById('sidebar-user-learn').innerHTML =
-        `<strong style="color:var(--text-dark);display:block">${payload.nombre_completo}</strong>Alumno`;
+        `<strong style="color:var(--text-dark);display:block">${escaparHtml(STEAMSeguridad.nombreVisible(payload.nombre_completo))}</strong>Alumno`;   // Bug 21: sin nombre → «Usuario»
     } catch (e) {}
 
     function fmt(fecha) {
       return new Date(fecha).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
     }
 
-    fetch('/api/alumno/calificaciones', { headers })
-      .then(r => r.json())
+    // Bug 29: con 5 s de espera máxima; si no carga, «No se pudieron cargar. Reintentar» (nada se queda en «Cargando…»)
+    // Bug 25: un error (red, 500, respuesta rara) NUNCA se presenta como «Todavía no tienes calificaciones»: eso es solo para la lista vacía (200)
+    function cargarCalificaciones() {
+    document.getElementById('listaCalif').innerHTML = '<div class="calif-empty">Cargando tus calificaciones…</div>';
+    STEAMSeguridad.cargarJson('/api/alumno/calificaciones', { headers })
       .then(d => {
         const cont = document.getElementById('listaCalif');
-        const calif = d.calificaciones || [];
+        const calif = d && d.calificaciones != null ? d.calificaciones : [];
+        if (!Array.isArray(calif)) throw new Error('formato');     // 200 pero no es una lista: es un error, no «no tienes»
         if (!calif.length) {
           cont.innerHTML = '<div class="calif-empty">Todavía no tienes calificaciones. Completa el examen final para ver la primera aquí.</div>';
           return;
@@ -68,8 +76,8 @@
         cont.innerHTML = calif.map(c => `
           <div class="calif-card">
             <div class="info">
-              <h3>${c.practica}</h3>
-              <div class="meta">${c.ruta} · ${fmt(c.fecha_realizacion)}</div>
+              <h3>${escaparHtml(c.practica)}</h3>
+              <div class="meta">${escaparHtml(c.ruta)} · ${fmt(c.fecha_realizacion)}</div>
             </div>
             ${c.calificacion_final != null
               ? `<div class="calif-score">${parseFloat(c.calificacion_final)}/100</div>`
@@ -77,9 +85,17 @@
           </div>
         `).join('');
       })
-      .catch(() => {
-        document.getElementById('listaCalif').innerHTML = '<div class="calif-empty">No se pudieron cargar tus calificaciones.</div>';
+      .catch(err => {
+        const cont = document.getElementById('listaCalif');
+        if (err && err.message === '401') {                        // seguridad.js ya borró la sesión y redirige
+          cont.innerHTML = `<div class="calif-empty">${escaparHtml(STEAMSeguridad.MENSAJE_SESION_VENCIDA)}</div>`;
+          return;
+        }
+        cont.innerHTML = '<div class="calif-empty">No se pudieron cargar. <button type="button" class="btn-reintentar" id="btnReintentarCalif">Reintentar</button></div>';
+        document.getElementById('btnReintentarCalif').addEventListener('click', cargarCalificaciones);
       });
+    }
+    cargarCalificaciones();
   </script>
 </body>
 

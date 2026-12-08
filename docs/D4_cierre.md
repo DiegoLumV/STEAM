@@ -17,7 +17,7 @@ Ninguna de estas piezas se llamaba desde otro lugar (comprobado con búsqueda en
 
 `btnStorm` **no es de la tormenta**: es el botón «🪨 Crear Concreto» (`onclick="openConcretoModal()"`, `sandbox.html`). El nombre del id es un resto histórico. Quitarlo eliminaría la creación de concreto, que choca con D5 (conservar concreto hasta F6) y rompería los specs 05 y 12, que prueban justo eso. Por eso el botón y sus referencias (15 líneas en `casa.js`, 8 en `05_construccion_libre.spec.js`, 1 en `12_concreto_libre.spec.js`) quedan igual y los specs 05 y 12 **no se modificaron**.
 
-Opción pendiente de tu decisión: renombrar el id `btnStorm` a `btnConcreto` (cambia `sandbox.html`, `casa.js` y los dos specs). Es solo un cambio de nombre, sin efecto funcional.
+Opción resuelta: `btnStorm` renombrado a `btnConcreto` en Día 5 (cambió `sandbox.html`, `casa.js` y los specs). Fue solo un cambio de nombre, sin efecto funcional.
 
 ## Pruebas
 

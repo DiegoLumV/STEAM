@@ -40,7 +40,7 @@ async function abrir(page, { query = '', estado = null, progreso = {} } = {}) {
   return reg;
 }
 
-const botones = page => page.evaluate(() => Object.fromEntries(['btnStorm', 'btnWall', 'btnProgramar'].map(id => {
+const botones = page => page.evaluate(() => Object.fromEntries(['btnConcreto', 'btnWall', 'btnProgramar'].map(id => {
   const b = document.getElementById(id);
   return [id, { disabled: b.disabled, opacity: b.style.opacity, title: b.title }];
 })));
@@ -52,7 +52,7 @@ test('F3-A modo normal: sin ?libre=1 no hay interruptor y los bloqueos siguen ig
   const reg = await abrir(page);
   await expect(page.locator('#btnLibre')).toBeHidden();
   const b = await botones(page);
-  expect(b.btnStorm.disabled && b.btnWall.disabled && b.btnProgramar.disabled).toBe(true);
+  expect(b.btnConcreto.disabled && b.btnWall.disabled && b.btnProgramar.disabled).toBe(true);
   // Los modales siguen bloqueados aunque se invoquen directamente
   await page.evaluate(() => { openConcretoModal(); openWallBuilder(); openProgramar(); });
   expect(await overlayAbierto(page, 'concreto-overlay')).toBe(false);
@@ -70,7 +70,7 @@ test('F3-A2 con ?libre=1 el interruptor aparece, arranca en OFF y no cambia nada
   await expect(sw).toBeVisible();
   await expect(sw).toContainText('OFF');
   const b = await botones(page);
-  expect(b.btnStorm.disabled && b.btnWall.disabled && b.btnProgramar.disabled).toBe(true);
+  expect(b.btnConcreto.disabled && b.btnWall.disabled && b.btnProgramar.disabled).toBe(true);
   expect(reg.errores).toEqual([]);
 });
 
@@ -82,7 +82,7 @@ test('F3-B modo libre: habilita herramientas, el temporizador no las vuelve a bl
   await sw.click();
   await expect(sw).toContainText('ON');
   let b = await botones(page);
-  expect(b.btnStorm.disabled).toBe(false);
+  expect(b.btnConcreto.disabled).toBe(false);
   expect(b.btnWall.disabled).toBe(false);
   // Programar conserva la validación real de la casa (sin concreto/pared/color sigue deshabilitado)
   expect(b.btnProgramar.disabled).toBe(true);
@@ -114,7 +114,7 @@ test('F3-B modo libre: habilita herramientas, el temporizador no las vuelve a bl
   expect(await overlayAbierto(page, 'concreto-overlay')).toBe(false);
   await sw.click();
   b = await botones(page);
-  expect(b.btnStorm.disabled || b.btnWall.disabled).toBe(false);
+  expect(b.btnConcreto.disabled || b.btnWall.disabled).toBe(false);
   expect((await instantanea(page)).progreso).toMatchObject(SIN_PASOS);
   expect(reg.errores).toEqual([]);
 });
@@ -173,7 +173,7 @@ test('F3-D eliminar la losa en modo libre no vuelve a bloquear; al desactivar s�
   await page.waitForTimeout(1200);
   let b = await botones(page);
   expect(b.btnWall.disabled).toBe(false);       // sigue habilitado en modo libre
-  expect(b.btnStorm.disabled).toBe(false);      // se puede volver a crear
+  expect(b.btnConcreto.disabled).toBe(false);      // se puede volver a crear
   // La lógica interna existente de la eliminación se conserva igual que en modo normal
   expect((await instantanea(page)).progreso).toMatchObject({ buildPhase: 1, concretoUnlocked: false, matematicasValidadas: true });
 
@@ -182,7 +182,7 @@ test('F3-D eliminar la losa en modo libre no vuelve a bloquear; al desactivar s�
   expect(b.btnWall.disabled).toBe(true);
   expect(b.btnWall.title).toBe('Crea el concreto primero');
   expect(b.btnProgramar.disabled).toBe(true);
-  expect(b.btnStorm.disabled).toBe(false);      // matemáticas validadas y sin losa: como en modo normal
+  expect(b.btnConcreto.disabled).toBe(false);      // matemáticas validadas y sin losa: como en modo normal
   expect((await instantanea(page)).progreso).toMatchObject({ buildPhase: 1, concretoUnlocked: false, matematicasValidadas: true });
   expect(reg.errores).toEqual([]);
 });
@@ -193,7 +193,7 @@ test('F3-E validaciones técnicas se mantienen: losa duplicada y entrega en modo
   const reg = await abrir(page, { query: '&libre=1', estado, progreso });
   await page.locator('#btnLibre').click();
   // Ya existe la losa: el botón y el modal siguen rechazando un segundo concreto
-  expect((await botones(page)).btnStorm.disabled).toBe(true);
+  expect((await botones(page)).btnConcreto.disabled).toBe(true);
   await page.evaluate(() => openConcretoModal());
   expect(await overlayAbierto(page, 'concreto-overlay')).toBe(false);
 

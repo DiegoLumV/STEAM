@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import jwt from 'jsonwebtoken';
+import { randomBytes } from 'node:crypto';
 import pool, { query } from '../server/db.js';
 import { aplicarMigraciones } from '../server/migraciones.js';
 
@@ -194,11 +195,18 @@ test('3. Registro con Google - Opción No Autorizar: almacena rechazo y restring
   await query('DELETE FROM usuarios WHERE id = $1', [user.id]);
 });
 
-test('4. Compatibilidad con cuentas existentes: los usuarios antiguos tienen campos null sin fallar', async () => {
-  const adminRes = await query("SELECT id, nombre_completo, email, edad, genero, carrera, autoriza_compartir_datos FROM usuarios WHERE email = 'admin@casasteam.com'");
+// El admin ya no está fijo en el código: su correo viene de ADMIN_EMAIL (.env), que el seed guarda en minúsculas.
+// Sin ADMIN_EMAIL el test 4 se omite (skip), no falla.
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+
+test('4. Compatibilidad con cuentas existentes: los usuarios antiguos tienen campos null sin fallar', {
+  skip: ADMIN_EMAIL ? false : 'define ADMIN_EMAIL en .env para verificar la cuenta admin',
+}, async () => {
+  const adminRes = await query('SELECT id, nombre_completo, email, edad, genero, carrera, autoriza_compartir_datos FROM usuarios WHERE email = $1', [ADMIN_EMAIL]);
   assert.equal(adminRes.rows.length, 1);
   const admin = adminRes.rows[0];
-  assert.equal(admin.nombre_completo, 'Administrador');
+  // El nombre depende de ADMIN_NOMBRE (o del admin que ya existía), así que solo se exige que tenga uno.
+  assert.ok(admin.nombre_completo);
   // Deben ser null para cuentas creadas antes de la migración
   assert.equal(admin.edad, null);
   assert.equal(admin.genero, null);
@@ -207,8 +215,11 @@ test('4. Compatibilidad con cuentas existentes: los usuarios antiguos tienen cam
 });
 
 test('5. Validaciones de servidor en completar-registro: valida campos manuales y autenticidad del token', async () => {
+  // El servidor ya no tiene secreto de respaldo: auth.js exige JWT_SECRET (mín. 32 caracteres) al cargarse.
+  // Se usa el del .env y, si no hay, uno aleatorio solo para esta ejecución (antes del import).
+  process.env.JWT_SECRET ||= randomBytes(32).toString('hex');
   const authRouter = (await import('../server/routes/auth.js')).default;
-  const JWT_SECRET = process.env.JWT_SECRET || 'casasteam_fallback_secret';
+  const JWT_SECRET = process.env.JWT_SECRET;
 
   // Helper para simular petición req/res a Express Router
   const runRoute = (method, url, body) => {

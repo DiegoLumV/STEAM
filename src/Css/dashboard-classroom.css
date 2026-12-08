@@ -1189,3 +1189,25 @@ body {
     width: auto;
   }
 }
+
+/* Bug 19 · celular (≤580px): la campana no se encoge, las tarjetas de curso caben en su panel y los enlaces de tarjeta se pueden tocar */
+@media (max-width: 580px) {
+  .topbar-icon-btn {
+    flex: none;
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .classroom-cards-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .btn-card-action {
+    padding: 10px 0;
+  }
+  /* El nombre completo se partía en 3 líneas: el chip deja solo las iniciales (el nombre sigue en el saludo y en el menú lateral) */
+  .topbar-user-name {
+    display: none;
+  }
+  .topbar-user-chip {
+    padding: 5px;
+  }
+}

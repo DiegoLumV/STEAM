@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://homelab.tail626100.ts.net/sitemap.xml

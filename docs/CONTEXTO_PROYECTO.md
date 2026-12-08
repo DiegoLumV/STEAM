@@ -49,7 +49,7 @@ Fuente: [`Notas.md`](../Notas.md).
 2. Restaurar [`proyectoUPV.sql`](../proyectoUPV.sql) — es **formato custom**: `pg_restore -U postgres -d ProyectoUPV proyectoUPV.sql` (o Restore en pgAdmin). Trae roles, usuarios y tablas académicas.
 3. `.env` en la raíz (plantilla: [`.env.example`](../.env.example)): `DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD, JWT_SECRET, PORT=3001, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI=postmessage`. **Nunca** se sube (`.gitignore`). No leer ni copiar su contenido.
 4. `npm install`
-5. `npm run seed` → roles (`admin`, `maestro`, `alumno`) + admin de prueba **admin@casasteam.com / Admin123!**
+5. `npm run seed` → roles (`admin`, `maestro`, `alumno`) + el administrador definido en `.env` (`ADMIN_EMAIL`, `ADMIN_PASSWORD` de 12+ caracteres, `ADMIN_NOMBRE` opcional); sin esas variables el seed se detiene con un mensaje claro
 6. `node server/migrar.js` → aplica las migraciones (también corren solas en cada arranque).
 7. `node server/steam_seed.js` → catálogo STEAM (5 dimensiones, 20 habilidades, 8 actividades críticas, pesos). Idempotente (`ON CONFLICT DO NOTHING`); revisar que imprima «Seed STEAM completado».
 8. `npm run dev:full` → Vite en **http://localhost:3000** (abre navegador) + API en **http://localhost:3001**. Vite hace proxy de `/api` → `127.0.0.1:3001` ([`vite.config.js`](../vite.config.js)).
@@ -316,7 +316,7 @@ Programar además exige `validateHouse()`: concreto + al menos una pared + un co
 
 **Modo libre (`?libre=1` + botón ON):** salta las compuertas; concreto con `validarMezclaConcretoLibre` (cantidades libres dentro de límites técnicos). No modifica `buildPhase`.
 
-> `docs/D4_cierre.md`: decisión **D5 = conservar el concreto hasta F6**; `btnStorm` no es de tormenta (se eliminó el sistema de tormenta; queda pendiente renombrar a `btnConcreto`).
+> `docs/D4_cierre.md`: decisión **D5 = conservar el concreto hasta F6**; `btnStorm` no es de tormenta (se eliminó el sistema de tormenta; `btnStorm` renombrado a `btnConcreto` en Día 5).
 
 ### 10.4 Catálogo de piezas (`BUILDERS`, `MATERIALES`)
 
@@ -458,8 +458,8 @@ Observaciones del análisis del 2026-11-28. **Ninguna se corrigió**; requieren 
 1. `GET /api/guardado?alumno_id=` y `/guardado/meta` dejan que **cualquier maestro** lea la casa de **cualquier** alumno (no comprueba que esté en sus cursos) — [`server/routes/guardado.js:204`](../server/routes/guardado.js#L204), [`:235`](../server/routes/guardado.js#L235).
 2. Varias rutas confían en `req.user.rol_nombre` **del JWT** (guardado docente, dashboard del alumno, evaluación, telemetría admin) mientras `requireRole` mira la BD: tras un cambio de rol, el token viejo conserva el rol anterior hasta 24 h.
 3. `POST /auth/register` firma el JWT **sin `rol_nombre`** ([`server/routes/auth.js:168`](../server/routes/auth.js#L168)) → recién registrado, `/api/alumno/dashboard` responde 403 ([`server/routes/alumno.js:76`](../server/routes/alumno.js#L76)) hasta volver a iniciar sesión.
-4. Secreto de respaldo `'casasteam_fallback_secret'` si falta `JWT_SECRET` ([`server/middleware/auth.js:4`](../server/middleware/auth.js#L4), [`auth.js:11`](../server/routes/auth.js#L11)); el beacon usa `process.env.JWT_SECRET` sin respaldo ([`guardado.js:310`](../server/routes/guardado.js#L310)) → comportamientos distintos si falta la variable.
-5. `.env.example` trae un `JWT_SECRET` con valor real (hex de 128 caracteres). Si coincide con el del `.env` de algún entorno, conviene rotarlo.
+4. **Corregido (2026-11-30):** ya no hay secreto de respaldo. [`server/middleware/auth.js`](../server/middleware/auth.js) y [`server/routes/auth.js`](../server/routes/auth.js) terminan con `FATAL` si falta `JWT_SECRET` o tiene menos de 32 caracteres. El beacon ([`guardado.js:310`](../server/routes/guardado.js#L310)) sigue leyendo `process.env.JWT_SECRET` directo, pero el servidor ya no puede arrancar sin esa variable.
+5. **Corregido (2026-11-30):** `.env.example` ya no trae valores reales. Si el `JWT_SECRET` que traía antes se usó en algún `.env`, conviene rotarlo: sigue en versiones anteriores del archivo.
 
 **Datos / lógica**
 6. Objetivos fijos en el servidor: 5 paredes, 2 puertas, 3 ventanas ([`server/routes/alumno.js:39`](../server/routes/alumno.js#L39)) — choca con la orientación de construcción libre y no cuenta `wall_lamina` ni las paredes del plano.
@@ -475,7 +475,7 @@ Observaciones del análisis del 2026-11-28. **Ninguna se corrigió**; requieren 
 14. Zanjas: solo habitaciones rectangulares alineadas a ejes; hay que guardar el plano antes de excavar; ≤ 50 habitaciones; sin acero/cimbra/concreto (F6b–F6d); rejilla de F3 cruza zanjas más hondas (estético).
 15. Vanos de paredes compartidas no se sincronizan (F4c D8). Sin deshacer en el plano (F4d D6).
 16. Overlay de avisos a 216 px del borde derecho (decisión UX provisional, F2.2); hook de prueba lee una propiedad privada de Babylon 9 (`highlightLayer._thinEffectLayer`).
-17. Id `btnStorm` = botón de concreto (renombrar a `btnConcreto` pendiente de decisión, D4).
+17. Id `btnConcreto` = botón de concreto (`btnStorm` renombrado a `btnConcreto` en Día 5).
 
 **Repositorio**
 18. Archivos heredados en la raíz (§4.4) que confunden; `diff.txt` en UTF-16.

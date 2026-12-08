@@ -196,15 +196,43 @@ router.put('/guardado', async (req, res) => {
   }
 });
 
+/* ── ¿De quién es la casa que se pide? ──
+   Sin ?alumno_id → la del propio usuario. Con ?alumno_id distinto del propio, solo:
+     · admin (cualquier alumno), o
+     · maestro cuyo CURSO incluya al alumno (avance_rutas + rutas_aprendizaje.profesor_id, igual que routes/maestro.js).
+   El rol se lee de la BASE (no del JWT): un token viejo de alguien que ya no es maestro no abre nada.
+   Devuelve el id a consultar, o null si ya respondió el error (400/403). */
+const ID_ENTERO = /^[1-9]\d{0,9}$/;
+async function usuarioObjetivo(req, res) {
+  const pedido = req.query.alumno_id;
+  if (pedido === undefined || pedido === '') return req.user.id;
+  if (typeof pedido !== 'string' || !ID_ENTERO.test(pedido) || Number(pedido) > 2147483647) {
+    res.status(400).json({ error: 'alumno_id inválido' });
+    return null;
+  }
+  const alumnoId = Number(pedido);
+  if (alumnoId === Number(req.user.id)) return alumnoId;
+
+  const { rows: [u] } = await query(
+    `SELECT r.nombre AS rol FROM usuarios u JOIN roles r ON r.id = u.rol_id WHERE u.id = $1`, [req.user.id]);
+  if (u?.rol === 'admin') return alumnoId;
+  if (u?.rol === 'maestro') {
+    const { rows } = await query(
+      `SELECT 1 FROM avance_rutas av JOIN rutas_aprendizaje ra ON ra.id = av.ruta_id
+        WHERE av.alumno_id = $1 AND ra.profesor_id = $2 LIMIT 1`, [alumnoId, req.user.id]);
+    if (rows.length) return alumnoId;
+  }
+  res.status(403).json({ error: 'No autorizado para ver el trabajo de este alumno' });
+  return null;
+}
+
 /* ── GET /api/guardado?proyecto_id=1&slot=1 ── */
 router.get('/guardado', async (req, res) => {
   const proyectoId = parseInt(req.query.proyecto_id || '1');
   const slot = parseInt(req.query.slot || '1');
-  let targetUserId = req.user.id;
-  if (req.query.alumno_id && (req.user.rol_nombre === 'maestro' || req.user.rol_nombre === 'admin')) {
-      targetUserId = parseInt(req.query.alumno_id);
-  }
   try {
+    const targetUserId = await usuarioObjetivo(req, res);
+    if (targetUserId === null) return;
     const { rows } = await query(
       `SELECT id, schema_version, estado, progreso, actualizado_en
          FROM proyecto_guardados
@@ -231,11 +259,9 @@ router.get('/guardado', async (req, res) => {
 router.get('/guardado/meta', async (req, res) => {
   const proyectoId = parseInt(req.query.proyecto_id || '1');
   const slot = parseInt(req.query.slot || '1');
-  let targetUserId = req.user.id;
-  if (req.query.alumno_id && (req.user.rol_nombre === 'maestro' || req.user.rol_nombre === 'admin')) {
-      targetUserId = parseInt(req.query.alumno_id);
-  }
   try {
+    const targetUserId = await usuarioObjetivo(req, res);
+    if (targetUserId === null) return;
     const { rows } = await query(
       `SELECT actualizado_en
          FROM proyecto_guardados

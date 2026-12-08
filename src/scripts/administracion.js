@@ -10,7 +10,8 @@ if (!token) {
 
 let me = null;
 try {
-  me = JSON.parse(atob(token.split('.')[1]));
+  me = STEAMSeguridad.decodificarJwt(token);           // UTF-8 + base64url (Bug 18)
+  if (!me) throw new Error('Token inválido');
   if (me.rol_nombre !== 'admin') {
     window.location.href = 'proyectos.html';
   }
@@ -19,24 +20,34 @@ try {
 }
 
 // Iniciales del usuario
-const userInitials = me?.nombre_completo ? me.nombre_completo.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase() : 'A';
+// Bug 21: sin nombre_completo en el token el sidebar dice «Usuario», nunca «undefined».
+const nombreAdmin = STEAMSeguridad.nombreVisible(me?.nombre_completo);
+const userInitials = STEAMSeguridad.nombreVisible(me?.nombre_completo, '') ? nombreAdmin.split(/\s+/).map(n => n[0]).slice(0, 2).join('').toUpperCase() : 'A';
 const sidebarAvatar = document.getElementById('sidebarAvatar');
 if (sidebarAvatar) sidebarAvatar.textContent = userInitials;
 const topbarAvatar = document.getElementById('topbarAvatar');
 if (topbarAvatar) topbarAvatar.textContent = userInitials;
 
 const topbarUserName = document.getElementById('topbarUserName');
-if (topbarUserName) topbarUserName.textContent = me?.nombre_completo || 'Administrador';
+if (topbarUserName) topbarUserName.textContent = STEAMSeguridad.nombreVisible(me?.nombre_completo, 'Administrador');
 
 const sidebarUser = document.getElementById('sidebar-user');
 if (sidebarUser) {
-  sidebarUser.innerHTML = `<strong>${me.nombre_completo}</strong>Administrador`;
+  sidebarUser.innerHTML = `<strong>${escaparHtml(nombreAdmin)}</strong>Administrador`;
 }
 
 // Logout
 const btnLogout = document.getElementById('btn-logout');
 if (btnLogout) {
-  btnLogout.addEventListener('click', () => {
+  btnLogout.addEventListener('click', async () => {
+    // Bug 41: nunca se cierra la sesión de un solo clic
+    const confirmado = await STEAMSeguridad.confirmar({
+      titulo: '¿Cerrar sesión?',
+      mensaje: 'Tendrás que iniciar sesión de nuevo para volver a entrar.',
+      textoConfirmar: 'Cerrar sesión',
+      peligro: true,
+    });
+    if (!confirmado) return;
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     window.location.href = 'index.html';
@@ -65,7 +76,7 @@ function showToast(msg, type = 'green') {
 
 function rolBadge(rol) {
   const map = { admin: 'badge-admin', alumno: 'badge-alumno', maestro: 'badge-maestro' };
-  return `<span class="badge-rol ${map[rol] || 'badge-alumno'}">${rol}</span>`;
+  return `<span class="badge-rol ${map[rol] || 'badge-alumno'}">${escaparHtml(rol)}</span>`;
 }
 
 function fmtDate(iso) {
@@ -359,16 +370,16 @@ function renderUsersTable() {
   } else {
     tbody.innerHTML = pageUsers.map(u => `
       <tr>
-        <td class="cell-name">${u.nombre_completo}</td>
-        <td class="cell-email">${u.email}</td>
+        <td class="cell-name">${escaparHtml(u.nombre_completo)}</td>
+        <td class="cell-email">${escaparHtml(u.email)}</td>
         <td>${rolBadge(u.rol)}</td>
         <td class="cell-date">${fmtDate(u.creado_en)}</td>
         <td style="text-align:right">
           ${u.id === me.id
             ? `<span style="font-size:.75rem;font-weight:600;color:var(--text-light)">Tú (Sesión actual)</span>`
             : `
-              <button class="btn-edit" data-id="${u.id}" data-name="${u.nombre_completo}" data-rol="${u.rol}">Cambiar rol</button>
-              <button class="btn-delete" data-id="${u.id}" data-name="${u.nombre_completo}">Eliminar</button>
+              <button class="btn-edit" data-id="${escaparHtml(u.id)}" data-name="${escaparHtml(u.nombre_completo)}" data-rol="${escaparHtml(u.rol)}">Cambiar rol</button>
+              <button class="btn-delete" data-id="${escaparHtml(u.id)}" data-name="${escaparHtml(u.nombre_completo)}">Eliminar</button>
             `
           }
         </td>
@@ -400,8 +411,8 @@ function renderSummaryUsers() {
   }
   tbody.innerHTML = recents.map(u => `
     <tr>
-      <td class="cell-name">${u.nombre_completo}</td>
-      <td class="cell-email">${u.email}</td>
+      <td class="cell-name">${escaparHtml(u.nombre_completo)}</td>
+      <td class="cell-email">${escaparHtml(u.email)}</td>
       <td>${rolBadge(u.rol)}</td>
       <td class="cell-date">${fmtDate(u.creado_en)}</td>
       <td style="text-align:right">
@@ -533,10 +544,15 @@ document.getElementById('btnConfirmDelete')?.addEventListener('click', async () 
 
 /* ── MODAL CAMBIAR ROL ── */
 let pendingRoleUserId = null;
+let pendingRoleUserName = '';
+let pendingRoleActual = '';
+const ROL_ETIQUETA = { alumno: 'Alumno', maestro: 'Maestro', admin: 'Administrador' };     // cómo se nombra cada rol en el aviso
 document.getElementById('usersTableBody')?.addEventListener('click', e => {
   const btnEdit = e.target.closest('.btn-edit');
   if (!btnEdit) return;
   pendingRoleUserId = btnEdit.dataset.id;
+  pendingRoleUserName = btnEdit.dataset.name || '';
+  pendingRoleActual = btnEdit.dataset.rol || '';
   const titleEl = document.getElementById('roleUserName');
   if (titleEl) titleEl.textContent = `Selecciona el nuevo rol para ${btnEdit.dataset.name}.`;
   const select = document.getElementById('changeRoleSelect');
@@ -565,10 +581,31 @@ document.getElementById('formChangeRole')?.addEventListener('submit', async e =>
   const errEl = document.getElementById('roleError');
   if (errEl) errEl.style.display = 'none';
   const btn = document.getElementById('btnSubmitRole');
-  btn.disabled = true;
-  btn.textContent = 'Actualizando…';
 
   const rol_nombre = document.getElementById('changeRoleSelect')?.value;
+
+  // Bug 42: el rol nunca cambia de un solo clic. Elegir el mismo rol no es un cambio.
+  if (rol_nombre === pendingRoleActual) {
+    if (errEl) {
+      errEl.textContent = 'Elige un rol distinto al actual.';
+      errEl.style.display = 'block';
+    }
+    return;
+  }
+  const esAdmin = rol_nombre === 'admin';
+  const confirmado = await STEAMSeguridad.confirmar({
+    titulo: `¿Cambiar rol de ${pendingRoleUserName} de ${ROL_ETIQUETA[pendingRoleActual] || pendingRoleActual} a ${ROL_ETIQUETA[rol_nombre] || rol_nombre}?`,
+    mensaje: esAdmin
+      ? 'Un administrador tiene control total de la plataforma: puede cambiar roles y eliminar usuarios.'
+      : 'El cambio se aplica de inmediato.',
+    textoConfirmar: 'Confirmar',
+    peligro: esAdmin,
+    exigirTexto: esAdmin ? 'CONFIRMAR' : undefined,
+  });
+  if (!confirmado) return;                       // Cancelar: no se manda nada y el usuario conserva su rol
+
+  btn.disabled = true;
+  btn.textContent = 'Actualizando…';
 
   try {
     const r = await fetch(`${API}/admin/users/${pendingRoleUserId}/role`, {
@@ -624,24 +661,24 @@ async function loadProjects() {
         <div class="course-card-item">
           <div class="course-card-banner ${theme}">
             <div class="course-banner-top">
-              <span class="course-category-tag">Proyecto STEAM #${p.id}</span>
+              <span class="course-category-tag">Proyecto STEAM #${escaparHtml(p.id)}</span>
               <span class="course-status-badge ${p.activo ? 'completado' : ''}">${p.activo ? 'Activo' : 'Inactivo'}</span>
             </div>
-            <h3 class="course-card-title">${p.nombre}</h3>
+            <h3 class="course-card-title">${escaparHtml(p.nombre)}</h3>
           </div>
           <div class="course-card-body">
-            <p class="course-desc">${p.descripcion || 'Sin descripción detallada.'}</p>
+            <p class="course-desc">${escaparHtml(p.descripcion || 'Sin descripción detallada.')}</p>
             <div class="course-progress-block">
               <div class="course-progress-label">
                 <span>Sesiones registradas</span>
-                <span>${p.usos || 0} usos</span>
+                <span>${escaparHtml(p.usos || 0)} usos</span>
               </div>
             </div>
             <div class="course-card-footer">
-              <span class="course-meta-text">${p.url_simulador || 'Simulador 3D'}</span>
+              <span class="course-meta-text">${escaparHtml(p.url_simulador || 'Simulador 3D')}</span>
               <div style="display:flex;gap:8px;">
-                <button class="btn-classroom-primary" style="padding:4px 10px;font-size:11px;" onclick="window.location.href='PanelAdministrativo.html?proyecto=${p.id}'">Ver Alumnos</button>
-                <button class="btn-classroom-ghost" style="padding:4px 10px;font-size:11px;color:#204e40;border-color:rgba(35,78,64,0.2);" onclick="window.openEditProject(${p.id})">Editar</button>
+                <button class="btn-classroom-primary" style="padding:4px 10px;font-size:11px;" onclick="window.location.href='PanelAdministrativo.html?proyecto=${encodeURIComponent(Number(p.id))}'">Ver Alumnos</button>
+                <button class="btn-classroom-ghost" style="padding:4px 10px;font-size:11px;color:#204e40;border-color:rgba(35,78,64,0.2);" onclick="window.openEditProject(${Number(p.id)})">Editar</button>
               </div>
             </div>
           </div>
@@ -733,12 +770,12 @@ async function loadReport() {
 
     tbody.innerHTML = reportData.map(a => `
       <tr>
-        <td class="cell-name">${a.nombre_completo}</td>
-        <td class="cell-email">${a.email}</td>
-        <td><span class="badge-rol badge-alumno">${a.curso}</span></td>
-        <td>${a.estado_general || 'En progreso'}</td>
+        <td class="cell-name">${escaparHtml(a.nombre_completo)}</td>
+        <td class="cell-email">${escaparHtml(a.email)}</td>
+        <td><span class="badge-rol badge-alumno">${escaparHtml(a.curso)}</span></td>
+        <td>${escaparHtml(a.estado_general || 'En progreso')}</td>
         <td>${a.entregado_en ? `<span class="status-pill status-entregado">Entregado (${fmtDate(a.entregado_en)})</span>` : '<span class="status-pill status-pendiente">Pendiente</span>'}</td>
-        <td><strong>${a.calificacion_final != null ? `${a.calificacion_final}/100` : '—'}</strong></td>
+        <td><strong>${a.calificacion_final != null ? `${escaparHtml(a.calificacion_final)}/100` : '—'}</strong></td>
       </tr>
     `).join('');
   } catch (e) {
@@ -792,10 +829,10 @@ async function loadActivity() {
         tbody.innerHTML = items.map(act => `
           <tr>
             <td class="cell-date">${fmtDateTime(act.creado_en)}</td>
-            <td class="cell-name">${act.usuario || 'Sistema'}</td>
+            <td class="cell-name">${escaparHtml(act.usuario || 'Sistema')}</td>
             <td>${rolBadge(act.rol || 'admin')}</td>
-            <td><strong>${(act.tipo_accion || '').replace(/_/g, ' ')}</strong></td>
-            <td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--text-muted);">${JSON.stringify(act.detalle || {})}</td>
+            <td><strong>${escaparHtml((act.tipo_accion || '').replace(/_/g, ' '))}</strong></td>
+            <td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--text-muted);">${escaparHtml(JSON.stringify(act.detalle || {}))}</td>
           </tr>
         `).join('');
       }
@@ -809,7 +846,7 @@ async function loadActivity() {
           <div class="notification-item">
             <span class="notification-dot"></span>
             <div class="notification-text">
-              <strong>${act.usuario || 'Usuario'}:</strong> ${(act.tipo_accion || '').replace(/_/g, ' ')}
+              <strong>${escaparHtml(act.usuario || 'Usuario')}:</strong> ${escaparHtml((act.tipo_accion || '').replace(/_/g, ' '))}
               <div class="notification-time">${fmtDateTime(act.creado_en)}</div>
             </div>
           </div>
@@ -832,8 +869,8 @@ async function loadAdminProfile() {
     const d = await res.json();
     if (d.user) {
       container.innerHTML = `
-        <div><strong>Nombre:</strong> ${d.user.nombre_completo}</div>
-        <div><strong>Correo:</strong> ${d.user.email}</div>
+        <div><strong>Nombre:</strong> ${escaparHtml(d.user.nombre_completo)}</div>
+        <div><strong>Correo:</strong> ${escaparHtml(d.user.email)}</div>
         <div><strong>Rol:</strong> Administrador general</div>
         <div><strong>Cuenta creada:</strong> ${fmtDate(d.user.creado_en)}</div>
       `;
@@ -872,11 +909,11 @@ if (Number.isInteger(currentProyectoId)) {
         } else {
           tbody.innerHTML = projectAlumnos.map(a => `
             <tr>
-              <td class="cell-name">${a.nombre_completo}</td>
-              <td class="cell-email">${a.email}</td>
-              <td>${a.estado_general || 'En progreso'}</td>
+              <td class="cell-name">${escaparHtml(a.nombre_completo)}</td>
+              <td class="cell-email">${escaparHtml(a.email)}</td>
+              <td>${escaparHtml(a.estado_general || 'En progreso')}</td>
               <td>${a.entregado_en ? `<span class="status-pill status-entregado">Entregado (${fmtDate(a.entregado_en)})</span>` : '<span class="status-pill status-pendiente">Pendiente</span>'}</td>
-              <td><strong>${a.calificacion_final != null ? `${a.calificacion_final}/100` : '—'}</strong></td>
+              <td><strong>${a.calificacion_final != null ? `${escaparHtml(a.calificacion_final)}/100` : '—'}</strong></td>
             </tr>
           `).join('');
         }

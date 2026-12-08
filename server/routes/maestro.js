@@ -295,6 +295,50 @@ router.put('/calificaciones/:alumno_id', async (req, res) => {
   }
 });
 
+/* ───────────────────────────────────────────
+   GET /api/maestro/actividad?limit=8&offset=0&tipo=
+   Feed de actividad del panel del maestro (la campana de maestro.html). Antes pedía /api/admin/actividad, que solo admite
+   admins, y un maestro que no era admin se quedaba con «Sin actividad registrada».
+   Un maestro ve SU actividad y la de los alumnos inscritos en SUS cursos (la misma regla de propiedad que el resto de este
+   router); un admin ve todo, igual que en /api/admin/actividad, que sigue siendo solo para admin.
+   Solo devuelve lo que el feed muestra (quién, qué, cuándo): sin el JSON de «detalle».
+   ─────────────────────────────────────────── */
+router.get('/actividad', async (req, res) => {
+  const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 200);
+  const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
+  const tipo = typeof req.query.tipo === 'string' ? req.query.tipo : '';
+  try {
+    const params = [];
+    const filtros = [];
+    if (!esAdmin(req)) {
+      params.push(req.user.id);
+      filtros.push(`(a.usuario_id = $${params.length} OR a.usuario_id IN (
+                       SELECT av.alumno_id
+                         FROM avance_rutas av
+                         JOIN rutas_aprendizaje ra ON ra.id = av.ruta_id
+                        WHERE ra.profesor_id = $${params.length}))`);
+    }
+    if (tipo) { params.push(tipo); filtros.push(`a.tipo_accion = $${params.length}`); }
+    params.push(limit, offset);
+
+    const { rows } = await query(
+      `SELECT a.id, a.tipo_accion, a.creado_en,
+              u.nombre_completo AS usuario, r.nombre AS rol
+         FROM registro_actividad a
+         LEFT JOIN usuarios u ON u.id = a.usuario_id
+         LEFT JOIN roles r ON r.id = u.rol_id
+        ${filtros.length ? 'WHERE ' + filtros.join(' AND ') : ''}
+        ORDER BY a.creado_en DESC, a.id DESC
+        LIMIT $${params.length - 1} OFFSET $${params.length}`,
+      params
+    );
+    res.json({ actividad: rows });
+  } catch (err) {
+    console.error('Error obteniendo actividad del maestro:', err);
+    res.status(500).json({ error: 'Error obteniendo actividad' });
+  }
+});
+
 /* ─────────────────────────────────────────────────────────────
    Estructura preparada para crecer (Google Classroom), NO
    implementado todavía a propósito — solo la forma de las rutas

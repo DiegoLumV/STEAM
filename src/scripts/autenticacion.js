@@ -10,6 +10,7 @@
     const formGoogleComplete = $('#formGoogleComplete');
     let pendingRegistroToken = null;
     let pendingGoogleCode = null;
+    let pendingGoogleRol = 'alumno';   // rol elegido en el registro (solo si el flujo con Google empezó desde ese modal)
     let googleCodeClient = null;
 
     // Toggle visual del selector de rol (Alumno / Maestro)
@@ -88,6 +89,17 @@
                 inputCarreraOtra.style.display = 'none';
                 inputCarreraOtra.required = false;
             }
+        });
+    }
+
+    // ─── Selector de carrera en el registro normal (opcional) ───
+    const regCarrera = $('#regCarrera');
+    const regCarreraOtra = $('#regCarreraOtra');
+    if (regCarrera && regCarreraOtra) {
+        regCarrera.addEventListener('change', () => {
+            const otra = regCarrera.value === 'otra';
+            regCarreraOtra.style.display = otra ? 'block' : 'none';
+            if (otra) regCarreraOtra.focus();
         });
     }
 
@@ -171,18 +183,37 @@
         e.preventDefault();
         regError.hidden = true;
         const btn = $('#btnRegister');
+
+        // Datos opcionales del perfil: vacío → no se mandan; la edad imposible se rechaza aquí con un mensaje claro.
+        const edadTexto = ($('#regEdad')?.value || '').trim();
+        let edad;
+        if (edadTexto !== '') {
+            edad = Number(edadTexto);
+            if (!Number.isInteger(edad) || edad < 5 || edad > 120) {
+                showError(regError, 'La edad debe ser un número entero entre 5 y 120');
+                return;
+            }
+        }
+        const genero = ($('#regGenero')?.value || '').trim();
+        let carrera = $('#regCarrera')?.value || '';
+        if (carrera === 'otra') carrera = ($('#regCarreraOtra')?.value || '').trim();
+
         setLoading(btn, true);
 
         try {
+            const datos = {
+                nombre_completo: $('#regName').value.trim(),
+                email: $('#regEmail').value.trim(),
+                password: $('#regPassword').value,
+                rol: document.querySelector('input[name="regRole"]:checked')?.value || 'alumno',
+            };
+            if (edad !== undefined) datos.edad = edad;
+            if (genero) datos.genero = genero;
+            if (carrera) datos.carrera = carrera;
             const res = await fetch('/api/auth/register', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    nombre_completo: $('#regName').value.trim(),
-                    email: $('#regEmail').value.trim(),
-                    password: $('#regPassword').value,
-                    rol: document.querySelector('input[name="regRole"]:checked')?.value || 'alumno',
-                }),
+                body: JSON.stringify(datos),
             });
             const data = await res.json();
 
@@ -217,7 +248,19 @@
             }
             const consentRadio = document.querySelector('input[name="consentimientoGoogle"]:checked');
 
-            // Validaciones cliente: únicamente carrera y consentimiento
+            // Edad y género son opcionales (Google no los comparte con los permisos básicos): se escriben a mano
+            const edadTxt = ($('#googleRegEdad')?.value || '').trim();
+            let edad = null;
+            if (edadTxt !== '') {
+                edad = Number(edadTxt);
+                if (!Number.isInteger(edad) || edad < 5 || edad > 120) {
+                    showError(googleRegError, 'La edad debe ser un número entero entre 5 y 120.');
+                    return;
+                }
+            }
+            const genero = ($('#googleRegGenero')?.value || '').trim() || null;
+
+            // Validaciones cliente: carrera y consentimiento
             if (!carrera) {
                 showError(googleRegError, 'Por favor selecciona o especifica tu carrera académica.');
                 return;
@@ -239,6 +282,9 @@
                         registroToken: pendingRegistroToken,
                         code: pendingGoogleCode,
                         carrera,
+                        edad,
+                        genero,
+                        rol: pendingGoogleRol,
                         autoriza_compartir_datos: autoriza,
                     }),
                 });
@@ -360,6 +406,10 @@
                         e.preventDefault();
                         if (loginError) loginError.hidden = true;
                         if (regError) regError.hidden = true;
+                        // Si pulsó el botón de Google dentro del registro, se respeta el Alumno/Maestro que eligió
+                        pendingGoogleRol = modalRegister.classList.contains('visible')
+                            ? (document.querySelector('input[name="regRole"]:checked')?.value || 'alumno')
+                            : 'alumno';
                         if (googleCodeClient) {
                             googleCodeClient.requestCode();
                         } else {
@@ -431,18 +481,14 @@
                     if (fallbackEl) fallbackEl.style.display = 'flex';
                 }
 
-                if ($('#googleProfileEdad')) {
-                    if (g.edad !== null && g.edad !== undefined) {
-                        $('#googleProfileEdad').textContent = `${g.edad} años`;
-                    } else if (g.fechaNacimiento) {
-                        $('#googleProfileEdad').textContent = `Nacimiento: ${g.fechaNacimiento}`;
-                    } else {
-                        $('#googleProfileEdad').textContent = 'No compartida por Google';
-                    }
-                }
-
-                if ($('#googleProfileGenero')) {
-                    $('#googleProfileGenero').textContent = g.gender || 'No compartido por Google';
+                // Edad y género: si Google los mandó aparecen escritos, pero siempre se pueden corregir o llenar a mano
+                const inputEdad = $('#googleRegEdad');
+                const inputGenero = $('#googleRegGenero');
+                if (inputEdad) inputEdad.value = (g.edad !== null && g.edad !== undefined) ? String(g.edad) : '';
+                if (inputGenero) {
+                    const crudo = String(g.gender || '').trim();
+                    const GENEROS = { male: 'Masculino', female: 'Femenino', other: 'No binario' };
+                    inputGenero.value = GENEROS[crudo.toLowerCase()] || (crudo.toLowerCase() === 'unspecified' ? '' : crudo);
                 }
 
                 // Reiniciar selector de carrera y campo alternativo
