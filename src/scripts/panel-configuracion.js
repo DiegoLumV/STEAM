@@ -42,7 +42,7 @@ const ICONOS = {
 
 function perfilHTML(u) {
   const iniciales = (u.nombre_completo || 'A').split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
-  const foto = /^https:\/\//i.test(u.foto_perfil || '') ? `<img src="${esc(u.foto_perfil)}" alt="" referrerpolicy="no-referrer">` : '';
+  const foto = /^(https:\/\/|data:image\/(?:jpeg|png|webp);base64,)/i.test(u.foto_perfil || '') ? `<img src="${esc(u.foto_perfil)}" alt="" referrerpolicy="no-referrer">` : '';
   let sesion = null;
   try {
     const p = leerToken(token());
@@ -184,6 +184,7 @@ function iniciar() {
   if (!vista || !$('cfPerfil')) return;
   pintarFijos();
   cargarPerfil();
+  window.addEventListener('steam:foto-actualizada', () => cargarPerfil());   // la foto cambió desde el modal de Ajustes de cuenta (scripts/ajustes.js)
 
   $('cfPerfil').addEventListener('click', async (e) => {
     if (e.target.closest('[data-reintentar]')) { cargarPerfil(); return; }

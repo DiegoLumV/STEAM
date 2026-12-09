@@ -1,5 +1,6 @@
 import { Chart, registerables } from 'chart.js';
 import { leerToken } from './sesion.js';
+import { pintarTiempoAlumno } from './tiempo-alumno.js';
 Chart.register(...registerables);
 
 const API = '/api';
@@ -617,6 +618,7 @@ function filaUsuario(u, q) {
           ${yo
             ? `<span class="ud-sesion" title="No puedes cambiar tu propio rol ni eliminar tu cuenta"><i class="ic ic-candado" aria-hidden="true"></i> Sesión actual</span>`
             : `
+              ${rol === 'alumno' ? `<button type="button" class="btn-detalle" data-id="${escHTML(u.id)}" aria-label="Ver detalle y tiempo de ${escHTML(nombre)}"><span>Detalle</span></button>` : ''}
               <button class="btn-edit" data-id="${escHTML(u.id)}" data-name="${escHTML(nombre)}" data-rol="${escHTML(rol)}" aria-label="Cambiar rol de ${escHTML(nombre)}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12h6"/></svg>
                 <span>Cambiar rol</span>
@@ -980,6 +982,28 @@ document.getElementById('btnConfirmDelete')?.addEventListener('click', async () 
   btnBorrar.disabled = false;
   pendingDeleteId = null;
 });
+
+/* ── MODAL DETALLE DEL USUARIO (alumnos: con su TIEMPO en teoría y en simulación; GET /api/tiempo/alumno/:id) ── */
+const modalUsuarioDetalle = document.getElementById('modalUsuarioDetalle');
+function abrirDetalleUsuario(id) {
+  const u = allUsers.find(x => String(x.id) === String(id));
+  if (!u || !modalUsuarioDetalle) return;
+  document.getElementById('udNombre').textContent = u.nombre_completo || '(sin nombre)';
+  document.getElementById('udCorreo').textContent = u.email || '';
+  document.getElementById('udRol').textContent = ROL_UI[u.rol]?.nombre || u.rol || '—';
+  document.getElementById('udRegistro').textContent = fmtDate(u.creado_en);
+  modalUsuarioDetalle.classList.add('visible');
+  pintarTiempoAlumno(document.getElementById('udTiempo'), u.id);
+  setTimeout(() => document.getElementById('btnCerrarUsuarioDetalle')?.focus(), 50);
+}
+function cerrarDetalleUsuario() { modalUsuarioDetalle?.classList.remove('visible'); }
+document.getElementById('usersTableBody')?.addEventListener('click', e => {
+  const boton = e.target.closest('.btn-detalle');
+  if (boton) abrirDetalleUsuario(boton.dataset.id);
+});
+document.getElementById('btnCerrarUsuarioDetalle')?.addEventListener('click', cerrarDetalleUsuario);
+modalUsuarioDetalle?.addEventListener('click', e => { if (e.target === modalUsuarioDetalle) cerrarDetalleUsuario(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && modalUsuarioDetalle?.classList.contains('visible')) cerrarDetalleUsuario(); });
 
 /* ── MODAL CAMBIAR ROL ── */
 let pendingRoleUserId = null;

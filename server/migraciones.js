@@ -416,6 +416,23 @@ export const MIGRACIONES = [
       `CREATE INDEX IF NOT EXISTS idx_soporte_mensajes_ticket ON soporte_mensajes (ticket_id, id)`,
       `CREATE INDEX IF NOT EXISTS idx_soporte_mensajes_sin_leer ON soporte_mensajes (ticket_id, autor) WHERE NOT leido`,
     ]
+  },
+  {
+    // Tiempo que cada alumno pasa en la TEORÍA (learn.html). El del simulador ya está en sesiones_simulacion.
+    // duracion_segundos solo cuenta el tiempo con la pestaña visible (lo suma POST /api/tiempo/heartbeat, de 30 en 30).
+    id: '016_sesiones_teoria',
+    sql: [
+      `CREATE TABLE IF NOT EXISTS sesiones_teoria (
+        id                SERIAL PRIMARY KEY,
+        usuario_id        INTEGER REFERENCES usuarios(id) ON DELETE CASCADE,
+        proyecto_id       INTEGER,
+        fecha_inicio      TIMESTAMP DEFAULT NOW(),
+        fecha_fin         TIMESTAMP,
+        duracion_segundos INTEGER DEFAULT 0,
+        created_at        TIMESTAMP DEFAULT NOW()
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_sesiones_teoria_usuario ON sesiones_teoria (usuario_id)`,
+    ]
   }
 ];
 

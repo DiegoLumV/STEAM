@@ -55,6 +55,9 @@ siguientes quedan para post-entrega:
 - `sitemap.xml` solo lista la portada; `robots.txt` no nombra los paneles privados (llevan `noindex`).
 - «Referencias y fuentes» de las lecciones son citas en texto, sin enlaces; la norma NMX-C-407 se dejó fuera por posible sustitución.
 
+### Panel de soporte (9 dic)
+- Panel de soporte: la regla .sp-panel[hidden]{display:none} aplicada en la Decisión 2 hace que el panel aparezca sin animación de fade-in. Es cosmético; la animación de cierre sigue funcionando. Se puede restaurar con 'void panel.offsetWidth;' antes del requestAnimationFrame en soporte.js (fuera del alcance de esta entrega).
+
 ### Por qué
 Estos bugs no afectan la funcionalidad principal ni la seguridad.
 Se documentan para que el equipo los priorice post-entrega.

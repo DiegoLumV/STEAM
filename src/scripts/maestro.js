@@ -1,5 +1,6 @@
 import { Chart, registerables } from 'chart.js';
 import { leerToken } from './sesion.js';
+import { pintarTiempoAlumno } from './tiempo-alumno.js';
 Chart.register(...registerables);
 
 const API = '/api';
@@ -282,6 +283,7 @@ function render(lista) {
             : '<span style="font-size:12px;color:var(--text-light)">Pendiente</span>'}
         </td>
         <td style="text-align:right">
+          <button type="button" class="btn-mini" data-accion="detalle-alumno" data-id="${Number(a.id)}" data-curso="${Number(a.curso_id || 0)}" title="Ver el detalle y el tiempo del alumno">${a.entregado_en ? 'Calificar' : 'Detalle'}</button>
           ${a.entregado_en ? `
             <button class="btn-mini" title="Abrir escena 3D entregada en el simulador" onclick="window.open('sandbox.html?proyecto=${Number(currentCursoId || 1)}&alumno=${Number(a.id)}', '_blank')">Simulador</button>
             <button class="btn-mini" style="margin-left:4px" onclick="guardarCalificacion(${Number(a.id)})">Guardar</button>
@@ -315,7 +317,8 @@ function renderEntregas(lista) {
         <input type="number" min="0" max="100" class="calif-input" id="calif-entrega-${Number(a.id)}" value="${escaparHtml(a.calificacion_final ?? '')}" placeholder="0-100">
       </td>
       <td style="text-align:right">
-        <button class="btn-mini" onclick="window.open('sandbox.html?proyecto=${Number(currentCursoId || 1)}&alumno=${Number(a.id)}', '_blank')">Ver Casa 3D</button>
+        <button type="button" class="btn-mini" data-accion="detalle-alumno" data-id="${Number(a.id)}" data-curso="${Number(a.curso_id || 0)}" title="Ver el detalle y el tiempo del alumno">Calificar</button>
+        <button class="btn-mini" style="margin-left:4px" onclick="window.open('sandbox.html?proyecto=${Number(currentCursoId || 1)}&alumno=${Number(a.id)}', '_blank')">Ver Casa 3D</button>
         <button class="btn-mini" style="margin-left:4px" onclick="guardarCalificacionEntrega(${Number(a.id)})">Guardar</button>
       </td>
     </tr>
@@ -491,6 +494,87 @@ document.getElementById('globalSearchInput')?.addEventListener('input', () => {
 });
 document.getElementById('filterStudentCourse')?.addEventListener('change', aplicarFiltrosAlumnos);
 document.getElementById('filterStudentEntrega')?.addEventListener('change', aplicarFiltrosAlumnos);
+
+/* ── MODAL: DETALLE Y CALIFICACIÓN DEL ALUMNO ──
+   Se abre con «Calificar» / «Detalle» en la fila del alumno: nombre, proyecto, avance, entrega, su TIEMPO (teoría, simulación
+   y total, por separado; GET /api/tiempo/alumno/:id) y la nota (PUT /api/maestro/calificaciones/:id, igual que la tabla). */
+const modalAlumno = document.getElementById('modalAlumno');
+const formCalifAlumno = document.getElementById('formCalifAlumno');
+let alumnoAbierto = null;
+const enModal = (id) => document.getElementById(id);
+const avanceEstimado = (a) => a.entregado_en ? 100 : (a.progreso?.buildPhase ? Math.min(Math.round((a.progreso.buildPhase / 4) * 100), 90) : (a.ultimo_guardado ? 30 : 0));
+
+function abrirModalAlumno(alumnoId, cursoId) {
+  const a = alumnos.find(x => Number(x.id) === alumnoId && (!cursoId || Number(x.curso_id) === cursoId))
+         || alumnos.find(x => Number(x.id) === alumnoId);
+  if (!a || !modalAlumno) return;
+  alumnoAbierto = a;
+  enModal('alNombre').textContent = a.nombre_completo || 'Alumno';
+  enModal('alCorreo').textContent = a.email || '';
+  enModal('alCurso').textContent = a.curso || '—';
+  enModal('alAvance').textContent = `${avanceEstimado(a)}%`;
+  enModal('alEntrega').textContent = a.entregado_en ? `Entregado · ${fmt(a.entregado_en)}` : 'Sin entregar';
+  const nota = enModal('alNota');
+  nota.value = a.calificacion_final ?? '';
+  nota.disabled = !a.entregado_en;
+  enModal('btnGuardarAlumno').disabled = !a.entregado_en;
+  enModal('alAyuda').textContent = a.entregado_en ? '' : 'Aún no entrega la casa: podrás calificarlo cuando la entregue.';
+  enModal('alError').style.display = 'none';
+  modalAlumno.classList.add('visible');
+  pintarTiempoAlumno(enModal('alTiempo'), a.id);
+  setTimeout(() => (a.entregado_en ? nota : enModal('btnCancelarAlumno')).focus(), 50);
+}
+
+function cerrarModalAlumno() {
+  modalAlumno?.classList.remove('visible');
+  alumnoAbierto = null;
+}
+
+document.addEventListener('click', (e) => {
+  const boton = e.target.closest('[data-accion="detalle-alumno"]');
+  if (boton) abrirModalAlumno(Number(boton.dataset.id), Number(boton.dataset.curso));
+});
+enModal('btnCloseAlumno')?.addEventListener('click', cerrarModalAlumno);
+enModal('btnCancelarAlumno')?.addEventListener('click', cerrarModalAlumno);
+modalAlumno?.addEventListener('click', (e) => { if (e.target === modalAlumno) cerrarModalAlumno(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modalAlumno?.classList.contains('visible')) cerrarModalAlumno(); });
+
+formCalifAlumno?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!alumnoAbierto?.entregado_en) return;
+  const error = enModal('alError');
+  const boton = enModal('btnGuardarAlumno');
+  const texto = enModal('alNota').value.trim();
+  const nota = Number(texto);
+  if (texto === '' || !Number.isFinite(nota) || nota < 0 || nota > 100) {
+    error.textContent = 'Escribe una calificación entre 0 y 100.';
+    error.style.display = 'block';
+    return;
+  }
+  error.style.display = 'none';
+  boton.disabled = true;
+  try {
+    const res = await fetch(`${API}/maestro/calificaciones/${Number(alumnoAbierto.id)}`, {
+      method: 'PUT',
+      headers: hdrs(),
+      body: JSON.stringify({ calificacion_final: nota }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      error.textContent = d.error || 'No se pudo guardar';
+      error.style.display = 'block';
+      return;
+    }
+    toast('Calificación guardada');
+    cerrarModalAlumno();
+    cargarAlumnos();
+  } catch (err) {
+    error.textContent = 'Error de conexión. Inténtalo de nuevo.';
+    error.style.display = 'block';
+  } finally {
+    boton.disabled = false;
+  }
+});
 
 /* ── MODAL: ASIGNAR ALUMNO EXISTENTE ── */
 const modalAdd = document.getElementById('modalAddUser');

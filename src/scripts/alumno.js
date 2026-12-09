@@ -778,8 +778,8 @@ const datoPerfil = ({ clase, icono: ico, etiqueta, valor, sub = '', vacio = fals
   </article>`;
 
 function perfilHTML(u) {
-  // Foto de Google si existe (solo https); si no carga, quedan las iniciales que están debajo
-  const foto = /^https:\/\//i.test(u.foto_perfil || '') ? `<img src="${esc(u.foto_perfil)}" alt="" referrerpolicy="no-referrer">` : '';
+  // Foto de Google (https) o la que subió el usuario (data:image base64) si existe; si no carga, quedan las iniciales que están debajo
+  const foto = /^(https:\/\/|data:image\/(?:jpeg|png|webp);base64,)/i.test(u.foto_perfil || '') ? `<img src="${esc(u.foto_perfil)}" alt="" referrerpolicy="no-referrer">` : '';
   const edad = Number(u.edad);
   const datos = [
     {
@@ -1019,6 +1019,7 @@ if (formClave) {
 }
 
 cargarPerfilAlumno();     // «Mi perfil» y «Ajustes» se cargan aparte del dashboard: si el dashboard falla, siguen disponibles
+window.addEventListener('steam:foto-actualizada', () => cargarPerfilAlumno());   // la foto cambió desde el modal de Ajustes de cuenta (scripts/ajustes.js)
 cargarAjustes();
 renderMetas();   // metas sin conteo de inmediato; inicializarDashboard las repinta con el avance del proyecto
 inicializarDashboard();

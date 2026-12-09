@@ -974,4 +974,116 @@ router.put('/password', verifyToken, async (req, res) => {
   }
 });
 
+/* ───────────────────────────────────────────
+   PUT /api/auth/email   (Ajustes de la cuenta: alumno, maestro y admin)
+   Body: { nuevo_email }
+   · Cambio DIRECTO, sin verificación por correo (limitación conocida: no se comprueba que el correo nuevo sea de quien lo pide).
+   · Valida el formato y que ningún otro usuario lo tenga: ya en uso → 400 «Email ya registrado» (NO 401: el cliente lo leería como sesión vencida).
+   · Responde con el usuario y un token NUEVO (el correo viaja dentro del JWT, igual que en PUT /me).
+   · Una cuenta ya vinculada a Google sigue entrando con Google: ese acceso se busca por google_id, no por correo.
+   ─────────────────────────────────────────── */
+const EMAIL_MAX = 254;
+const FORMATO_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+router.put('/email', verifyToken, async (req, res) => {
+  try {
+    const bruto = req.body?.nuevo_email;
+    if (typeof bruto !== 'string' || !bruto.trim()) return res.status(400).json({ error: 'Escribe el correo nuevo' });
+    const nuevo = bruto.trim().toLowerCase();
+    if (nuevo.length > EMAIL_MAX || !FORMATO_EMAIL.test(nuevo)) {
+      return res.status(400).json({ error: 'El correo no tiene un formato válido' });
+    }
+
+    const actual = await query('SELECT email FROM usuarios WHERE id = $1', [req.user.id]);
+    if (actual.rows.length === 0) return res.status(404).json({ error: 'Usuario no encontrado' });
+    if (actual.rows[0].email?.toLowerCase() === nuevo) {
+      return res.status(400).json({ error: 'Ese ya es tu correo actual' });
+    }
+
+    const enUso = await query('SELECT 1 FROM usuarios WHERE LOWER(email) = $1 AND id <> $2', [nuevo, req.user.id]);
+    if (enUso.rows.length > 0) return res.status(400).json({ error: 'Email ya registrado' });
+
+    try {
+      await query('UPDATE usuarios SET email = $1 WHERE id = $2', [nuevo, req.user.id]);
+    } catch (e) {
+      if (e.code === '23505') return res.status(400).json({ error: 'Email ya registrado' });   // otro usuario lo tomó justo ahora
+      throw e;
+    }
+
+    const result = await query(
+      `SELECT u.id, u.nombre_completo, u.email, u.rol_id, r.nombre AS rol_nombre,
+              u.edad, u.genero, u.carrera, u.autoriza_compartir_datos,
+              u.fecha_consentimiento, u.alcance_consentimiento,
+              u.foto_perfil, u.fecha_nacimiento, u.creado_en
+         FROM usuarios u
+         JOIN roles r ON r.id = u.rol_id
+        WHERE u.id = $1`,
+      [req.user.id]
+    );
+    const user = result.rows[0];
+    const token = jwt.sign(
+      { id: user.id, nombre_completo: user.nombre_completo, email: user.email, rol_id: user.rol_id, rol_nombre: user.rol_nombre },
+      JWT_SECRET,
+      { expiresIn: '24h' }
+    );
+    res.json({ message: 'Correo actualizado', token, user });
+  } catch (err) {
+    console.error('Error en PUT /email:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+/* ───────────────────────────────────────────
+   PUT /api/auth/foto · DELETE /api/auth/foto   (foto de perfil: alumno, maestro y admin)
+   Body: { foto_base64 }  data URL de imagen ("data:image/jpeg;base64,..."). Se guarda tal cual en usuarios.foto_perfil (TEXT),
+   la misma columna que ya usa la foto de Google (allí es una URL https; aquí, una data URL).
+   · Solo jpeg, png o webp; hasta 1 MB ya decodificado; los primeros bytes deben ser de una imagen de ese tipo.
+   · El navegador la redimensiona a 200×200 antes de mandarla (scripts/ajustes.js); el servidor valida igual por si no.
+   · Errores de validación: 400, nunca 401.
+   ─────────────────────────────────────────── */
+const FOTO_MAX_BYTES = 1024 * 1024;
+const PREFIJO_FOTO = /^data:image\/(jpeg|png|webp);base64,/;
+const FIRMA_PNG = Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+
+function validarFotoBase64(foto) {
+  if (typeof foto !== 'string' || !foto) return { error: 'Falta la foto' };
+  const prefijo = PREFIJO_FOTO.exec(foto);
+  if (!prefijo) return { error: 'Formato de foto no permitido: usa JPG, PNG o WebP' };
+  const datos = foto.slice(prefijo[0].length);
+  if (Math.floor(datos.length * 3 / 4) > FOTO_MAX_BYTES + 3) return { error: 'La foto es demasiado grande (máximo 1 MB)' };
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(datos)) return { error: 'La foto no es una imagen válida' };
+  const bytes = Buffer.from(datos, 'base64');
+  if (bytes.length > FOTO_MAX_BYTES) return { error: 'La foto es demasiado grande (máximo 1 MB)' };
+  const tipo = prefijo[1];
+  const firmaOk = tipo === 'jpeg' ? bytes.length > 3 && bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF
+    : tipo === 'png' ? bytes.length > 8 && bytes.subarray(0, 8).equals(FIRMA_PNG)
+    : bytes.length > 12 && bytes.subarray(0, 4).toString('latin1') === 'RIFF' && bytes.subarray(8, 12).toString('latin1') === 'WEBP';
+  if (!firmaOk) return { error: 'La foto no es una imagen válida' };
+  return { valor: foto };
+}
+
+router.put('/foto', verifyToken, async (req, res) => {
+  try {
+    const v = validarFotoBase64(req.body?.foto_base64);
+    if (v.error) return res.status(400).json({ error: v.error });
+    const r = await query('UPDATE usuarios SET foto_perfil = $1 WHERE id = $2', [v.valor, req.user.id]);
+    if (r.rowCount === 0) return res.status(404).json({ error: 'Usuario no encontrado' });
+    res.json({ message: 'Foto actualizada' });
+  } catch (err) {
+    console.error('Error en PUT /foto:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+router.delete('/foto', verifyToken, async (req, res) => {
+  try {
+    const r = await query('UPDATE usuarios SET foto_perfil = NULL WHERE id = $1', [req.user.id]);
+    if (r.rowCount === 0) return res.status(404).json({ error: 'Usuario no encontrado' });
+    res.json({ message: 'Foto eliminada' });
+  } catch (err) {
+    console.error('Error en DELETE /foto:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
 export default router;

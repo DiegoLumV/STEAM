@@ -20,6 +20,7 @@ import proyectosRoutes from './routes/proyectos.js';
 
 import { cabecerasSeguridad, manejadorHealth, noEncontrado, manejadorErrores } from './seguridad.js';
 import presenciaRoutes from './routes/presencia.js';
+import tiempoRoutes, { cierreSesionRouter } from './routes/tiempo.js';
 import soporteRoutes from './routes/soporte.js';
 
 const app = express();
@@ -32,6 +33,9 @@ app.use(cors({
   origin: ['http://localhost:3000', 'http://127.0.0.1:3000'],
   credentials: true,
 }));
+// La foto de perfil (data URL de hasta 1 MB, ~1,4 MB en base64) no cabe en el tope por defecto de 100 KB de express.json():
+// solo esta ruta admite más. Va ANTES del analizador general, que se salta lo que ya está leído.
+app.use('/api/auth/foto', express.json({ limit: '2mb' }));
 app.use(express.json());
 
 /* ── Health check (solo estado: sin hora de la base ni mensajes de error) ── */
@@ -48,6 +52,8 @@ app.get('/api/config', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/presencia', presenciaRoutes); // quién está en línea (en memoria, sin BD)
+app.use('/api/tiempo', tiempoRoutes);       // tiempo en teoría y en simulador (maestro del alumno y admin)
+app.use('/api/sesion/cierre', cierreSesionRouter);   // cierra la última sesión abierta del simulador sin sesion_id (antes de /api: acepta el token en el cuerpo)
 app.use('/api/soporte', soporteRoutes);     // soporte técnico: reportes, chat en tiempo real (SSE) y adjuntos
 // Antes que los routers con router.use(verifyToken): la portada GET /api/proyectos/:id/imagen es pública
 app.use('/api', proyectosRoutes);
@@ -75,4 +81,4 @@ try {
 app.listen(PORT, () => {
   console.log(`\n CasaSTEAM API corriendo en http://localhost:${PORT}`);
   console.log(`   Health check: http://localhost:${PORT}/api/health\n`);
-});
+});
