@@ -1,0 +1,129 @@
+/* =====================================================================================================
+ * tema_carreras.css — v7.8: estética de "pits de carreras / taller de alto rendimiento" sobre viewer.css.
+ * Solo CSS, cero imágenes nuevas y cero costo para el 3D:
+ *   · Paneles de fibra de carbono (dos degradados repetidos) con tira LED roja → ámbar → cian arriba.
+ *   · Encabezado con barrido de luz (una sola animación con transform) y franja de bandera a cuadros.
+ *   · Botones y pestañas con brillo de neón; dígitos de telemetría que "encienden" como un tablero de carreras.
+ * Para quitarlo basta con borrar su <link> en index.html.
+ * ===================================================================================================== */
+:root {
+  --race-red: #ff2d3d;
+  --race-amber: #ffb300;
+  --race-cyan: #19d3ff;
+  --race-led: linear-gradient(90deg, var(--race-red) 0%, #ff6a00 30%, var(--race-amber) 55%, var(--race-cyan) 100%);
+  --carbon:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.022) 0 2px, transparent 2px 4px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.28) 0 2px, transparent 2px 4px);
+  --border-accent: rgba(255, 179, 0, 0.55);
+}
+
+/* ---------------------------------------------------------------- paneles de fibra de carbono + tira LED */
+.panel {
+  background:
+    var(--race-led) top / 100% 2px no-repeat,
+    var(--carbon),
+    linear-gradient(180deg, rgba(20, 24, 31, 0.94), rgba(9, 11, 15, 0.94));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.7),
+    0 0 26px -10px rgba(255, 45, 61, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+/* ---------------------------------------------------------------- encabezado: barrido de luz + bandera a cuadros */
+.top-header { position: relative; overflow: hidden; }
+.top-header::after {                       /* destello que recorre la tira LED (solo transform: lo mueve la GPU) */
+  content: ""; position: absolute; top: 0; left: 0; width: 26%; height: 2px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95), transparent);
+  animation: race-barrido 4.5s linear infinite; will-change: transform;
+}
+.top-header::before {                      /* franja de bandera a cuadros que se desvanece en los extremos */
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; pointer-events: none; opacity: 0.35;
+  background: repeating-conic-gradient(#f2f2f2 0 25%, #0b0b0b 0 50%) 0 0 / 12px 12px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent);
+}
+@keyframes race-barrido { from { transform: translateX(-100%); } to { transform: translateX(400%); } }
+
+.brand-title {
+  font-style: italic; font-weight: 900; letter-spacing: 0.2px;
+  text-shadow: 0 0 14px rgba(255, 45, 61, 0.45);
+}
+.brand-badge {                             /* placa de carreras inclinada */
+  background: linear-gradient(90deg, var(--race-amber), #ff7a00);
+  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+  border-radius: 0; padding: 3px 13px; color: #1a0d00; font-weight: 900;
+  box-shadow: 0 0 14px rgba(255, 179, 0, 0.45);
+}
+.brand-subtitle { color: #9aa6b2; }
+
+/* ---------------------------------------------------------------- insignias de la barra superior (dígitos que brillan) */
+.badge {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01)), rgba(8, 10, 14, 0.85);
+  border-color: rgba(255, 255, 255, 0.09);
+}
+.badge strong { color: var(--race-amber); text-shadow: 0 0 8px rgba(255, 179, 0, 0.6); }
+
+/* ---------------------------------------------------------------- pestañas */
+.tab-nav { background: rgba(0, 0, 0, 0.45); border-bottom-color: rgba(255, 255, 255, 0.07); }
+.tab-btn { letter-spacing: 0.2px; }
+.tab-btn:hover { color: #fff; background: rgba(255, 45, 61, 0.07); }
+.tab-btn.active {
+  color: var(--race-amber); border-bottom-color: transparent;
+  background: linear-gradient(180deg, rgba(255, 179, 0, 0.02), rgba(255, 179, 0, 0.14));
+  box-shadow: inset 0 -2px 0 var(--race-amber), 0 8px 16px -12px rgba(255, 179, 0, 0.9);
+  text-shadow: 0 0 10px rgba(255, 179, 0, 0.55);
+}
+
+/* ---------------------------------------------------------------- tarjetas y títulos de sección */
+.card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.008)), rgba(12, 15, 20, 0.82);
+  border-color: rgba(255, 255, 255, 0.075);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.section-title { border-left: 3px solid var(--race-red); padding-left: 7px; color: #c3ccd6; letter-spacing: 1px; }
+
+/* ---------------------------------------------------------------- botones con brillo de neón */
+.btn {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015)), rgba(14, 17, 23, 0.9);
+  border-color: rgba(255, 255, 255, 0.12);
+  transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease, color 0.18s ease;
+}
+.btn:hover {
+  border-color: rgba(255, 45, 61, 0.75);
+  box-shadow: 0 0 0 1px rgba(255, 45, 61, 0.25), 0 0 16px -3px rgba(255, 45, 61, 0.65);
+  transform: translateY(-1px);
+}
+.btn:active { transform: translateY(1px); }
+.btn.active {
+  background: linear-gradient(180deg, #ffc93a, var(--race-amber) 45%, #ff8a00);
+  border-color: #ffd35a; color: #1a0d00;
+  box-shadow: 0 0 18px -2px rgba(255, 179, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.btn-primary {
+  background: linear-gradient(180deg, #1f6fd1, #123f7a);
+  border-color: var(--race-cyan);
+  box-shadow: 0 0 14px -4px rgba(25, 211, 255, 0.7);
+}
+.btn-primary:hover { background: linear-gradient(180deg, #2a80ea, #16498c); border-color: #7fe6ff; box-shadow: 0 0 20px -2px rgba(25, 211, 255, 0.85); }
+.btn-success { box-shadow: 0 0 12px -5px rgba(46, 160, 67, 0.9); }
+.btn-danger { box-shadow: 0 0 12px -5px rgba(255, 45, 61, 0.9); }
+
+/* ---------------------------------------------------------------- telemetría y tablero DIC */
+.telemetry-item {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.01)), rgba(10, 12, 17, 0.86);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+.telemetry-val { text-shadow: 0 0 10px rgba(255, 255, 255, 0.25); }
+.dic-cluster-box { box-shadow: 0 0 0 1px rgba(255, 179, 0, 0.35), 0 0 24px -8px rgba(255, 179, 0, 0.55), inset 0 0 30px rgba(0, 0, 0, 0.6); }
+.dic-speed-big { text-shadow: 0 0 18px rgba(25, 211, 255, 0.55), 0 0 2px #fff; }
+
+/* ---------------------------------------------------------------- deslizadores y barras de desplazamiento */
+input[type="range"] { accent-color: var(--race-amber); }
+.panel-body::-webkit-scrollbar-thumb { background: linear-gradient(180deg, var(--race-red), var(--race-amber)); }
+
+/* ---------------------------------------------------------------- accesibilidad: sin movimiento si el usuario lo pide */
+@media (prefers-reduced-motion: reduce) {
+  .top-header::after { animation: none; display: none; }
+  .btn:hover { transform: none; }
+}

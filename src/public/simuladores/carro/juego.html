@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carro desde Cero — Misiones STEAM</title>
+<style>
+  :root{--bg:#0b0f16;--panel:#141b26;--line:#263247;--txt:#eef3fb;--sub:#93a3bb;--acc:#f4a228;--ok:#3ddc84;--bad:#ff5468;--blue:#4aa8ff;
+        --C:#3ddc84;--T:#4aa8ff;--I:#f4a228;--A:#d36bff;--M:#ff6b6b;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden;height:100vh}
+  button{font:inherit;cursor:pointer;border:none;border-radius:10px;padding:10px 16px;background:#22304a;color:var(--txt);font-weight:600;transition:transform .08s,background .15s}
+  button:hover{background:#2d3f60}
+  button:active{transform:scale(.96)}
+  button.primary{background:var(--acc);color:#1a1200}
+  button.primary:hover{background:#ffb84a}
+  button.ghost{background:transparent;border:1px solid var(--line)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  .screen{position:fixed;inset:0;display:none}
+  .screen.on{display:block}
+  /* ---------- MENU ---------- */
+  #menu{overflow:auto;background:radial-gradient(circle at 20% 0%,#1d2a44 0%,var(--bg) 60%)}
+  .menu-wrap{max-width:1100px;margin:0 auto;padding:36px 24px}
+  .menu-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+  .menu-head h1{font-size:40px;letter-spacing:-1px}
+  .menu-head h1 span{color:var(--acc)}
+  .menu-head p{color:var(--sub);margin-top:6px;max-width:620px}
+  .total{font-size:22px;font-weight:700;background:var(--panel);border:1px solid var(--line);padding:10px 18px;border-radius:14px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:28px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px;position:relative;cursor:pointer;transition:transform .15s,border-color .15s}
+  .card:hover{transform:translateY(-4px);border-color:var(--c)}
+  .card .letter{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:24px;font-weight:800;background:var(--c);color:#0b0f16}
+  .card h3{font-size:19px}
+  .card .area{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--c);font-weight:700}
+  .card p{font-size:13px;color:var(--sub);flex:1}
+  .stars{font-size:20px;letter-spacing:2px}
+  .stars .off{opacity:.2}
+  .brain{position:absolute;top:14px;right:14px;font-size:20px}
+  .menu-foot{margin-top:24px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .menu-foot a{color:var(--sub);font-size:13px}
+  /* ---------- HUD comun ---------- */
+  .hud{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;padding:12px 16px;background:linear-gradient(#0b0f16ee,#0b0f1600);z-index:20;pointer-events:none}
+  .hud>*{pointer-events:auto}
+  .hud .tag{font-weight:800;padding:6px 10px;border-radius:8px;color:#0b0f16}
+  .hud .title{font-size:18px;font-weight:700}
+  .hud .mission{color:var(--sub);font-size:14px;flex:1}
+  .hud .stat{background:var(--panel);border:1px solid var(--line);padding:6px 12px;border-radius:10px;font-size:14px;white-space:nowrap}
+  #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(40px);opacity:0;background:var(--panel);border:2px solid var(--line);padding:14px 20px;border-radius:14px;max-width:560px;text-align:center;z-index:80;transition:.25s;font-size:15px;pointer-events:none}
+  #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+  #toast.ok{border-color:var(--ok)} #toast.bad{border-color:var(--bad)} #toast.info{border-color:var(--blue)}
+  .modal-bg{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:60}
+  .modal-bg.on{display:grid}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px;max-width:560px;width:92%;display:flex;flex-direction:column;gap:14px}
+  .modal h2{font-size:24px}
+  .modal .opts{display:flex;flex-direction:column;gap:8px}
+  .modal .opts button{text-align:left;background:#1c2638;border:1px solid var(--line)}
+  .modal .opts button.right{background:#173d2a;border-color:var(--ok)}
+  .modal .opts button.wrong{background:#3d1720;border-color:var(--bad)}
+  .modal .explain{color:var(--sub);font-size:14px;line-height:1.5}
+  .big-stars{font-size:46px;text-align:center;letter-spacing:6px}
+  /* ---------- 3D ---------- */
+  #three-wrap{position:fixed;inset:0;display:none}
+  #three-wrap.on{display:block}
+  .side{position:fixed;z-index:15;background:#141b26ee;border:1px solid var(--line);border-radius:16px;padding:14px}
+  #tray{left:14px;top:70px;bottom:14px;width:230px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+  #tray h4,#paint h4{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--sub);margin:4px 0}
+  .piece{padding:8px 10px;border-radius:10px;background:#1c2638;border:1px solid var(--line);font-size:13px;cursor:pointer}
+  .piece.sel{border-color:var(--acc);background:#3a2c10}
+  .piece.done{opacity:.35;text-decoration:line-through;cursor:default}
+  #factbox{right:14px;bottom:14px;width:300px;font-size:13px;line-height:1.45;display:none}
+  #factbox b{color:var(--acc)}
+  /* tuercas */
+  #nuts{position:relative;width:260px;height:260px;margin:0 auto;border-radius:50%;background:radial-gradient(#555 0 22%,#2a2f38 23% 100%);border:6px solid #7a8495}
+  .nut{position:absolute;width:44px;height:44px;margin:-22px;border-radius:50%;background:#c9d2de;border:4px solid #8792a3;font-weight:800;color:#222;font-size:0}
+  .nut.tight{background:var(--ok);border-color:#1f8a52}
+  /* ---------- Paint ---------- */
+  #paint{right:14px;top:70px;width:290px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 90px);overflow:auto}
+  .prow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
+  .prow input[type=color]{width:56px;height:34px;border:none;background:none;cursor:pointer}
+  .challenge{background:#1c2638;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:14px}
+  .challenge.done{border-color:var(--ok)}
+  #wheel{display:block;margin:0 auto}
+  /* ---------- 2D canvases ---------- */
+  .stage{position:fixed;inset:64px 0 0 0;display:flex;gap:16px;padding:16px;align-items:stretch}
+  .stage canvas{background:#0f151f;border:1px solid var(--line);border-radius:16px;flex:1;min-width:0;width:100%;height:100%}
+  .ctrl{width:320px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+  .ctrl .box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+  .ctrl h4{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--sub)}
+  .strokes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .strokes button{padding:16px 6px;font-size:15px}
+  .strokes kbd{display:block;font-size:11px;opacity:.6;font-weight:400}
+  .meter{height:14px;background:#0b0f16;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+  .meter>div{height:100%;width:0;background:linear-gradient(90deg,var(--C),var(--acc));transition:width .2s}
+  table.log{width:100%;border-collapse:collapse;font-size:12px}
+  table.log td,table.log th{border-bottom:1px solid var(--line);padding:4px;text-align:center}
+  .shake{animation:shake .3s}
+  @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  /* circuito */
+  .slot{fill:#0b0f16;stroke:#4a5a78;stroke-width:2;stroke-dasharray:6 4}
+  .comp{display:flex;flex-direction:column;gap:6px}
+  .comp button{text-align:left;font-size:13px;padding:8px 10px}
+  .comp button.sel{outline:2px solid var(--acc)}
+  #cert{background:radial-gradient(circle at 50% 0%,#2a2140,var(--bg) 70%);overflow:auto}
+  .cert-card{max-width:720px;margin:50px auto;background:#fffaf0;color:#2a2010;border-radius:20px;padding:40px;text-align:center;border:10px double #c08a1e}
+  .cert-card h1{font-size:34px;margin:10px 0}
+  .cert-card input{font:inherit;font-size:26px;text-align:center;border:none;border-bottom:2px solid #c08a1e;background:transparent;width:80%;margin:16px 0;color:#2a2010}
+  /* ---- capa de juego ---- */
+  #mech{position:fixed;left:14px;bottom:14px;z-index:70;display:none;align-items:flex-end;gap:10px;max-width:520px;pointer-events:none}
+  #mech.on{display:flex}
+  #mech .face{font-size:58px;filter:drop-shadow(0 4px 8px #000a);animation:bob 2s ease-in-out infinite}
+  #mech .bubble{background:#fffaf0;color:#1b1406;border-radius:18px 18px 18px 4px;padding:12px 16px;font-size:15px;line-height:1.4;box-shadow:0 8px 24px #0008;border:3px solid var(--line)}
+  #mech .bubble.ok{border-color:var(--ok)} #mech .bubble.bad{border-color:var(--bad)} #mech .bubble.info{border-color:var(--blue)}
+  #mech .name{font-weight:800;font-size:12px;color:#a0700c;text-transform:uppercase;letter-spacing:1px}
+  @keyframes bob{50%{transform:translateY(-6px)}}
+  .pop{position:fixed;z-index:90;font-weight:900;font-size:28px;color:var(--acc);text-shadow:0 3px 0 #000;pointer-events:none;animation:pop 1s forwards}
+  @keyframes pop{from{transform:translate(-50%,0) scale(.6);opacity:1}to{transform:translate(-50%,-70px) scale(1.2);opacity:0}}
+  #confetti{position:fixed;inset:0;z-index:65;pointer-events:none}
+  .card.locked{filter:grayscale(1);opacity:.55;cursor:not-allowed}
+  .card.locked:hover{transform:none}
+  .lock{position:absolute;inset:0;display:grid;place-items:center;font-size:44px}
+  .seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+  .seg button{padding:8px 12px;background:transparent}
+  .seg button.on{background:var(--acc);color:#1a1200}
+  .achs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:14px}
+  .ach{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;font-size:12px;color:var(--sub);display:flex;gap:8px;align-items:center}
+  .ach b{display:block;color:var(--txt);font-size:13px}
+  .ach.off{opacity:.35;filter:grayscale(1)}
+  .ach .ic{font-size:28px}
+  .best{font-size:12px;color:var(--sub)}
+  .combo{color:var(--acc);font-weight:900}
+  @media print{.noprint{display:none!important} body{background:#fff} #cert{position:static}}
+</style>
+</head>
+<body>
+
+<!-- ================= MENU ================= -->
+<section id="menu" class="screen on">
+  <div class="menu-wrap">
+    <div class="menu-head">
+      <div>
+        <h1>Carro desde <span>Cero</span> · Misiones</h1>
+        <p>Cinco misiones, una por cada letra de STEAM. Nadie te dice la respuesta: observa, prueba, equivócate y descubre. Las pistas existen… pero cuestan estrellas.</p>
+      </div>
+      <div class="total">⭐ <span id="total-stars">0</span> / 15 · 🧠 <span id="total-brains">0</span> / 5<div id="total-calif" style="font-size:15px;margin-top:6px"></div></div>
+    </div>
+    <div style="margin-top:18px;display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+      <span style="color:var(--sub)">Dificultad:</span>
+      <div class="seg" id="diff"><button data-d="facil">🙂 Aprendiz (primaria)</button><button data-d="reto">🔥 Reto (secundaria)</button></div>
+      <button class="ghost" id="btn-teacher" title="Desbloquea todas las misiones para elegir cuál enseñar">👩‍🏫 Modo profesor</button>
+      <button class="ghost" id="btn-music">🎵 Música: NO</button>
+      <button class="ghost" id="btn-mute">🔊 Sonido</button>
+    </div>
+    <div class="cards" id="cards"></div>
+    <h3 style="margin-top:28px">🏅 Logros</h3>
+    <div class="achs" id="achs"></div>
+    <div class="menu-foot">
+      <button class="primary" id="btn-gp" style="background:var(--M)">⚡ Gran Premio (60 s)</button>
+      <button class="primary" id="btn-cert">🏆 Ver mi certificado</button>
+      <button class="ghost" id="btn-reset">Reiniciar progreso</button>
+      <button class="primary" id="btn-guardar-volver" style="background:var(--ok,#3ddc84);color:#04210f" title="Tu avance se guarda en este navegador y regresas al simulador">💾 Guardar progreso y volver al simulador</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= HUD comun ================= -->
+<div class="hud" id="hud" style="display:none">
+  <button class="ghost" id="btn-back">← Misiones</button>
+  <button class="ghost" id="btn-hud-volver" title="Las misiones terminadas ya están guardadas; la que estás jugando se reinicia">💾 Volver al simulador</button>
+  <span class="tag" id="hud-tag">I</span>
+  <span class="title" id="hud-title"></span>
+  <span class="mission" id="hud-mission"></span>
+  <span class="stat">🏆 <b id="hud-score">0</b></span>
+  <span class="stat combo" id="hud-combo"></span>
+  <span class="stat">⏱ <span id="hud-time">0:00</span></span>
+  <span class="stat">❌ <span id="hud-err">0</span></span>
+  <span class="stat">💡 <span id="hud-hints">0</span></span>
+  <button id="btn-hint">💡 Pista (−1⭐)</button>
+  <button class="ghost" id="btn-q" title="BAJA carga más rápido">Calidad: BAJA</button>
+</div>
+
+<!-- ================= 3D (modulos I y A) ================= -->
+<div id="three-wrap"></div>
+<div id="thirds" style="display:none;position:fixed;inset:0;z-index:5;pointer-events:none;background:
+  linear-gradient(90deg,transparent calc(33.33% - 1px),#ffffff44 calc(33.33% - 1px) 33.33%,transparent 33.33% calc(66.66% - 1px),#ffffff44 calc(66.66% - 1px) 66.66%,transparent 66.66%),
+  linear-gradient(transparent calc(33.33% - 1px),#ffffff44 calc(33.33% - 1px) 33.33%,transparent 33.33% calc(66.66% - 1px),#ffffff44 calc(66.66% - 1px) 66.66%,transparent 66.66%)"></div>
+<div id="tray" class="side" style="display:none"></div>
+<div id="factbox" class="side"></div>
+<div id="paint" class="side" style="display:none">
+  <h4>Taller de pintura</h4>
+  <div class="prow">Carrocería <input type="color" id="c-body" value="#f4a228"></div>
+  <div class="prow">Rines <input type="color" id="c-rims" value="#c0c0c0"></div>
+  <div class="prow">Cálipers de freno <input type="color" id="c-cal" value="#d01f1f"></div>
+  <div class="prow">Polarizado <input type="range" id="c-tint" min="0" max="90" value="30"></div>
+  <div class="prow">Alerón <button id="c-wing" class="ghost">Quitar</button></div>
+  <canvas id="wheel" width="200" height="200"></canvas>
+  <h4>Encargos de clientes</h4>
+  <div id="challenges"></div>
+  <button class="primary" id="c-photo">📸 Tomar foto de mi diseño</button>
+</div>
+
+<!-- ================= Ciencia: motor ================= -->
+<section id="engine" class="screen">
+  <div class="stage">
+    <canvas id="eng-cv"></canvas>
+    <div class="ctrl">
+      <div class="box">
+        <h4>¿Qué tiempo está haciendo el pistón AHORA?</h4>
+        <div class="strokes">
+          <button data-s="0">Admisión<kbd>tecla 1</kbd></button>
+          <button data-s="1">Compresión<kbd>tecla 2</kbd></button>
+          <button data-s="2">Explosión<kbd>tecla 3</kbd></button>
+          <button data-s="3">Escape<kbd>tecla 4</kbd></button>
+        </div>
+      </div>
+      <div class="box">
+        <h4>Revoluciones</h4>
+        <div style="font-size:34px;font-weight:800"><span id="eng-rpm">0</span> <small style="font-size:14px;color:var(--sub)">rpm</small></div>
+        <div class="meter"><div id="eng-bar"></div></div>
+        <div style="font-size:13px;color:var(--sub)">Aciertos <b id="eng-ok">0</b> / <span id="eng-goal">16</span> · Racha <b id="eng-combo">0</b></div>
+        <button class="primary" id="eng-start">🔑 Girar la llave</button>
+      </div>
+      <div class="box" id="eng-tip" style="display:none;font-size:13px;line-height:1.5"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= Tecnologia: circuito ================= -->
+<section id="circuit" class="screen">
+  <div class="stage">
+    <div style="flex:1;position:relative;background:#0f151f;border:1px solid var(--line);border-radius:16px;overflow:hidden">
+      <svg id="cir-svg" viewBox="0 0 800 480" style="width:100%;height:100%"></svg>
+    </div>
+    <div class="ctrl">
+      <div class="box" id="cir-box"></div>
+      <div class="box" style="font-size:13px;color:var(--sub);line-height:1.5" id="cir-data"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= Matematicas: frenado ================= -->
+<section id="brake" class="screen">
+  <div class="stage">
+    <canvas id="brk-cv"></canvas>
+    <div class="ctrl">
+      <div class="box">
+        <h4 id="brk-round">Ronda 1 / 4</h4>
+        <div id="brk-cond" style="font-size:15px;line-height:1.5"></div>
+      </div>
+      <div class="box">
+        <h4>¿A cuántos metros del cono pisas el freno?</h4>
+        <div style="font-size:30px;font-weight:800"><span id="brk-val">30</span> m</div>
+        <input type="range" id="brk-slider" min="2" max="120" step="0.5" value="30">
+        <button class="primary" id="brk-go">🏁 ¡Arrancar!</button>
+      </div>
+      <div class="box">
+        <h4>Tu bitácora de pruebas</h4>
+        <table class="log"><thead><tr><th>km/h</th><th>Piso</th><th>Frenaste a</th><th>Recorrió frenando</th></tr></thead><tbody id="brk-log"></tbody></table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= Certificado ================= -->
+<section id="cert" class="screen">
+  <div class="cert-card">
+    <div style="letter-spacing:4px;font-size:13px">UNIVERSIDAD POLITÉCNICA DE VICTORIA · CARRO DESDE CERO</div>
+    <h1>Certificado de Ingeniería STEAM</h1>
+    <div>Se otorga a</div>
+    <input id="cert-name" placeholder="Escribe tu nombre">
+    <div id="cert-body" style="font-size:16px;line-height:1.7"></div>
+    <div class="noprint" style="margin-top:24px;display:flex;gap:10px;justify-content:center">
+      <button class="primary" onclick="window.print()">🖨️ Imprimir</button>
+      <button id="cert-back">← Volver</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= Modales ================= -->
+<div class="modal-bg" id="modal"><div class="modal" id="modal-box"></div></div>
+<div id="toast"></div>
+<div id="mech"><div class="face" id="mech-face">👨‍🔧</div><div class="bubble" id="mech-bubble"><div class="name">Don Tuercas · mecánico jefe</div><div id="mech-text"></div></div></div>
+<canvas id="confetti"></canvas>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="juego.js?v=7.6.0"></script>
+</body>
+</html>

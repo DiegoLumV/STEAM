@@ -1,0 +1,682 @@
+{
+ "version": 1,
+ "steps": [
+  {
+   "n": 1,
+   "id": "medidas",
+   "title": "Taller seguro y medidas del bloque",
+   "goal": "Preparar el banco y medir el bloque para calcular la cilindrada del motor.",
+   "steam": {
+    "S": "El bloque del LTG es de aluminio fundido en arena con camisas de hierro fundidas en sitio: el aluminio pesa ~⅓ que el hierro y disipa mejor el calor.",
+    "T": "El medidor (calibrador/torquímetro) convierte una dimensión física en un número que se puede comparar con la especificación.",
+    "E": "Antes de armar: banco limpio, piezas en orden y herramienta correcta. Nunca se aprieta \"a ojo\": cada sujetador tiene un par de apriete.",
+    "A": "Orden visual: cada herramienta en su lugar y cada pieza a la vista; una forma ordenada previene errores de armado.",
+    "M": "Cilindrada = N · π/4 · D² · L = 4 · π/4 · 8.6² · 8.6 ≈ 1998 cm³."
+   },
+   "tasks": [
+    {
+     "part": "block",
+     "tool": "medidor",
+     "stages": [
+      "medir_bloque"
+     ],
+     "fastener": null,
+     "torque_Nm_didactico": null,
+     "hint": "Arrastra el MEDIDOR sobre el bloque (la pieza que brilla) y calcula la cilindrada con los datos.",
+     "why": "El medidor es la única herramienta que da datos; la llave y el martillo no miden."
+    }
+   ],
+   "validation": "herramienta correcta + pieza correcta + orden (grafo de dependencias) + torque en banda 50–85 % de la carga de prueba",
+   "question": {
+    "text": "¿Por qué el bloque del LTG es de aluminio?",
+    "options": [
+     "Es más ligero y disipa mejor el calor",
+     "Es más barato que el hierro y no se corroe nunca",
+     "Porque el hierro no se puede fundir"
+    ],
+    "correct": 0
+   }
+  },
+  {
+   "n": 2,
+   "id": "bloque",
+   "title": "Bloque, cigüeñal y pistones",
+   "goal": "Montar el bloque, el cigüeñal con sus tapas de bancada y los pistones con bielas.",
+   "steam": {
+    "S": "Los pistones suben y bajan; el cigüeñal los convierte en giro. La energía química de la gasolina se vuelve calor, presión y trabajo mecánico.",
+    "T": "Mecanismo biela-manivela: una tecnología de 1,000 años que sigue siendo la base de los motores de combustión.",
+    "E": "Las tapas de bancada y de biela soportan las cargas más grandes del motor: por eso se aprietan con torquímetro, no con la fuerza de la mano.",
+    "A": "El cigüeñal es un buen ejemplo de forma que sigue a la función: contrapesos para equilibrar y muñones lisos para el aceite.",
+    "M": "Precarga F = T / (K·d): si duplicas el torque, duplicas la fuerza de sujeción (hasta el límite de fluencia)."
+   },
+   "tasks": [
+    {
+     "part": "block",
+     "tool": "manos",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": null,
+     "torque_Nm_didactico": null,
+     "hint": "El bloque es la base: se coloca con las manos (clic) antes que cualquier otra pieza.",
+     "why": "Es la pieza más pesada (26 kg) y todo lo demás se apoya en ella."
+    },
+    {
+     "part": "crankshaft",
+     "tool": "llave",
+     "stages": [
+      "instalar",
+      "torque"
+     ],
+     "fastener": "tapas de bancada",
+     "torque_Nm_didactico": 62.6,
+     "hint": "Usa la LLAVE sobre el cigüeñal y luego el MEDIDOR para apretar las tapas de bancada.",
+     "why": "Los tornillos de las tapas son M10: se aprietan con llave de dados y se verifica el par."
+    },
+    {
+     "part": "pistons_rods",
+     "tool": "llave",
+     "stages": [
+      "instalar",
+      "torque"
+     ],
+     "fastener": "tapas de biela",
+     "torque_Nm_didactico": 33.8,
+     "hint": "Pistones con bielas: LLAVE y después MEDIDOR para las tapas de biela.",
+     "why": "Las bielas se parten si el torque es excesivo y se aflojan si es insuficiente."
+    }
+   ],
+   "validation": "herramienta correcta + pieza correcta + orden (grafo de dependencias) + torque en banda 50–85 % de la carga de prueba",
+   "question": {
+    "text": "Si el torque de un tornillo se duplica, la precarga (fuerza de sujeción) …",
+    "options": [
+     "se duplica (relación lineal F = T/(K·d))",
+     "se reduce a la mitad",
+     "no cambia"
+    ],
+    "correct": 0
+   }
+  },
+  {
+   "n": 3,
+   "id": "lubricacion",
+   "title": "Sistema de lubricación",
+   "goal": "Instalar la bomba de aceite, el cárter y el filtro.",
+   "steam": {
+    "S": "El aceite forma una película que evita el contacto metal con metal, reduce la fricción y se lleva parte del calor.",
+    "T": "La bomba de aceite (de engranes) mueve el aceite por galerías hasta cada cojinete.",
+    "E": "El cárter es una junta sellada con 16 tornillos M6: la secuencia y el torque repartidos evitan fugas.",
+    "A": "El cárter se diseña con aletas y forma de depósito: estética y función se unen.",
+    "M": "El manual 2017 indica 4.7 L de aceite SAE 5W-30 sin enfriador: 4.7 L = 4,700 cm³."
+   },
+   "tasks": [
+    {
+     "part": "oil_pump",
+     "tool": "llave",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": "M8",
+     "torque_Nm_didactico": 22.8,
+     "hint": "La bomba de aceite se fija con 3 tornillos M8: usa la LLAVE.",
+     "why": "Es una pieza interna: va antes que el cárter que la cubre."
+    },
+    {
+     "part": "oil_pan",
+     "tool": "llave",
+     "stages": [
+      "instalar",
+      "torque"
+     ],
+     "fastener": "M6",
+     "torque_Nm_didactico": 9.4,
+     "hint": "Cárter: LLAVE y luego MEDIDOR (16 tornillos M6).",
+     "why": "Un cárter mal apretado gotea aceite."
+    },
+    {
+     "part": "oil_filter",
+     "tool": "manos",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": null,
+     "torque_Nm_didactico": null,
+     "hint": "El filtro de aceite se enrosca a mano (clic, sin herramienta).",
+     "why": "Se aprieta a mano: una llave lo deformaría."
+    }
+   ],
+   "validation": "herramienta correcta + pieza correcta + orden (grafo de dependencias) + torque en banda 50–85 % de la carga de prueba",
+   "question": {
+    "text": "¿Para qué sirve la película de aceite entre las piezas que se mueven?",
+    "options": [
+     "Evita el contacto metal-metal y reduce la fricción",
+     "Aumenta la fricción para que no se aflojen",
+     "Solo sirve para que el motor se vea limpio"
+    ],
+    "correct": 0
+   }
+  },
+  {
+   "n": 4,
+   "id": "culata",
+   "title": "Culata y árboles de levas",
+   "goal": "Instalar la cadena, la junta de culata, la culata, las levas, los fasadores y la bomba de vacío.",
+   "steam": {
+    "S": "La junta de culata sella la compresión (9.5:1) y los conductos de agua y aceite; la presión del cilindro es enorme.",
+    "T": "Dos árboles de levas (DOHC) con fasadores variables (DCVCP) cambian el momento en que abren las válvulas según las rpm.",
+    "E": "Los pernos de culata son TTY (torque + ángulo, de un solo uso): una vez estirados no se reutilizan.",
+    "A": "El colector de escape va integrado en la culata de aluminio: menos piezas, mejor acomodo.",
+    "M": "Relación de compresión = (Vd + Vc) / Vc = 9.5: el volumen se reduce a 1/9.5 en cada carrera de compresión."
+   },
+   "tasks": [
+    {
+     "part": "timing_chain",
+     "tool": "manos",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": null,
+     "torque_Nm_didactico": null,
+     "hint": "La cadena de distribución se coloca a mano (clic).",
+     "why": "No tiene sujetadores: se engrana con las ruedas dentadas."
+    },
+    {
+     "part": "head_gasket",
+     "tool": "manos",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": null,
+     "torque_Nm_didactico": null,
+     "hint": "La junta de culata va sin herramienta (clic) sobre el bloque.",
+     "why": "Se coloca limpia y seca; cualquier suciedad provoca fuga."
+    },
+    {
+     "part": "cylinder_head",
+     "tool": "llave",
+     "stages": [
+      "instalar",
+      "torque"
+     ],
+     "fastener": "pernos de culata (TTY)",
+     "torque_Nm_didactico": 85.8,
+     "hint": "Culata: LLAVE y MEDIDOR (pernos TTY).",
+     "why": "10 pernos TTY: el torque inicial se mide y luego se aplica ángulo."
+    },
+    {
+     "part": "camshafts",
+     "tool": "llave",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": "capuchones",
+     "torque_Nm_didactico": null,
+     "hint": "Árboles de levas: LLAVE sobre los capuchones.",
+     "why": "Los capuchones sujetan las levas a la culata."
+    },
+    {
+     "part": "cam_phasers",
+     "tool": "llave",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": "perno central",
+     "torque_Nm_didactico": null,
+     "hint": "Fasadores de levas: LLAVE (perno central).",
+     "why": "Cada fasador va fijo con un perno central."
+    },
+    {
+     "part": "vacuum_pump",
+     "tool": "llave",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": "M6",
+     "torque_Nm_didactico": 9.4,
+     "hint": "Bomba de vacío: LLAVE (3 tornillos M6).",
+     "why": "Alimenta el servofreno desde la leva de escape."
+    }
+   ],
+   "validation": "herramienta correcta + pieza correcta + orden (grafo de dependencias) + torque en banda 50–85 % de la carga de prueba",
+   "question": {
+    "text": "¿Qué sella la junta de culata?",
+    "options": [
+     "La compresión y los conductos de agua y aceite",
+     "Solo la tapa de válvulas",
+     "Únicamente el escape"
+    ],
+    "correct": 0
+   }
+  },
+  {
+   "n": 5,
+   "id": "frente",
+   "title": "Frente del motor y accesorios",
+   "goal": "Instalar la tapa de distribución, la bomba de agua, alternador, compresor de A/C, banda, termostato y marcha.",
+   "steam": {
+    "S": "La bomba de agua mueve el refrigerante y el termostato lo regula: el motor trabaja mejor entre 90 y 105 °C.",
+    "T": "Una sola banda de accesorios transmite potencia del cigüeñal al alternador, al compresor y a la bomba de agua.",
+    "E": "La tapa de distribución (12 tornillos M8) tiene espigas guía: se asienta con golpes suaves de martillo de goma antes de apretar.",
+    "A": "Todo en el frente sigue un recorrido de banda limpio: la disposición de poleas es un ejercicio de diseño.",
+    "M": "Relación de poleas = D_conductora / D_conducida: una polea más pequeña gira más rápido (rpm₂ = rpm₁ · D₁/D₂)."
+   },
+   "tasks": [
+    {
+     "part": "timing_chain_cover",
+     "tool": "martillo",
+     "stages": [
+      "instalar",
+      "torque"
+     ],
+     "fastener": "M8",
+     "torque_Nm_didactico": 22.8,
+     "hint": "Tapa de distribución: primero MARTILLO de goma (asentar espigas) y luego MEDIDOR para apretar.",
+     "why": "Las espigas guía alinean la tapa; el martillo de goma no daña el aluminio."
+    },
+    {
+     "part": "water_pump",
+     "tool": "llave",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": "M8",
+     "torque_Nm_didactico": 22.8,
+     "hint": "Bomba de agua: LLAVE (6 tornillos M8).",
+     "why": "Va atornillada a la tapa de distribución."
+    },
+    {
+     "part": "alternator",
+     "tool": "llave",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": "M10",
+     "torque_Nm_didactico": 45.2,
+     "hint": "Alternador: LLAVE (3 tornillos M10).",
+     "why": "Carga la batería y alimenta el sistema eléctrico."
+    },
+    {
+     "part": "ac_compressor",
+     "tool": "llave",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": "M8",
+     "torque_Nm_didactico": 22.8,
+     "hint": "Compresor de A/C: LLAVE (4 tornillos M8).",
+     "why": "Comprime el refrigerante del aire acondicionado."
+    },
+    {
+     "part": "accessory_belt",
+     "tool": "manos",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": null,
+     "torque_Nm_didactico": null,
+     "hint": "La banda de accesorios se coloca a mano (clic).",
+     "why": "Se monta sobre las poleas con el tensor aliviado."
+    },
+    {
+     "part": "thermostat",
+     "tool": "llave",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": "M6",
+     "torque_Nm_didactico": 9.4,
+     "hint": "Termostato: LLAVE (3 tornillos M6).",
+     "why": "Regula la temperatura del refrigerante."
+    },
+    {
+     "part": "starter",
+     "tool": "llave",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": "M10",
+     "torque_Nm_didactico": 45.2,
+     "hint": "Motor de arranque: LLAVE (2 tornillos M10).",
+     "why": "Hace girar el motor para arrancarlo."
+    }
+   ],
+   "validation": "herramienta correcta + pieza correcta + orden (grafo de dependencias) + torque en banda 50–85 % de la carga de prueba",
+   "question": {
+    "text": "Si una polea conducida es la mitad de grande que la conductora, gira …",
+    "options": [
+     "al doble de velocidad",
+     "a la mitad de velocidad",
+     "igual"
+    ],
+    "correct": 0
+   }
+  },
+  {
+   "n": 6,
+   "id": "turbo",
+   "title": "Turbo y escape",
+   "goal": "Instalar el actuador del wastegate, el turbo twin-scroll, el downpipe y la válvula bypass.",
+   "steam": {
+    "S": "Los gases de escape giran la turbina; el compresor mete más aire y, con él, más oxígeno para quemar más combustible.",
+    "T": "El wastegate electrónico controla la presión de sobrealimentación; la válvula bypass evita el \"surge\" al soltar el acelerador.",
+    "E": "El turbo trabaja a temperaturas altísimas: las uniones llevan tornillos M8 y se aprietan al torque correcto para que no fuguen.",
+    "A": "El downpipe es un tubo con curvas amplias: las curvas suaves fluyen mejor que los codos cerrados.",
+    "M": "Potencia ≈ Par · ω: 295 lb-ft (400 N*m) de 3,000 a 4,500 rpm → con 400 N·m a 4,500 rpm (471 rad/s) ≈ 188 kW."
+   },
+   "tasks": [
+    {
+     "part": "wastegate_actuator",
+     "tool": "llave",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": "M6",
+     "torque_Nm_didactico": 9.4,
+     "hint": "Actuador del wastegate: LLAVE (2 tornillos M6).",
+     "why": "Va antes del turbo según el grafo de dependencias del taller."
+    },
+    {
+     "part": "turbo",
+     "tool": "llave",
+     "stages": [
+      "instalar",
+      "torque"
+     ],
+     "fastener": "M8",
+     "torque_Nm_didactico": 22.8,
+     "hint": "Turbo: LLAVE y luego MEDIDOR (4 tornillos M8).",
+     "why": "Una brida floja fuga gases calientes."
+    },
+    {
+     "part": "exhaust_downpipe",
+     "tool": "llave",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": "M10",
+     "torque_Nm_didactico": 45.2,
+     "hint": "Downpipe: LLAVE (3 tornillos M10).",
+     "why": "Conecta la salida del turbo con el escape."
+    },
+    {
+     "part": "bypass_valve",
+     "tool": "llave",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": "M6",
+     "torque_Nm_didactico": 9.4,
+     "hint": "Válvula bypass: LLAVE (2 tornillos M6).",
+     "why": "Alivia la presión cuando se cierra el acelerador."
+    }
+   ],
+   "validation": "herramienta correcta + pieza correcta + orden (grafo de dependencias) + torque en banda 50–85 % de la carga de prueba",
+   "question": {
+    "text": "¿Qué hace el turbo?",
+    "options": [
+     "Usa los gases de escape para meter más aire al motor",
+     "Enfría el aceite",
+     "Sustituye a la bomba de agua"
+    ],
+    "correct": 0
+   }
+  },
+  {
+   "n": 7,
+   "id": "encendido",
+   "title": "Encendido y combustible",
+   "goal": "Calibrar y colocar las bujías, la tapa de válvulas, el riel de inyectores, la bomba de alta presión y las bobinas.",
+   "steam": {
+    "S": "La chispa de la bujía inicia la combustión de la mezcla comprimida; el huelgo (gap) entre electrodos decide si salta bien la chispa.",
+    "T": "Inyección directa: los inyectores rocían el combustible dentro del cilindro a muy alta presión.",
+    "E": "El manual indica un huelgo de bujía de 0.75 a 0.90 mm: fuera de ese rango fallan el encendido o la durabilidad.",
+    "A": "Las bobinas individuales (una por cilindro) simplifican el cableado: menos cables, más limpio.",
+    "M": "Orden de encendido 1-3-4-2: cada cilindro dispara cada 720° / 4 = 180° de giro del cigüeñal."
+   },
+   "tasks": [
+    {
+     "part": "spark_plugs",
+     "tool": "llave",
+     "stages": [
+      "gap",
+      "instalar",
+      "torque"
+     ],
+     "fastener": "bujia",
+     "torque_Nm_didactico": 25,
+     "hint": "Bujías: primero MEDIDOR (ajusta el huelgo a 0.75–0.90 mm), luego LLAVE y MEDIDOR para el apriete.",
+     "why": "Un huelgo incorrecto provoca fallas de encendido."
+    },
+    {
+     "part": "valve_cover",
+     "tool": "llave",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": "M6",
+     "torque_Nm_didactico": 9.4,
+     "hint": "Tapa de válvulas: LLAVE (14 tornillos M6).",
+     "why": "Sella el aceite de las levas."
+    },
+    {
+     "part": "fuel_rail_injectors",
+     "tool": "llave",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": "M6",
+     "torque_Nm_didactico": 9.4,
+     "hint": "Riel e inyectores: LLAVE (4 tornillos M6).",
+     "why": "Los inyectores directos llevan el combustible al cilindro."
+    },
+    {
+     "part": "hp_fuel_pump",
+     "tool": "llave",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": "M6",
+     "torque_Nm_didactico": 9.4,
+     "hint": "Bomba de alta presión: LLAVE (3 tornillos M6).",
+     "why": "Eleva la presión del combustible para la inyección directa."
+    },
+    {
+     "part": "ignition_coils",
+     "tool": "llave",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": "M6",
+     "torque_Nm_didactico": 9.4,
+     "hint": "Bobinas de encendido: LLAVE (4 tornillos M6).",
+     "why": "Convierten 12 V en miles de volts para la chispa."
+    }
+   ],
+   "validation": "herramienta correcta + pieza correcta + orden (grafo de dependencias) + torque en banda 50–85 % de la carga de prueba",
+   "question": {
+    "text": "¿Cada cuántos grados de giro del cigüeñal dispara un cilindro en un motor de 4 cilindros y 4 tiempos?",
+    "options": [
+     "180°",
+     "90°",
+     "720°"
+    ],
+    "correct": 0
+   }
+  },
+  {
+   "n": 8,
+   "id": "admision",
+   "title": "Sistema de admisión",
+   "goal": "Instalar el múltiple, el cuerpo de aceleración, el sensor MAF, la tubería del intercooler y la caja del filtro.",
+   "steam": {
+    "S": "El aire frío es más denso: el intercooler enfría el aire comprimido por el turbo y con eso entra más oxígeno al cilindro.",
+    "T": "El sensor MAF mide el flujo de aire y la computadora (ECM) ajusta el combustible.",
+    "E": "Cada abrazadera y cada tornillo T20 evitan fugas de aire (las fugas descalibran el MAF y bajan la potencia).",
+    "A": "El múltiple de admisión tiene tubos de longitudes parecidas: simetría para repartir el aire por igual.",
+    "M": "Densidad del aire ρ = P/(R·T): a la misma presión, 20 K menos de temperatura (~7 %) significa ~7 % más aire."
+   },
+   "tasks": [
+    {
+     "part": "intake_manifold",
+     "tool": "llave",
+     "stages": [
+      "instalar",
+      "torque"
+     ],
+     "fastener": "M6",
+     "torque_Nm_didactico": 9.4,
+     "hint": "Múltiple de admisión: LLAVE y luego MEDIDOR (6 tornillos M6).",
+     "why": "Una fuga de vacío hace que el motor trabaje mal."
+    },
+    {
+     "part": "throttle_body",
+     "tool": "llave",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": "M6",
+     "torque_Nm_didactico": 9.4,
+     "hint": "Cuerpo de aceleración: LLAVE (4 tornillos M6).",
+     "why": "Controla cuánto aire entra."
+    },
+    {
+     "part": "maf",
+     "tool": "destornillador",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": "T20",
+     "torque_Nm_didactico": null,
+     "hint": "Sensor MAF: DESTORNILLADOR (Torx T20).",
+     "why": "Los T20 son tornillos Torx: la llave de dados no encaja."
+    },
+    {
+     "part": "intercooler_piping",
+     "tool": "destornillador",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": "abrazadera",
+     "torque_Nm_didactico": null,
+     "hint": "Tubería del intercooler: DESTORNILLADOR (6 abrazaderas).",
+     "why": "Las abrazaderas de manguera se aprietan con destornillador."
+    },
+    {
+     "part": "air_filter",
+     "tool": "destornillador",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": "tornillo caja",
+     "torque_Nm_didactico": null,
+     "hint": "Filtro de aire: DESTORNILLADOR (4 tornillos de caja).",
+     "why": "La caja del filtro cierra con tornillos de caja."
+    }
+   ],
+   "validation": "herramienta correcta + pieza correcta + orden (grafo de dependencias) + torque en banda 50–85 % de la carga de prueba",
+   "question": {
+    "text": "¿Por qué se enfría el aire que sale del turbo?",
+    "options": [
+     "El aire frío es más denso y entra más oxígeno",
+     "Para que el motor haga más ruido",
+     "Para calentar el habitáculo"
+    ],
+    "correct": 0
+   }
+  },
+  {
+   "n": 9,
+   "id": "cierre",
+   "title": "Cierre y fluidos",
+   "goal": "Colocar el tapón de aceite, la varilla de nivel y la cubierta del motor.",
+   "steam": {
+    "S": "El motor respira por el cárter: el tapón y la varilla sellan ese sistema y permiten revisar el nivel.",
+    "T": "La varilla de nivel es un instrumento analógico: marca mínimo y máximo.",
+    "E": "Si olvidas el tapón de aceite, el aceite salpica por todo el compartimiento: por eso se coloca antes de cerrar.",
+    "A": "La cubierta superior da identidad al motor: logotipo, color y textura.",
+    "M": "El rango útil de la varilla es una diferencia de volumen: de mínimo a máximo hay aproximadamente 1 L de aceite."
+   },
+   "tasks": [
+    {
+     "part": "oil_cap",
+     "tool": "manos",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": null,
+     "torque_Nm_didactico": null,
+     "hint": "Tapón de llenado: se enrosca a mano (clic).",
+     "why": "No lleva herramienta."
+    },
+    {
+     "part": "dipstick",
+     "tool": "manos",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": null,
+     "torque_Nm_didactico": null,
+     "hint": "Varilla de nivel: se inserta a mano (clic).",
+     "why": "No lleva herramienta."
+    },
+    {
+     "part": "engine_cover",
+     "tool": "llave",
+     "stages": [
+      "instalar"
+     ],
+     "fastener": "M6",
+     "torque_Nm_didactico": 9.4,
+     "hint": "Cubierta del motor: LLAVE (4 tornillos M6).",
+     "why": "Es lo último que se monta."
+    }
+   ],
+   "validation": "herramienta correcta + pieza correcta + orden (grafo de dependencias) + torque en banda 50–85 % de la carga de prueba",
+   "question": {
+    "text": "¿Para qué sirve la varilla de nivel?",
+    "options": [
+     "Para revisar si el aceite está entre mínimo y máximo",
+     "Para medir la presión de las llantas",
+     "Para limpiar el filtro de aire"
+    ],
+    "correct": 0
+   }
+  },
+  {
+   "n": 10,
+   "id": "arranque",
+   "title": "Arranque y verificación final",
+   "goal": "Arrancar el motor armado y comprobar con el medidor que funciona.",
+   "steam": {
+    "S": "Con el motor armado, la combustión vuelve a ocurrir: la energía química se convierte en movimiento.",
+    "T": "La computadora del motor (ECM) revisa sensores y habilita el arranque solo si no faltan piezas críticas.",
+    "E": "Prueba final: se arranca, se escucha, se mide. Si algo falla, se vuelve al paso anterior: ingeniería es iterar.",
+    "A": "Un motor bien armado suena parejo: el sonido también es un indicador de calidad.",
+    "M": "Datos oficiales de referencia: 275 hp a 5,600 rpm; 295 lb-ft (400 N*m) de 3,000 a 4,500 rpm."
+   },
+   "tasks": [
+    {
+     "part": "block",
+     "tool": "medidor",
+     "stages": [
+      "arrancar"
+     ],
+     "fastener": null,
+     "torque_Nm_didactico": null,
+     "hint": "Pulsa \"Arrancar motor\" y arrastra el MEDIDOR sobre el motor para leer rpm.",
+     "why": "La verificación final confirma que el armado quedó bien."
+    }
+   ],
+   "validation": "herramienta correcta + pieza correcta + orden (grafo de dependencias) + torque en banda 50–85 % de la carga de prueba",
+   "question": {
+    "text": "¿Qué haces si el motor no arranca después del armado?",
+    "options": [
+     "Revisas qué paso falló y repites esa tarea",
+     "Lo golpeas con el martillo",
+     "Cambias el color del coche"
+    ],
+    "correct": 0
+   }
+  }
+ ]
+}

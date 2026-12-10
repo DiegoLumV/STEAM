@@ -1,0 +1,812 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador y Telemetria 3D - Chevrolet Camaro 2017 1LS | Carro desde Cero (Dia 7 · v7.8.2)</title>
+  <!-- Motor 3D: Babylon.js 9.7.0 (>= 9.1) servido desde el propio sitio (vendor/babylon/, mismos archivos de la CDN, con integridad SRI): funciona sin internet. -->
+  <link rel="stylesheet" href="vendor/fonts.css?v=7.8.2">
+  <link rel="preload" href="vendor/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="preload" href="vendor/babylon/babylon.js" as="script" integrity="sha384-FmPIBBIwcyLFQnjGtdqE2PJz1aL7fxK2/Y5XAyL2eRRKx9MIRR4eVzUN3ZmpuEDk">
+  <!-- El modelo del auto (5.6 MB) es el archivo mas pesado: se adelanta su descarga desde el HTML (antes de que viewer.js
+       termine de prepararse) para que llegue antes y la barra de carga avance mas rapido. -->
+  <link rel="preload" href="./assets/models/2017_chevrolet_camaro_1ls.glb" as="fetch" crossorigin="anonymous">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <link rel="stylesheet" href="viewer.css?v=7.8.2">
+  <link rel="stylesheet" href="tema_carreras.css?v=7.8.2">   <!-- v7.8: estetica de pits de carreras (solo CSS) -->
+  <!-- IMPORTMAP-VERSIONADO:INICIO (lo regenera actualizar_version.mjs; no editar a mano) -->
+  <script type="importmap">
+  {"imports":{
+    "./actualizar_version.mjs": "./actualizar_version.mjs?v=7.8.2",
+    "./b3/archivos.mjs": "./b3/archivos.mjs?v=7.8.2",
+    "./b3/controls.mjs": "./b3/controls.mjs?v=7.8.2",
+    "./b3/env.mjs": "./b3/env.mjs?v=7.8.2",
+    "./b3/geometry.mjs": "./b3/geometry.mjs?v=7.8.2",
+    "./b3/glb.mjs": "./b3/glb.mjs?v=7.8.2",
+    "./b3/gltf.mjs": "./b3/gltf.mjs?v=7.8.2",
+    "./b3/index.mjs": "./b3/index.mjs?v=7.8.2",
+    "./b3/instalar.mjs": "./b3/instalar.mjs?v=7.8.2",
+    "./b3/materials.mjs": "./b3/materials.mjs?v=7.8.2",
+    "./b3/math.mjs": "./b3/math.mjs?v=7.8.2",
+    "./b3/raycaster.mjs": "./b3/raycaster.mjs?v=7.8.2",
+    "./b3/renderer.mjs": "./b3/renderer.mjs?v=7.8.2",
+    "./b3/scene.mjs": "./b3/scene.mjs?v=7.8.2",
+    "./b3/shapes.mjs": "./b3/shapes.mjs?v=7.8.2",
+    "./camara_cine.mjs": "./camara_cine.mjs?v=7.8.2",
+    "./camaro_assembly3d.mjs": "./camaro_assembly3d.mjs?v=7.8.2",
+    "./camaro_audio.mjs": "./camaro_audio.mjs?v=7.8.2",
+    "./camaro_bay_3d.mjs": "./camaro_bay_3d.mjs?v=7.8.2",
+    "./camaro_body.mjs": "./camaro_body.mjs?v=7.8.2",
+    "./camaro_cabin_3d.mjs": "./camaro_cabin_3d.mjs?v=7.8.2",
+    "./camaro_cluster.mjs": "./camaro_cluster.mjs?v=7.8.2",
+    "./camaro_db.mjs": "./camaro_db.mjs?v=7.8.2",
+    "./camaro_drive.mjs": "./camaro_drive.mjs?v=7.8.2",
+    "./camaro_electrical_3d.mjs": "./camaro_electrical_3d.mjs?v=7.8.2",
+    "./camaro_engine_3d.mjs": "./camaro_engine_3d.mjs?v=7.8.2",
+    "./camaro_engine_ltg.mjs": "./camaro_engine_ltg.mjs?v=7.8.2",
+    "./camaro_engine_sound.mjs": "./camaro_engine_sound.mjs?v=7.8.2",
+    "./camaro_estereo_panel.mjs": "./camaro_estereo_panel.mjs?v=7.8.2",
+    "./camaro_fuel.mjs": "./camaro_fuel.mjs?v=7.8.2",
+    "./camaro_geo_extra.mjs": "./camaro_geo_extra.mjs?v=7.8.2",
+    "./camaro_geom.mjs": "./camaro_geom.mjs?v=7.8.2",
+    "./camaro_hinges_3d.mjs": "./camaro_hinges_3d.mjs?v=7.8.2",
+    "./camaro_interior_3d.mjs": "./camaro_interior_3d.mjs?v=7.8.2",
+    "./camaro_interior_parts.mjs": "./camaro_interior_parts.mjs?v=7.8.2",
+    "./camaro_interior_parts2.mjs": "./camaro_interior_parts2.mjs?v=7.8.2",
+    "./camaro_interior_ui.mjs": "./camaro_interior_ui.mjs?v=7.8.2",
+    "./camaro_lamps_3d.mjs": "./camaro_lamps_3d.mjs?v=7.8.2",
+    "./camaro_layout.mjs": "./camaro_layout.mjs?v=7.8.2",
+    "./camaro_parts_common.mjs": "./camaro_parts_common.mjs?v=7.8.2",
+    "./camaro_parts_generic.mjs": "./camaro_parts_generic.mjs?v=7.8.2",
+    "./camaro_persist.mjs": "./camaro_persist.mjs?v=7.8.2",
+    "./camaro_physics.mjs": "./camaro_physics.mjs?v=7.8.2",
+    "./camaro_physics_ext.mjs": "./camaro_physics_ext.mjs?v=7.8.2",
+    "./camaro_rear_3d.mjs": "./camaro_rear_3d.mjs?v=7.8.2",
+    "./camaro_schema.mjs": "./camaro_schema.mjs?v=7.8.2",
+    "./camaro_undercarriage_3d.mjs": "./camaro_undercarriage_3d.mjs?v=7.8.2",
+    "./camaro_visuals.mjs": "./camaro_visuals.mjs?v=7.8.2",
+    "./camaro_wheels_brakes_3d.mjs": "./camaro_wheels_brakes_3d.mjs?v=7.8.2",
+    "./camaro_world.mjs": "./camaro_world.mjs?v=7.8.2",
+    "./conocimiento.mjs": "./conocimiento.mjs?v=7.8.2",
+    "./cuentas.mjs": "./cuentas.mjs?v=7.8.2",
+    "./estado_carro.mjs": "./estado_carro.mjs?v=7.8.2",
+    "./evidencias.mjs": "./evidencias.mjs?v=7.8.2",
+    "./exportar_modelos.mjs": "./exportar_modelos.mjs?v=7.8.2",
+    "./fases_steam.mjs": "./fases_steam.mjs?v=7.8.2",
+    "./guardado_core.mjs": "./guardado_core.mjs?v=7.8.2",
+    "./guia_carro.mjs": "./guia_carro.mjs?v=7.8.2",
+    "./guia_steam.mjs": "./guia_steam.mjs?v=7.8.2",
+    "./herramientas_3d.mjs": "./herramientas_3d.mjs?v=7.8.2",
+    "./identidad.mjs": "./identidad.mjs?v=7.8.2",
+    "./js/modules/logbook.js": "./js/modules/logbook.js?v=7.8.2",
+    "./js/modules/save.js": "./js/modules/save.js?v=7.8.2",
+    "./js/modules/telemetry.js": "./js/modules/telemetry.js?v=7.8.2",
+    "./juego_bloques.mjs": "./juego_bloques.mjs?v=7.8.2",
+    "./modo_profesor.mjs": "./modo_profesor.mjs?v=7.8.2",
+    "./pasos_bloques.mjs": "./pasos_bloques.mjs?v=7.8.2",
+    "./plataforma.mjs": "./plataforma.mjs?v=7.8.2",
+    "./recorrido.mjs": "./recorrido.mjs?v=7.8.2",
+    "./taller_escena.mjs": "./taller_escena.mjs?v=7.8.2",
+    "./taller_juego.mjs": "./taller_juego.mjs?v=7.8.2",
+    "./telemetria_std.mjs": "./telemetria_std.mjs?v=7.8.2",
+    "./ui_paneles.mjs": "./ui_paneles.mjs?v=7.8.2"
+  }}
+  </script>
+  <!-- IMPORTMAP-VERSIONADO:FIN -->
+
+</head>
+<body>
+
+  <!-- Contenedor del Canvas WebGL 3D -->
+  <main id="canvas-container" aria-label="Escena 3D interactiva del Chevrolet Camaro 1LS 2017"></main>
+
+  <!-- ============================================================================
+       INTRO DE BIENVENIDA ("bienvenido al taller"): video + overlay, skippable.
+       Logica en intro.js (funcion playIntro). No toca el simulador: solo se superpone
+       con z-index alto y se oculta sola; el juego carga normalmente detras.
+       ============================================================================ -->
+  <section id="intro-overlay" aria-label="Bienvenida: Carro desde Cero">
+    <video id="intro-video" class="intro-video" data-src="./assets/video/intro_taller.mp4" muted playsinline preload="auto" aria-hidden="true"></video>   <!-- el src lo pone intro.js solo en compu con buena red: en celular no se descargan 2.7 MB -->
+    <div class="intro-vignette" aria-hidden="true"></div>
+    <div class="intro-dust" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <div class="intro-texto">
+      <p class="intro-ojo">UPV · ITI · Carro desde Cero</p>
+      <h1 class="intro-titulo">Bienvenido al taller</h1>
+      <p class="intro-sub">Chevrolet Camaro 1LS 2017 · Simulador 3D</p>
+    </div>
+    <nav class="intro-acciones" aria-label="Controles de la intro">
+      <button id="intro-sonido" class="btn e2" type="button" aria-pressed="false" title="Activar sonido del video">🔇 Sonido</button>
+      <button id="intro-skip" class="btn btn-primary" type="button">Saltar intro ⏭</button>
+    </nav>
+    <p class="intro-ayuda">Clic o Esc para saltar</p>
+  </section>
+  <script src="./intro.js?v=7.8.2"></script>   <!-- intro de bienvenida: standalone, no depende de Babylon/CDN -->
+  <script src="./escuela.js?v=7.8.2"></script>   <!-- Escuela del Taller: mecanico tutorial + curso STEAM desde cero; bloquea el simulador hasta aprobar -->
+
+  <!-- Pantalla de Carga Inicial -->
+  <section id="loading-overlay" role="status" aria-live="polite">
+    <span class="spinner bloque" aria-hidden="true"></span>
+    <p class="loading-text">Cargando simulador de fisica, subsistemas y modelo 3D...</p>
+    <p class="loading-bar-wrap" aria-hidden="true">
+      <span id="loading-bar" class="loading-bar bloque" aria-hidden="true"></span>
+    </p>
+    <p class="e1">
+      Integrando Motor GM LTG 2.0L Turbo, Cluster DIC 2017, Carroceria Cinemática y Dano PBR
+    </p>
+  </section>
+
+  <!-- Capa de Interfaz Grafica (HUD) -->
+  <section class="ui-layer">
+
+    <!-- Encabezado Superior -->
+    <header class="top-header panel interactive">
+      <section class="brand-section">
+        <span class="brand-badge">UPV · ITI · DÍA 7 · v7.8.2</span>
+        <section>
+          <h1 class="brand-title">Carro desde Cero — Chevrolet Camaro 1LS 2017</h1>
+          <p class="brand-subtitle">Simulador 3D Avanzado con Subsistemas Automotrices Reales (Manual GM 2017) · <span id="app-version">v7.8.2 · 2026-10-27</span><span id="motor-3d"></span><span id="db-estado"></span></p>
+        </section>
+      </section>
+      <section class="stats-badges">
+        <p class="badge">Mallas: <strong id="stat-meshes">47</strong></p>
+        <p class="badge">Vertices: <strong id="stat-verts">68,695</strong></p>
+        <p class="badge">Triangulos: <strong id="stat-tris">75,991</strong></p>
+        <p class="badge">Masa Vehiculo: <strong id="stat-mass">1,575</strong> kg</p>
+        <p class="badge">Rendimiento: <strong id="stat-fps">60</strong> FPS
+          <button id="btn-medir-fps" class="stat-btn">Medir FPS (10 s)</button>
+          <span id="fps-resultado"></span>
+        </p>
+        <button id="telemetria-alternar" class="btn e2" type="button" aria-expanded="false" aria-controls="telemetria">Telemetría</button>
+        <button id="btn-quality" class="btn e2">Calidad: ALTA</button>
+        <button id="btn-manejar" class="btn btn-primary" type="button" title="Maneja el Camaro en una carretera recta con paisaje (sin tráfico)">🏁 Manejar</button>
+        <a id="btn-misiones" class="btn btn-primary" href="juego.html" title="5 misiones STEAM: armar, motor, faros, frenado y diseño">🏆 Misiones STEAM</a>
+      </section>
+    </header>
+
+    <!-- Panel Izquierdo: Carroceria, Conduccion y Clima -->
+    <aside class="panel interactive e3" aria-label="Panel de carrocería, conducción y clima">
+      <nav class="tab-nav" aria-label="Pestañas del panel">
+        <button class="tab-btn active" data-tab="tab-carroceria">Carroceria y Luces</button>
+        <button class="tab-btn" data-tab="tab-conduccion">Conduccion y Clima</button>
+      </nav>
+
+      <section class="panel-body">
+
+        <!-- Pestaña 1: Carroceria, Bisagras, Luces y Despiece -->
+        <section id="tab-carroceria" aria-label="Carrocería y luces" class="tab-content active">
+
+          <!-- Puertas, Cofre y Cajuela -->
+          <section>
+            <h3 class="section-title">Carroceria y Aperturas (Bisagras)</h3>
+            <article class="card e4">
+              <p class="btn-grid-2">
+                <button id="btn-door-l" class="btn">Puerta Piloto (Izq)</button>
+                <button id="btn-door-r" class="btn">Puerta Copiloto (Der)</button>
+              </p>
+              <p class="btn-grid-2">
+                <button id="btn-hood" class="btn">Cofre de Motor</button>
+                <button id="btn-trunk" class="btn">Tapa de Cajuela</button>
+              </p>
+              <p class="btn-grid-2 e5">
+                <button id="btn-win-l" class="btn">Ventana Izq: <span id="lbl-win-l">Subida</span></button>
+                <button id="btn-win-r" class="btn">Ventana Der: <span id="lbl-win-r">Subida</span></button>
+              </p>
+              <p class="e6">
+                Auto-index: el cristal baja 5 cm automaticamente al abrir puerta. A &gt;10 km/h el aire cierra las puertas.
+              </p>
+            </article>
+          </section>
+
+          <!-- Sistema de Alumbrado Exterior e Interior -->
+          <section>
+            <h3 class="section-title">Sistema de Iluminacion</h3>
+            <article class="card e4">
+              <p class="btn-grid-3">
+                <button id="btn-light-mode" class="btn active" data-mode="AUTO">Luces: AUTO</button>
+                <button id="btn-high-beam" class="btn">Altas (High)</button>
+                <button id="btn-hazard" class="btn">Intermitentes</button>
+              </p>
+              <p class="btn-grid-2">
+                <button id="btn-turn-l" class="btn">Direccional Izq</button>
+                <button id="btn-turn-r" class="btn">Direccional Der</button>
+              </p>
+              <p id="lights-status" class="e7">
+                Estado: DRL activas | Sensor crepuscular: 20,000 lux (Dia)
+              </p>
+            </article>
+          </section>
+
+          <!-- Desarme 3D por Explosión -->
+          <section>
+            <h3 class="section-title">
+              <span>Desensamble por Explosión</span>
+              <span id="master-slider-val" class="slider-value">0%</span>
+            </h3>
+            <article class="card">
+              <p class="slider-group">
+                <input type="range" id="master-slider" min="0" max="100" value="0">
+              </p>
+              <p class="btn-grid-3 e8">
+                <button id="btn-assemble" class="btn">Ensamblar</button>
+                <button id="btn-disassemble" class="btn">Desarmar</button>
+                <button id="btn-play" class="btn btn-primary">Animar</button>
+              </p>
+            </article>
+          </section>
+
+          <!-- Filtros de Grupos -->
+          <section>
+            <h3 class="section-title">Subsistemas Visibles</h3>
+            <p class="chips-row e9">
+              <button class="btn active chip e10" data-group="Wheels">Ruedas</button>
+              <button class="btn active chip e10" data-group="Panels">Paneles</button>
+              <button class="btn active chip e10" data-group="Chassis">Chasis</button>
+              <button class="btn active chip e10" data-group="Glass">Cristales</button>
+              <button class="btn active chip e10" data-group="Lights">Luces</button>
+              <button class="btn active chip e10" data-group="Interior">Interior</button>
+            </p>
+          </section>
+
+          <!-- Color de Carroceria -->
+          <section>
+            <h3 class="section-title">Color de Carroceria</h3>
+            <article class="card">
+              <section class="swatches-row">
+                <button class="swatch selected e11" data-color="#f4a228" title="Amarillo Rally STEAM" type="button" aria-label="Amarillo Rally STEAM"></button>
+                <button class="swatch e12" data-color="#d92525" title="Rojo Deportivo" type="button" aria-label="Rojo Deportivo"></button>
+                <button class="swatch e13" data-color="#1a3d6b" title="Azul Institucional UPV" type="button" aria-label="Azul Institucional UPV"></button>
+                <button class="swatch e14" data-color="#111111" title="Negro Obsidiana" type="button" aria-label="Negro Obsidiana"></button>
+                <button class="swatch e15" data-color="#f0f0f0" title="Blanco Nieve" type="button" aria-label="Blanco Nieve"></button>
+                <button class="swatch e16" data-color="#4a5568" title="Gris Grafito" type="button" aria-label="Gris Grafito"></button>
+                <p class="color-input-wrapper" title="Color personalizado">
+                  <input type="color" id="color-picker" value="#f4a228">
+                </p>
+              </section>
+            </article>
+          </section>
+
+          <!-- Modos de Renderizado y Camara -->
+          <section>
+            <h3 class="section-title">Camara y Visualizacion</h3>
+            <p class="btn-grid-3">
+              <button class="btn active" data-render="pbr">Solido PBR</button>
+              <button class="btn" data-render="wireframe">Alambre</button>
+              <button class="btn" data-render="xray">Rayos X</button>
+            </p>
+            <p class="btn-grid-3 e17">
+              <button class="btn" data-cam="hero">General</button>
+              <button class="btn" data-cam="front">Frente</button>
+              <button class="btn" data-cam="side">Lateral</button>
+              <button class="btn" data-cam="rear">Trasera</button>
+              <button class="btn" data-cam="interior">Interior</button>
+              <button class="btn" data-cam="wheels">Ruedas</button>
+            </p>
+            <button id="btn-turntable" class="btn e18">Rotacion 360 Automatica</button>
+          </section>
+
+        </section>
+
+        <!-- Pestaña 2: Conduccion, Pedales, HVAC y Pasajeros -->
+        <section id="tab-conduccion" aria-label="Conducción y clima" class="tab-content">
+
+          <!-- Palanca de Transmision PRND -->
+          <section>
+            <h3 class="section-title">Palanca de Cambios (Interbloqueo con Freno)</h3>
+            <p class="btn-grid-4">
+              <button class="btn" data-gear="P">P (Park)</button>
+              <button class="btn" data-gear="R">R (Rev)</button>
+              <button class="btn" data-gear="N">N (Neut)</button>
+              <button class="btn active" data-gear="D">D (Drive)</button>
+            </p>
+            <p id="shifter-msg" class="e19">
+              Para salir de P mantén presionado el freno si el coche está detenido.
+            </p>
+          </section>
+
+          <!-- Pedales y Volante -->
+          <section>
+            <h3 class="section-title">Pedales y Volante Giratorio (±450°)</h3>
+            <article class="card e20">
+              <section>
+                <p class="slider-label"><span>Acelerador (Gasolina)</span><span id="val-thr">0%</span></p>
+                <input type="range" id="input-throttle" min="0" max="1" step="0.05" value="0">
+              </section>
+              <section>
+                <p class="slider-label"><span>Freno Principal</span><span id="val-brk">0%</span></p>
+                <input type="range" id="input-brake" min="0" max="1" step="0.05" value="0">
+              </section>
+              <section>
+                <p class="slider-label"><span>Volante de Direccion</span><span id="val-str">0° (Gira el modelo 3D)</span></p>
+                <input type="range" id="input-steer" min="-1" max="1" step="0.05" value="0">
+              </section>
+            </article>
+          </section>
+
+          <!-- Climatizacion HVAC -->
+          <section>
+            <h3 class="section-title">Climatizacion Cabina HVAC y Carga Motor</h3>
+            <article class="card e4">
+              <p class="e21">
+                <span>Aire Acondicionado (A/C):</span>
+                <button id="btn-ac-toggle" class="btn e22">A/C: OFF</button>
+              </p>
+              <section class="e21">
+                <span>Velocidad Ventilador:</span>
+                <p class="e23">
+                  <button class="btn fan-step active" data-fan="0">0</button>
+                  <button class="btn fan-step" data-fan="1">1</button>
+                  <button class="btn fan-step" data-fan="3">3</button>
+                  <button class="btn fan-step" data-fan="5">5</button>
+                  <button class="btn fan-step" data-fan="7">7</button>
+                </p>
+              </section>
+              <p class="e24">
+                <span>Temperatura Cabina: <strong id="hvac-cabin-temp" class="e25">25.0 °C</strong></span>
+                <span>Carga Motor: <strong id="hvac-power-load">0 W</strong></span>
+              </p>
+            </article>
+          </section>
+
+          <!-- Pasajeros y Distribucion de Carga -->
+          <section>
+            <h3 class="section-title">Distribucion de Pasajeros y Centro de Gravedad</h3>
+            <article class="card e26">
+              <label class="e27">
+                <span>Conductor (+80 kg, x=1.35m)</span>
+                <input type="checkbox" id="load-driver" checked="">
+              </label>
+              <label class="e27">
+                <span>Pasajero Copiloto (+70 kg, x=1.35m)</span>
+                <input type="checkbox" id="load-passenger">
+              </label>
+              <label class="e27">
+                <span>Pasajeros Traseros (+140 kg, x=2.15m)</span>
+                <input type="checkbox" id="load-rear">
+              </label>
+              <label class="e27">
+                <span>Carga en Cajuela (+60 kg, x=3.20m)</span>
+                <input type="checkbox" id="load-trunk">
+              </label>
+              <p class="e28">
+                <span>Reparto Frontal: <strong id="load-front-frac" class="e29">53.0%</strong></span>
+                <span>Altura CG: <strong id="load-cg-h" class="e29">0.51 m</strong></span>
+              </p>
+            </article>
+          </section>
+
+          <!-- Pruebas Dinamicas Automatizadas -->
+          <section>
+            <h3 class="section-title">Pruebas Dinamicas de Pista</h3>
+            <p class="btn-grid-2">
+              <button id="btn-test-accel" class="btn btn-primary">Test 0-100 km/h</button>
+              <button id="btn-test-brake" class="btn btn-danger">Frenado 100-0</button>
+            </p>
+            <p id="test-results" class="test-result-box e30">
+              Selecciona una prueba dinamica para cronometrar telemetria de pista en tiempo real.
+            </p>
+          </section>
+
+        </section>
+
+      </section>
+    </aside>
+
+    <!-- Panel Derecho: Cluster DIC, Motor LTG y Dano -->
+    <aside class="panel interactive e31" aria-label="Panel de instrumentos, motor y daño">
+      <nav class="tab-nav" aria-label="Pestañas del panel">
+        <button class="tab-btn active" data-tab="tab-cluster">Cluster y DIC</button>
+        <button class="tab-btn" data-tab="tab-estereo">Estereo</button>
+        <button class="tab-btn" data-tab="tab-motor">Motor LTG (36)</button>
+        <button class="tab-btn" data-tab="tab-dano">Dano y Choque</button>
+        <button class="tab-btn" data-tab="tab-taller">Taller 3D</button>
+        <button class="tab-btn" data-tab="tab-construir">Construir</button>
+        <button class="tab-btn" data-tab="tab-bitacora">Bitácora</button>
+      </nav>
+
+      <section class="panel-body">
+
+        <!-- Pestaña 1: Cluster de Instrumentos y DIC Oficial -->
+        <section id="tab-cluster" aria-label="Cluster e instrumentos DIC" class="tab-content active">
+
+          <!-- Pantalla Digital DIC y Velocimetro -->
+          <article class="dic-cluster-box">
+            <p class="dic-header">
+              <span>DRIVER INFORMATION CENTER</span>
+              <span id="dic-clock">10:45 AM</span>
+            </p>
+
+            <!-- Display Central del DIC -->
+            <section class="dic-screen">
+              <p class="dic-speed-big">
+                <span id="cluster-speed">0</span>
+                <span class="dic-speed-unit" id="cluster-unit">KM/H</span>
+              </p>
+              <p class="dic-speed-true">
+                Velocidad Real: <span id="cluster-true-spd">0.0</span> km/h | Sesgo Legal: +3.0%
+              </p>
+              <p class="dic-alert-banner" id="dic-banner">
+                SISTEMAS OPERATIVOS NOMINALES
+              </p>
+              <section class="dic-subdata">
+                <p>ODO: <strong id="cluster-odo">0.0</strong> km</p>
+                <p>AUTONOMIA: <strong id="cluster-range">--</strong> km</p>
+                <p>CONSUMO: <strong id="cluster-inst-fuel">0.0 L/h</strong></p>
+              </section>
+            </section>
+
+            <!-- Fila de Luces Testigo del Tablero -->
+            <section class="cluster-lamps-row">
+              <p class="lamp-icon" id="lamp-check-engine" title="Check Engine MIL">MIL</p>
+              <p class="lamp-icon" id="lamp-oil" title="Presion de Aceite Baja">OIL</p>
+              <p class="lamp-icon" id="lamp-battery" title="Sistema de Carga / Bateria">BAT</p>
+              <p class="lamp-icon" id="lamp-brake" title="Freno de Mano / Liquido">BRK</p>
+              <p class="lamp-icon" id="lamp-stabilitrak" title="Control de Traccion StabiliTrak">TC</p>
+              <p class="lamp-icon" id="lamp-door" title="Puerta o Cofre Abiertos">DOOR</p>
+              <p class="lamp-icon" id="lamp-high-beam" title="Luces Altas">HIGH</p>
+              <p class="lamp-icon" id="lamp-turn" title="Direccionales">TURN</p>
+            </section>
+          </article>
+
+          <!-- Relojes de Telemetria del Motor -->
+          <section class="telemetry-grid">
+            <article class="telemetry-item">
+              <span class="telemetry-label">Tacometro</span>
+              <span class="telemetry-val"><span id="tel-rpm">750</span><span class="telemetry-unit">RPM</span></span>
+            </article>
+            <article class="telemetry-item">
+              <span class="telemetry-label">Marcha 8L45</span>
+              <span class="telemetry-val e25" id="tel-gear">D1</span>
+            </article>
+            <article class="telemetry-item">
+              <span class="telemetry-label">Turbo Boost</span>
+              <span class="telemetry-val"><span id="tel-boost">0.0</span><span class="telemetry-unit">kPa</span></span>
+            </article>
+            <article class="telemetry-item">
+              <span class="telemetry-label">Torque Motor</span>
+              <span class="telemetry-val"><span id="tel-torque">0</span><span class="telemetry-unit">N*m</span></span>
+            </article>
+            <article class="telemetry-item">
+              <span class="telemetry-label">Refrigerante</span>
+              <span class="telemetry-val"><span id="tel-coolant">25.0</span><span class="telemetry-unit">°C</span></span>
+            </article>
+            <article class="telemetry-item">
+              <span class="telemetry-label">Presion Aceite</span>
+              <span class="telemetry-val"><span id="tel-oil-press">0</span><span class="telemetry-unit">kPa</span></span>
+            </article>
+            <article class="telemetry-item">
+              <span class="telemetry-label">Vida de Aceite</span>
+              <span class="telemetry-val"><span id="tel-oil-life">100</span><span class="telemetry-unit">%</span></span>
+            </article>
+            <article class="telemetry-item">
+              <span class="telemetry-label">Voltaje Bateria</span>
+              <span class="telemetry-val"><span id="tel-voltage">14.2</span><span class="telemetry-unit">V</span></span>
+            </article>
+          </section>
+
+          <!-- Monitoreo de 4 Ruedas Pacejka -->
+          <section>
+            <h3 class="section-title">Cargas Normales Fz y Llantas (Pacejka)</h3>
+            <section class="wheels-monitor">
+              <article class="wheel-card">
+                <p class="wheel-title">Delantera Izq (FL)</p>
+                <p>Fz: <span id="tel-fz-fl">0</span> N</p>
+                <p>Presion: <span id="tel-tpms-fl">240</span> kPa</p>
+              </article>
+              <article class="wheel-card">
+                <p class="wheel-title">Delantera Der (FR)</p>
+                <p>Fz: <span id="tel-fz-fr">0</span> N</p>
+                <p>Presion: <span id="tel-tpms-fr">240</span> kPa</p>
+              </article>
+              <article class="wheel-card">
+                <p class="wheel-title">Trasera Izq (RL)</p>
+                <p>Fz: <span id="tel-fz-rl">0</span> N</p>
+                <p>Presion: <span id="tel-tpms-rl">240</span> kPa</p>
+              </article>
+              <article class="wheel-card">
+                <p class="wheel-title">Trasera Der (RR)</p>
+                <p>Fz: <span id="tel-fz-rr">0</span> N</p>
+                <p>Presion: <span id="tel-tpms-rr">240</span> kPa</p>
+              </article>
+            </section>
+          </section>
+
+          <!-- Estado de Frenos y Tanque -->
+          <article class="card e21">
+            <p>
+              <span class="e32">Sistema ABS:</span>
+              <strong id="tel-abs" class="e33">STANDBY</strong>
+            </p>
+            <p>
+              <span class="e32">Tanque Combustible:</span>
+              <strong id="tel-fuel" class="e34">64.8</strong> L (<span id="tel-fuel-pct">100%</span>)
+            </p>
+          </article>
+
+        </section>
+
+        <!-- Pestaña 2: Motor GM Ecotec LTG 2.0L Turbo (36 Piezas Reales) -->
+        <!-- Pestaña Estereo: pantalla MyLink + lista de TUS canciones (la llena camaro_estereo_panel.mjs) -->
+        <section id="tab-estereo" aria-label="Estéreo" class="tab-content"><p class="e35">Cargando estereo...</p></section>
+
+        <section id="tab-motor" aria-label="Motor LTG" class="tab-content">
+          <h3 class="section-title">
+            <span>Banco de Desarme LTG 2.0L Turbo</span>
+            <span id="motor-status-badge" class="badge e36">100% OPERATIVO</span>
+          </h3>
+
+          <!-- Ficha Tecnica del Motor -->
+          <article class="card e37">
+            <p><strong>Cilindrada:</strong> 1,998 cc (DOHC 16V, Inyección Directa, DCVCP)</p>
+            <p><strong>Potencia Oficial:</strong> 275 hp @ 5,600 rpm | <strong>Torque:</strong> 400 N*m @ 3,000-4,500 rpm</p>
+            <p><strong>Masa Motor Ensamblado:</strong> <span id="engine-assembled-mass">124.7</span> kg</p>
+            <p><strong>Piezas Desmontadas:</strong> <span id="engine-removed-count">0</span> / 36</p>
+          </article>
+
+          <!-- Filtro de Grupo de Motor -->
+          <p class="e38">
+            <button class="btn btn-sm active engine-group-btn" data-eng-grp="all">Todas</button>
+            <button class="btn btn-sm engine-group-btn" data-eng-grp="turbo">Turbo</button>
+            <button class="btn btn-sm engine-group-btn" data-eng-grp="admision">Admision</button>
+            <button class="btn btn-sm engine-group-btn" data-eng-grp="encendido">Encendido</button>
+            <button class="btn btn-sm engine-group-btn" data-eng-grp="culata">Culata</button>
+            <button class="btn btn-sm engine-group-btn" data-eng-grp="bloque">Bloque</button>
+            <button class="btn btn-sm engine-group-btn" data-eng-grp="accesorios">Accesorios</button>
+          </p>
+
+          <!-- Lista Interactiva de las 36 Piezas del LTG -->
+          <span class="engine-parts-list bloque" id="engine-parts-container">
+            <!-- Rellenado dinamicamente con las 36 piezas de camaro_engine_ltg.mjs -->
+          </span>
+
+          <!-- Boton de Reensamblado Completo -->
+          <button id="btn-reinstall-all-engine" class="btn btn-primary e39">
+            Reinstalar Todas las Piezas del Motor
+          </button>
+        </section>
+
+        <!-- Pestaña 4: Taller 3D (bajos, ruedas, bisagras, interior y motor: desmontaje pieza por pieza) -->
+        <section id="tab-taller" aria-label="Taller 3D" class="tab-content">
+          <h3 class="section-title">
+            <span>Taller 3D: coche pieza por pieza</span>
+            <span id="t3d-stats" class="badge">--</span>
+          </h3>
+
+          <article class="card e37">
+            <p><strong>Doble clic</strong> en una pieza 3D la desmonta o la instala. Tambien <strong>Supr / X</strong> con la pieza seleccionada y <strong>Ctrl+Z</strong> para deshacer. Una pieza solo sale si no tiene otra encima (bloqueo mecanico).</p>
+            <p><strong>Interior:</strong> un clic acciona palanca PRND, perillas del aire, botones del volante, palancas de luces/limpiaparabrisas, ventanillas, espejo, pantalla MyLink, claxon, EPB y modos de manejo. Tecla <strong>W</strong> = Modo taller (los controles dejan de responder y todo se puede desmontar).</p>
+          </article>
+
+          <p class="e40">
+            <button id="t3d-workshop" class="btn btn-sm">Modo taller: OFF</button>
+            <button id="t3d-autod" class="btn btn-sm active" title="Al pisar el acelerador en P o N se engrana D automaticamente">Auto-D: ON</button>
+            <button id="t3d-undo" class="btn btn-sm">Deshacer</button>
+            <button id="t3d-reinstall" class="btn btn-sm btn-primary">Reinstalar todo</button>
+            <button id="t3d-body" class="btn btn-sm">Ocultar carroceria</button>
+            <button id="t3d-original" class="btn btn-sm">Modelo original</button>
+          </p>
+
+          <p class="e41">Camaras de taller</p>
+          <p class="e40">
+            <button id="t3d-cam-cabin" class="btn btn-sm">Cabina</button>
+            <button id="t3d-cam-dash" class="btn btn-sm">Tablero</button>
+            <button id="t3d-cam-bay" class="btn btn-sm">Motor (abre cofre)</button>
+            <button id="t3d-cam-trunk" class="btn btn-sm">Cajuela (abre tapa)</button>
+            <button id="t3d-cam-under" class="btn btn-sm">Bajos</button>
+            <button id="t3d-cam-wheel" class="btn btn-sm">Rueda</button>
+            <button id="t3d-cam-door" class="btn btn-sm">Bisagra (abre puerta)</button>
+          </p>
+
+          <p class="e41">Sistemas visibles</p>
+          <p class="e42">
+            <button class="btn btn-sm active" data-t3d-sys="engine">Motor</button>
+            <button class="btn btn-sm active" data-t3d-sys="under">Bajos</button>
+            <button class="btn btn-sm active" data-t3d-sys="wheels">Ruedas</button>
+            <button class="btn btn-sm active" data-t3d-sys="hinges">Bisagras</button>
+            <button class="btn btn-sm active" data-t3d-sys="interior">Interior</button>
+            <button class="btn btn-sm active" data-t3d-sys="bay">Vano motor</button>
+            <button class="btn btn-sm active" data-t3d-sys="elec">Electrico</button>
+            <button class="btn btn-sm active" data-t3d-sys="cabin">Columna y cinturones</button>
+            <button class="btn btn-sm active" data-t3d-sys="rear">Cajuela</button>
+            <button class="btn btn-sm active" data-t3d-sys="lamps">Faros y calaveras</button>
+          </p>
+
+          <span id="t3d-list" class="bloque"></span>
+          <p class="e43">El motor LTG (36 piezas) se desmonta en la pestana "Motor LTG" o con doble clic en el cofre abierto.</p>
+        </section>
+
+        <!-- Pestaña 3: Modelo de Dano, Deformacion de Malla y Vidrios -->
+        <section id="tab-dano" aria-label="Daño y choque" class="tab-content">
+          <h3 class="section-title">Modelo de Impacto, Deformacion y Vidrios</h3>
+
+          <!-- Panel de Prueba de Choque Frontal -->
+          <article class="card e4">
+            <p class="e44">Prueba de Choque Frontal (Crashtest PBR)</p>
+            <p class="e45">
+              Aplica las ecuaciones de rigidez por zonas (ZONES.front: K = 8.0e5 N/m) deformando los vértices de la fascia, cofre y salpicaderas con algoritmo gaussiano tridimensional.
+            </p>
+            <p class="btn-grid-2 e46">
+              <button id="btn-crash-30" class="btn">Choque 30 km/h (Leve)</button>
+              <button id="btn-crash-50" class="btn btn-danger">Choque 50 km/h (Severo)</button>
+            </p>
+            <button id="btn-repair-car" class="btn btn-primary e47">
+              Reparar Carroceria y Restaurar Vertices
+            </button>
+          </article>
+
+          <!-- Telemetria del Impacto -->
+          <article class="card e48">
+            <p class="e49">Resultados del Choque:</p>
+            <p class="e50">
+              <span>Energia Cinetica Absorbida:</span>
+              <strong id="crash-energy">0.0 kJ</strong>
+            </p>
+            <p class="e50">
+              <span>Profundidad de Aplastamiento:</span>
+              <strong id="crash-depth">0.0 cm</strong>
+            </p>
+            <p class="e50">
+              <span>Deceleracion Pico:</span>
+              <strong id="crash-g">0.0 g</strong>
+            </p>
+            <p class="e50">
+              <span>Vertices de Malla Deformados:</span>
+              <strong id="crash-verts-moved">0</strong>
+            </p>
+            <p class="e50">
+              <span>Estado Parabrisas:</span>
+              <strong id="crash-windshield" class="e51">INTACTO</strong>
+            </p>
+            <p class="e50">
+              <span>Estado Ventanillas Laterales:</span>
+              <strong id="crash-windows" class="e51">INTACTAS</strong>
+            </p>
+          </article>
+
+          <!-- Apriete de Sujetadores -->
+          <section class="e52">
+            <h3 class="section-title">Apriete de Birlos M14x1.5 (Manual GM p.352)</h3>
+            <article class="card">
+              <p class="e53">Especificacion Oficial: <strong>190 N*m</strong> (140 lb-ft)</p>
+              <p class="btn-grid-3">
+                <button class="btn" data-torque="40">40 N*m (Flojo)</button>
+                <button class="btn btn-success" data-torque="190">190 N*m (Manual)</button>
+                <button class="btn btn-danger" data-torque="320">320 N*m (Exceso)</button>
+              </p>
+              <p id="fastener-output" class="test-result-box e30">
+                Presiona un boton de torque para calcular la precarga mecanica y estado del birlo segun manual.
+              </p>
+            </article>
+          </section>
+
+        </section>
+
+        <!-- Pestaña: Guía STEAM "Construye tu Camaro" (modo jugable) -->
+        <section id="tab-construir" aria-label="Construye el motor del Camaro paso a paso" class="tab-content">
+          <header class="juego-cab">
+            <h2 id="juego-titulo" class="section-title">Guía de construcción: motor y Camaro completo</h2>
+            <progress id="juego-barra" max="1" value="0" aria-label="Progreso de la guía"></progress>
+            <p id="juego-progreso" class="nota">Tareas 0 / 0</p>
+          </header>
+          <nav class="btn-grid-3" aria-label="Controles de la guía">
+            <button id="juego-iniciar" class="btn btn-primary" type="button">Armar el motor</button>
+            <button id="juego-iniciar-carro" class="btn btn-primary" type="button" title="12 pasos: suspensión, frenos, tren motriz, enfriamiento, eléctrico, interior, luces y arranque">Armar el Camaro completo</button>
+            <button id="juego-continuar" class="btn" type="button" hidden="">Continuar</button>
+            <button id="juego-anterior" class="btn" type="button" hidden="" title="Regresa al inicio del paso anterior">⬅ Paso anterior</button>
+            <button id="juego-reiniciar" class="btn btn-danger" type="button">Reiniciar</button>
+          </nav>
+          <article class="card juego-paso" aria-label="Paso actual">
+            <h3>Objetivo</h3>
+            <p id="juego-objetivo">Elige «Armar el motor» (36 piezas del LTG) o «Armar el Camaro completo» (12 pasos con suspensión, frenos, escape, sistema eléctrico, interior y luces). La pieza que toca brilla en amarillo: ya está puesta donde va, solo tócala (o arrástrala) para colocarla.</p>
+            <h3>Tarea actual</h3>
+            <p id="juego-tarea-txt">—</p>
+            <ol id="juego-lista-tareas" class="juego-tareas" aria-label="Tareas de este paso"></ol>
+            <p id="juego-msg" class="juego-msg info" role="status" aria-live="polite">Elige una herramienta y llévala a la pieza que brilla.</p>
+          </article>
+          <nav class="card juego-herr" aria-label="Herramientas">
+            <h3>Herramientas (opcional)</h3>
+            <p class="nota">Lo más simple: toca o arrastra directamente la pieza que brilla en amarillo, ya está en su lugar. Si quieres practicar con herramientas reales, arrástralas desde la bandeja 3D hasta la pieza, o elige una aquí y pulsa «Usar en la pieza».</p>
+            <button type="button" class="btn" data-herr="llave" aria-pressed="false">🔧 Llave</button>
+            <button type="button" class="btn" data-herr="destornillador" aria-pressed="false">🪛 Destornillador</button>
+            <button type="button" class="btn" data-herr="martillo" aria-pressed="false">🔨 Martillo</button>
+            <button type="button" class="btn" data-herr="medidor" aria-pressed="false">📏 Medidor</button>
+            <button type="button" class="btn" data-herr="manos" aria-pressed="false">✋ Mano</button>
+            <button id="juego-aplicar" type="button" class="btn btn-primary">⌨ Usar en la pieza</button>
+          </nav>
+          <nav class="btn-grid-3" aria-label="Ayudas de la guía">
+            <button id="juego-pista" class="btn" type="button" title="Atajo: H">💡 Pista (−5)</button>
+            <button id="juego-enfocar" class="btn" type="button">🎯 Enfocar pieza</button>
+            <button id="juego-arrancar" class="btn btn-success" type="button" hidden="">⚙️ Arrancar motor</button>
+          </nav>
+          <article class="card" aria-label="Ciencia, tecnología, ingeniería, arte y matemáticas de este paso">
+            <h3>STEAM de este paso</h3>
+            <dl id="juego-steam" class="juego-steam"></dl>
+          </article>
+          <fieldset class="card juego-guardado">
+            <legend>Guardado</legend>
+            <nav class="btn-grid-2" aria-label="Guardado">
+              <button id="juego-punto" class="btn" type="button">📍 Punto de control</button>
+              <button id="juego-exportar" class="btn" type="button">⬇ Exportar progreso</button>
+            </nav>
+            <label class="juego-importar">⬆ Importar progreso (.json) <input id="juego-importar" type="file" accept="application/json,.json"></label>
+            <ol id="juego-puntos" class="juego-puntos" aria-label="Puntos de control"></ol>
+          </fieldset>
+        </section>
+
+        <!-- Pestaña: Bitácora de construcción -->
+        <section id="tab-bitacora" aria-label="Bitácora de construcción" class="tab-content">
+          <header><h2 class="section-title">Bitácora paso a paso</h2></header>
+          <nav class="btn-grid-3" aria-label="Exportar bitácora">
+            <button id="bitacora-md" class="btn" type="button">⬇ .md</button>
+            <button id="bitacora-json" class="btn" type="button">⬇ .json</button>
+            <button id="bitacora-limpiar" class="btn btn-danger" type="button">Limpiar</button>
+          </nav>
+          <section id="bitacora-lista" class="bitacora" aria-label="Entradas"></section>
+        </section>
+
+      </section>
+    </aside>
+
+    <!-- Telemetría (FPS, tiempos, herramientas, errores, pistas) -->
+    <aside id="telemetria" class="panel interactive telemetria" aria-label="Telemetría del simulador" hidden=""></aside>
+
+    <!-- Barra Inferior -->
+    <footer class="bottom-toolbar panel interactive">
+      <p class="creditos">UPV · ITIID-76274 · Metodología STEAM · Babylon.js 9.7.0 (local, sin internet)</p>
+      <p class="e54">
+        <span class="e55">Desensamble 3D:</span>
+        <input type="range" id="bottom-slider" min="0" max="100" value="0" class="e56">
+      </p>
+      <p class="e57">
+        <button class="btn" id="bottom-assemble">0% Ensamblado</button>
+        <button class="btn" id="bottom-disassemble">100% Desarme</button>
+      </p>
+    </footer>
+
+  </section>
+
+  <!-- Diálogo nativo para medidas (torque, cilindrada, huelgo), preguntas y resultado final -->
+  <dialog id="dlg-juego" class="dlg" aria-label="Diálogo de la guía"></dialog>
+
+  <dialog id="dlg-bienvenida" class="dlg dlg-ancho" aria-labelledby="bienv-titulo">
+    <form method="dialog">
+      <header>
+        <h2 id="bienv-titulo">Construye tu Camaro con STEAM</h2>
+        <p>Vas a armar el motor GM Ecotec LTG 2.0 turbo y después el Camaro 1LS 2017 completo (12 pasos), pieza por pieza, con herramientas reales: llave, destornillador, martillo de goma y medidor. En cada paso aprenderás ciencia, tecnología, ingeniería, arte y matemáticas aplicadas.</p>
+      </header>
+      <figure class="bienv-figura">
+        <svg viewBox="0 0 320 120" role="img" aria-labelledby="bienv-fig-t">
+          <title id="bienv-fig-t">Esquema de un pistón, una biela y el cigüeñal</title>
+          <rect x="20" y="52" width="44" height="30" rx="4" fill="#c8ccd2"/><rect x="26" y="40" width="32" height="14" rx="3" fill="#9aa3ad"/>
+          <path d="M42 82 L132 82" stroke="#8b949e" stroke-width="8" stroke-linecap="round"/>
+          <circle cx="150" cy="82" r="30" fill="none" stroke="#f4a228" stroke-width="6"/><circle cx="150" cy="82" r="6" fill="#f4a228"/>
+          <path d="M190 82 L300 82" stroke="#388bfd" stroke-width="4" stroke-dasharray="6 6"/><text x="196" y="72" fill="#8b949e" font-size="11">fuerza × distancia = torque</text>
+        </svg>
+        <figcaption>Un pistón sube y baja; la biela y el cigüeñal convierten ese movimiento en giro. Tú vas a armar ese conjunto.</figcaption>
+      </figure>
+      <section class="bienv-tarjetas" aria-label="Qué significa STEAM">
+        <article><h3>S · Ciencia</h3><p>Entender por qué funciona: combustión, fricción, calor y presión.</p></article>
+        <article><h3>T · Tecnología</h3><p>Usar la herramienta correcta y medir con instrumentos.</p></article>
+        <article><h3>E · Ingeniería</h3><p>Decidir el orden de armado y el apriete de cada tornillo.</p></article>
+        <article><h3>A · Arte y diseño</h3><p>Forma, orden y acabado: una pieza bien diseñada también se ve bien.</p></article>
+        <article><h3>M · Matemáticas</h3><p>Calcular la cilindrada, el torque T = F·d y la relación de compresión.</p></article>
+      </section>
+      <nav class="bienv-acciones" aria-label="Acciones">
+        <button type="submit" value="carro" class="btn btn-primary">🚗 Armar el Camaro completo</button>
+        <button type="submit" value="motor" class="btn btn-primary">⚙️ Armar el motor</button>
+        <button type="submit" value="cancelar" class="btn">Ahora no</button>
+      </nav>
+    </form>
+  </dialog>
+
+  <!-- Babylon.js (motor 3D), su biblioteca de materiales (sombra de piso) y earcut (triangulacion de formas): copias locales con version fija en vendor/babylon/ (sin internet) -->
+  <script src="vendor/babylon/babylon.js" integrity="sha384-FmPIBBIwcyLFQnjGtdqE2PJz1aL7fxK2/Y5XAyL2eRRKx9MIRR4eVzUN3ZmpuEDk"></script>
+  <script src="vendor/babylon/babylon.shadowOnlyMaterial.min.js" integrity="sha384-IyD1t1tvvJNhgUWOzF1nErrd8rDhclC5QG63AwdwB8jNpX6nsJMvLB+aejSLaLoY"></script>
+  <script src="vendor/babylon/earcut.min.js" integrity="sha384-2H0pAXlHBLfkdkuPuERxxSBlz7fMZ2EqrwxccEG7J9Svyk1SbUDaknB5UCoel/ZX"></script>
+
+  <!-- Modulo Integrador -->
+  <script type="module" src="viewer.js?v=7.8.2"></script>
+  <script type="module" src="recorrido.mjs?v=7.8.2"></script>   <!-- v7.8: Escuela -> Misiones STEAM -> carro completo, y barra rapida de camaras -->
+
+
+</body></html>

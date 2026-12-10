@@ -1,0 +1,1145 @@
+{
+ "version": 1,
+ "engine": "GM Ecotec LTG 2.0T",
+ "models": "assets/models/",
+ "parts": [
+  {
+   "id": "engine_cover",
+   "name": "Cubierta superior",
+   "group": "externo",
+   "mass_kg": 1,
+   "steam": {
+    "S": "El motor respira por el cárter: el tapón y la varilla sellan ese sistema y permiten revisar el nivel.",
+    "T": "La varilla de nivel es un instrumento analógico: marca mínimo y máximo.",
+    "E": "Si olvidas el tapón de aceite, el aceite salpica por todo el compartimiento: por eso se coloca antes de cerrar.",
+    "A": "La cubierta superior da identidad al motor: logotipo, color y textura.",
+    "M": "El rango útil de la varilla es una diferencia de volumen: de mínimo a máximo hay aproximadamente 1 L de aceite."
+   },
+   "tool": "llave",
+   "mesh": "motor_ltg/engine_cover.glb",
+   "position": [
+    0,
+    0.876,
+    1.363
+   ],
+   "step": 9,
+   "fasteners": [
+    {
+     "count": 4,
+     "size": "M6",
+     "torque_Nm_didactico": 9.4
+    }
+   ],
+   "after": [],
+   "hint": "Cubierta del motor: LLAVE (4 tornillos M6)."
+  },
+  {
+   "id": "oil_cap",
+   "name": "Tapon de llenado de aceite",
+   "group": "lubricacion",
+   "mass_kg": 0.05,
+   "steam": {
+    "S": "El motor respira por el cárter: el tapón y la varilla sellan ese sistema y permiten revisar el nivel.",
+    "T": "La varilla de nivel es un instrumento analógico: marca mínimo y máximo.",
+    "E": "Si olvidas el tapón de aceite, el aceite salpica por todo el compartimiento: por eso se coloca antes de cerrar.",
+    "A": "La cubierta superior da identidad al motor: logotipo, color y textura.",
+    "M": "El rango útil de la varilla es una diferencia de volumen: de mínimo a máximo hay aproximadamente 1 L de aceite."
+   },
+   "tool": "manos",
+   "mesh": "motor_ltg/oil_cap.glb",
+   "position": [
+    -0.06,
+    0.855,
+    1.455
+   ],
+   "step": 9,
+   "fasteners": [],
+   "after": [
+    "engine_cover"
+   ],
+   "hint": "Tapón de llenado: se enrosca a mano (clic)."
+  },
+  {
+   "id": "dipstick",
+   "name": "Varilla de nivel",
+   "group": "lubricacion",
+   "mass_kg": 0.05,
+   "steam": {
+    "S": "El motor respira por el cárter: el tapón y la varilla sellan ese sistema y permiten revisar el nivel.",
+    "T": "La varilla de nivel es un instrumento analógico: marca mínimo y máximo.",
+    "E": "Si olvidas el tapón de aceite, el aceite salpica por todo el compartimiento: por eso se coloca antes de cerrar.",
+    "A": "La cubierta superior da identidad al motor: logotipo, color y textura.",
+    "M": "El rango útil de la varilla es una diferencia de volumen: de mínimo a máximo hay aproximadamente 1 L de aceite."
+   },
+   "tool": "manos",
+   "mesh": "motor_ltg/dipstick.glb",
+   "position": [
+    0.126,
+    0.526,
+    1.275
+   ],
+   "step": 9,
+   "fasteners": [],
+   "after": [],
+   "hint": "Varilla de nivel: se inserta a mano (clic)."
+  },
+  {
+   "id": "air_filter",
+   "name": "Filtro de aire",
+   "group": "admision",
+   "mass_kg": 0.4,
+   "steam": {
+    "S": "El aire frío es más denso: el intercooler enfría el aire comprimido por el turbo y con eso entra más oxígeno al cilindro.",
+    "T": "El sensor MAF mide el flujo de aire y la computadora (ECM) ajusta el combustible.",
+    "E": "Cada abrazadera y cada tornillo T20 evitan fugas de aire (las fugas descalibran el MAF y bajan la potencia).",
+    "A": "El múltiple de admisión tiene tubos de longitudes parecidas: simetría para repartir el aire por igual.",
+    "M": "Densidad del aire ρ = P/(R·T): a la misma presión, 20 K menos de temperatura (~7 %) significa ~7 % más aire."
+   },
+   "tool": "destornillador",
+   "mesh": "motor_ltg/air_filter.glb",
+   "position": [
+    0.449,
+    0.8,
+    1.763
+   ],
+   "step": 8,
+   "fasteners": [
+    {
+     "count": 4,
+     "size": "tornillo caja",
+     "torque_Nm_didactico": null
+    }
+   ],
+   "after": [],
+   "hint": "Filtro de aire: DESTORNILLADOR (4 tornillos de caja)."
+  },
+  {
+   "id": "maf",
+   "name": "Sensor MAF",
+   "group": "admision",
+   "mass_kg": 0.1,
+   "steam": {
+    "S": "El aire frío es más denso: el intercooler enfría el aire comprimido por el turbo y con eso entra más oxígeno al cilindro.",
+    "T": "El sensor MAF mide el flujo de aire y la computadora (ECM) ajusta el combustible.",
+    "E": "Cada abrazadera y cada tornillo T20 evitan fugas de aire (las fugas descalibran el MAF y bajan la potencia).",
+    "A": "El múltiple de admisión tiene tubos de longitudes parecidas: simetría para repartir el aire por igual.",
+    "M": "Densidad del aire ρ = P/(R·T): a la misma presión, 20 K menos de temperatura (~7 %) significa ~7 % más aire."
+   },
+   "tool": "destornillador",
+   "mesh": "motor_ltg/maf.glb",
+   "position": [
+    0.285,
+    0.794,
+    1.74
+   ],
+   "step": 8,
+   "fasteners": [
+    {
+     "count": 2,
+     "size": "T20",
+     "torque_Nm_didactico": null
+    }
+   ],
+   "after": [
+    "air_filter"
+   ],
+   "hint": "Sensor MAF: DESTORNILLADOR (Torx T20)."
+  },
+  {
+   "id": "throttle_body",
+   "name": "Cuerpo de aceleracion",
+   "group": "admision",
+   "mass_kg": 1.2,
+   "steam": {
+    "S": "El aire frío es más denso: el intercooler enfría el aire comprimido por el turbo y con eso entra más oxígeno al cilindro.",
+    "T": "El sensor MAF mide el flujo de aire y la computadora (ECM) ajusta el combustible.",
+    "E": "Cada abrazadera y cada tornillo T20 evitan fugas de aire (las fugas descalibran el MAF y bajan la potencia).",
+    "A": "El múltiple de admisión tiene tubos de longitudes parecidas: simetría para repartir el aire por igual.",
+    "M": "Densidad del aire ρ = P/(R·T): a la misma presión, 20 K menos de temperatura (~7 %) significa ~7 % más aire."
+   },
+   "tool": "llave",
+   "mesh": "motor_ltg/throttle_body.glb",
+   "position": [
+    0.225,
+    0.745,
+    1.594
+   ],
+   "step": 8,
+   "fasteners": [
+    {
+     "count": 4,
+     "size": "M6",
+     "torque_Nm_didactico": 9.4
+    }
+   ],
+   "after": [
+    "maf"
+   ],
+   "hint": "Cuerpo de aceleración: LLAVE (4 tornillos M6)."
+  },
+  {
+   "id": "intercooler_piping",
+   "name": "Tuberia del intercooler",
+   "group": "turbo",
+   "mass_kg": 1.5,
+   "steam": {
+    "S": "El aire frío es más denso: el intercooler enfría el aire comprimido por el turbo y con eso entra más oxígeno al cilindro.",
+    "T": "El sensor MAF mide el flujo de aire y la computadora (ECM) ajusta el combustible.",
+    "E": "Cada abrazadera y cada tornillo T20 evitan fugas de aire (las fugas descalibran el MAF y bajan la potencia).",
+    "A": "El múltiple de admisión tiene tubos de longitudes parecidas: simetría para repartir el aire por igual.",
+    "M": "Densidad del aire ρ = P/(R·T): a la misma presión, 20 K menos de temperatura (~7 %) significa ~7 % más aire."
+   },
+   "tool": "destornillador",
+   "mesh": "motor_ltg/intercooler_piping.glb",
+   "position": [
+    -0.006,
+    0.769,
+    1.664
+   ],
+   "step": 8,
+   "fasteners": [
+    {
+     "count": 6,
+     "size": "abrazadera",
+     "torque_Nm_didactico": null
+    }
+   ],
+   "after": [
+    "air_filter"
+   ],
+   "hint": "Tubería del intercooler: DESTORNILLADOR (6 abrazaderas)."
+  },
+  {
+   "id": "intake_manifold",
+   "name": "Multiple de admision",
+   "group": "admision",
+   "mass_kg": 4,
+   "steam": {
+    "S": "El aire frío es más denso: el intercooler enfría el aire comprimido por el turbo y con eso entra más oxígeno al cilindro.",
+    "T": "El sensor MAF mide el flujo de aire y la computadora (ECM) ajusta el combustible.",
+    "E": "Cada abrazadera y cada tornillo T20 evitan fugas de aire (las fugas descalibran el MAF y bajan la potencia).",
+    "A": "El múltiple de admisión tiene tubos de longitudes parecidas: simetría para repartir el aire por igual.",
+    "M": "Densidad del aire ρ = P/(R·T): a la misma presión, 20 K menos de temperatura (~7 %) significa ~7 % más aire."
+   },
+   "tool": "llave",
+   "mesh": "motor_ltg/intake_manifold.glb",
+   "position": [
+    0.189,
+    0.719,
+    1.36
+   ],
+   "step": 8,
+   "fasteners": [
+    {
+     "count": 6,
+     "size": "M6",
+     "torque_Nm_didactico": 9.4
+    }
+   ],
+   "after": [
+    "throttle_body"
+   ],
+   "hint": "Múltiple de admisión: LLAVE y luego MEDIDOR (6 tornillos M6)."
+  },
+  {
+   "id": "ignition_coils",
+   "name": "Bobinas de encendido (x4)",
+   "group": "encendido",
+   "mass_kg": 0.8,
+   "steam": {
+    "S": "La chispa de la bujía inicia la combustión de la mezcla comprimida; el huelgo (gap) entre electrodos decide si salta bien la chispa.",
+    "T": "Inyección directa: los inyectores rocían el combustible dentro del cilindro a muy alta presión.",
+    "E": "El manual indica un huelgo de bujía de 0.75 a 0.90 mm: fuera de ese rango fallan el encendido o la durabilidad.",
+    "A": "Las bobinas individuales (una por cilindro) simplifican el cableado: menos cables, más limpio.",
+    "M": "Orden de encendido 1-3-4-2: cada cilindro dispara cada 720° / 4 = 180° de giro del cigüeñal."
+   },
+   "tool": "llave",
+   "mesh": "motor_ltg/ignition_coils.glb",
+   "position": [
+    0.008,
+    0.872,
+    1.36
+   ],
+   "step": 7,
+   "fasteners": [
+    {
+     "count": 4,
+     "size": "M6",
+     "torque_Nm_didactico": 9.4
+    }
+   ],
+   "after": [
+    "engine_cover"
+   ],
+   "hint": "Bobinas de encendido: LLAVE (4 tornillos M6)."
+  },
+  {
+   "id": "spark_plugs",
+   "name": "Bujias (x4) - gap 0.75-0.90 mm (manual)",
+   "group": "encendido",
+   "mass_kg": 0.2,
+   "steam": {
+    "S": "La chispa de la bujía inicia la combustión de la mezcla comprimida; el huelgo (gap) entre electrodos decide si salta bien la chispa.",
+    "T": "Inyección directa: los inyectores rocían el combustible dentro del cilindro a muy alta presión.",
+    "E": "El manual indica un huelgo de bujía de 0.75 a 0.90 mm: fuera de ese rango fallan el encendido o la durabilidad.",
+    "A": "Las bobinas individuales (una por cilindro) simplifican el cableado: menos cables, más limpio.",
+    "M": "Orden de encendido 1-3-4-2: cada cilindro dispara cada 720° / 4 = 180° de giro del cigüeñal."
+   },
+   "tool": "llave",
+   "mesh": "motor_ltg/spark_plugs.glb",
+   "position": [
+    0,
+    0.768,
+    1.36
+   ],
+   "step": 7,
+   "fasteners": [
+    {
+     "count": 4,
+     "size": "bujia",
+     "torque_Nm_didactico": 25
+    }
+   ],
+   "after": [
+    "ignition_coils"
+   ],
+   "hint": "Bujías: primero MEDIDOR (ajusta el huelgo a 0.75–0.90 mm), luego LLAVE y MEDIDOR para el apriete."
+  },
+  {
+   "id": "fuel_rail_injectors",
+   "name": "Riel e inyectores directos",
+   "group": "combustible",
+   "mass_kg": 1.6,
+   "steam": {
+    "S": "La chispa de la bujía inicia la combustión de la mezcla comprimida; el huelgo (gap) entre electrodos decide si salta bien la chispa.",
+    "T": "Inyección directa: los inyectores rocían el combustible dentro del cilindro a muy alta presión.",
+    "E": "El manual indica un huelgo de bujía de 0.75 a 0.90 mm: fuera de ese rango fallan el encendido o la durabilidad.",
+    "A": "Las bobinas individuales (una por cilindro) simplifican el cableado: menos cables, más limpio.",
+    "M": "Orden de encendido 1-3-4-2: cada cilindro dispara cada 720° / 4 = 180° de giro del cigüeñal."
+   },
+   "tool": "llave",
+   "mesh": "motor_ltg/fuel_rail_injectors.glb",
+   "position": [
+    0.101,
+    0.682,
+    1.359
+   ],
+   "step": 7,
+   "fasteners": [
+    {
+     "count": 4,
+     "size": "M6",
+     "torque_Nm_didactico": 9.4
+    }
+   ],
+   "after": [
+    "intake_manifold"
+   ],
+   "hint": "Riel e inyectores: LLAVE (4 tornillos M6)."
+  },
+  {
+   "id": "hp_fuel_pump",
+   "name": "Bomba de combustible de alta presion",
+   "group": "combustible",
+   "mass_kg": 0.7,
+   "steam": {
+    "S": "La chispa de la bujía inicia la combustión de la mezcla comprimida; el huelgo (gap) entre electrodos decide si salta bien la chispa.",
+    "T": "Inyección directa: los inyectores rocían el combustible dentro del cilindro a muy alta presión.",
+    "E": "El manual indica un huelgo de bujía de 0.75 a 0.90 mm: fuera de ese rango fallan el encendido o la durabilidad.",
+    "A": "Las bobinas individuales (una por cilindro) simplifican el cableado: menos cables, más limpio.",
+    "M": "Orden de encendido 1-3-4-2: cada cilindro dispara cada 720° / 4 = 180° de giro del cigüeñal."
+   },
+   "tool": "llave",
+   "mesh": "motor_ltg/hp_fuel_pump.glb",
+   "position": [
+    0.075,
+    0.745,
+    1.15
+   ],
+   "step": 7,
+   "fasteners": [
+    {
+     "count": 3,
+     "size": "M6",
+     "torque_Nm_didactico": 9.4
+    }
+   ],
+   "after": [
+    "intake_manifold"
+   ],
+   "hint": "Bomba de alta presión: LLAVE (3 tornillos M6)."
+  },
+  {
+   "id": "valve_cover",
+   "name": "Tapa de valvulas",
+   "group": "culata",
+   "mass_kg": 2,
+   "steam": {
+    "S": "La chispa de la bujía inicia la combustión de la mezcla comprimida; el huelgo (gap) entre electrodos decide si salta bien la chispa.",
+    "T": "Inyección directa: los inyectores rocían el combustible dentro del cilindro a muy alta presión.",
+    "E": "El manual indica un huelgo de bujía de 0.75 a 0.90 mm: fuera de ese rango fallan el encendido o la durabilidad.",
+    "A": "Las bobinas individuales (una por cilindro) simplifican el cableado: menos cables, más limpio.",
+    "M": "Orden de encendido 1-3-4-2: cada cilindro dispara cada 720° / 4 = 180° de giro del cigüeñal."
+   },
+   "tool": "llave",
+   "mesh": "motor_ltg/valve_cover.glb",
+   "position": [
+    0.013,
+    0.833,
+    1.36
+   ],
+   "step": 7,
+   "fasteners": [
+    {
+     "count": 14,
+     "size": "M6",
+     "torque_Nm_didactico": 9.4
+    }
+   ],
+   "after": [
+    "ignition_coils",
+    "fuel_rail_injectors"
+   ],
+   "hint": "Tapa de válvulas: LLAVE (14 tornillos M6)."
+  },
+  {
+   "id": "vacuum_pump",
+   "name": "Bomba de vacio (sobre leva de escape)",
+   "group": "culata",
+   "mass_kg": 0.6,
+   "steam": {
+    "S": "La junta de culata sella la compresión (9.5:1) y los conductos de agua y aceite; la presión del cilindro es enorme.",
+    "T": "Dos árboles de levas (DOHC) con fasadores variables (DCVCP) cambian el momento en que abren las válvulas según las rpm.",
+    "E": "Los pernos de culata son TTY (torque + ángulo, de un solo uso): una vez estirados no se reutilizan.",
+    "A": "El colector de escape va integrado en la culata de aluminio: menos piezas, mejor acomodo.",
+    "M": "Relación de compresión = (Vd + Vc) / Vc = 9.5: el volumen se reduce a 1/9.5 en cada carrera de compresión."
+   },
+   "tool": "llave",
+   "mesh": "motor_ltg/vacuum_pump.glb",
+   "position": [
+    -0.051,
+    0.745,
+    1.138
+   ],
+   "step": 4,
+   "fasteners": [
+    {
+     "count": 3,
+     "size": "M6",
+     "torque_Nm_didactico": 9.4
+    }
+   ],
+   "after": [
+    "valve_cover"
+   ],
+   "hint": "Bomba de vacío: LLAVE (3 tornillos M6)."
+  },
+  {
+   "id": "camshafts",
+   "name": "Arboles de levas admision y escape (DOHC)",
+   "group": "culata",
+   "mass_kg": 4.4,
+   "steam": {
+    "S": "La junta de culata sella la compresión (9.5:1) y los conductos de agua y aceite; la presión del cilindro es enorme.",
+    "T": "Dos árboles de levas (DOHC) con fasadores variables (DCVCP) cambian el momento en que abren las válvulas según las rpm.",
+    "E": "Los pernos de culata son TTY (torque + ángulo, de un solo uso): una vez estirados no se reutilizan.",
+    "A": "El colector de escape va integrado en la culata de aluminio: menos piezas, mejor acomodo.",
+    "M": "Relación de compresión = (Vd + Vc) / Vc = 9.5: el volumen se reduce a 1/9.5 en cada carrera de compresión."
+   },
+   "tool": "llave",
+   "mesh": "motor_ltg/camshafts.glb",
+   "position": [
+    0,
+    0.745,
+    1.367
+   ],
+   "step": 4,
+   "fasteners": [
+    {
+     "count": 10,
+     "size": "capuchones",
+     "torque_Nm_didactico": null
+    }
+   ],
+   "after": [
+    "valve_cover",
+    "timing_chain_cover"
+   ],
+   "hint": "Árboles de levas: LLAVE sobre los capuchones."
+  },
+  {
+   "id": "cam_phasers",
+   "name": "Fasadores de levas (DCVCP)",
+   "group": "culata",
+   "mass_kg": 1,
+   "steam": {
+    "S": "La junta de culata sella la compresión (9.5:1) y los conductos de agua y aceite; la presión del cilindro es enorme.",
+    "T": "Dos árboles de levas (DOHC) con fasadores variables (DCVCP) cambian el momento en que abren las válvulas según las rpm.",
+    "E": "Los pernos de culata son TTY (torque + ángulo, de un solo uso): una vez estirados no se reutilizan.",
+    "A": "El colector de escape va integrado en la culata de aluminio: menos piezas, mejor acomodo.",
+    "M": "Relación de compresión = (Vd + Vc) / Vc = 9.5: el volumen se reduce a 1/9.5 en cada carrera de compresión."
+   },
+   "tool": "llave",
+   "mesh": "motor_ltg/cam_phasers.glb",
+   "position": [
+    0,
+    0.745,
+    1.572
+   ],
+   "step": 4,
+   "fasteners": [
+    {
+     "count": 2,
+     "size": "perno central",
+     "torque_Nm_didactico": null
+    }
+   ],
+   "after": [
+    "valve_cover"
+   ],
+   "hint": "Fasadores de levas: LLAVE (perno central)."
+  },
+  {
+   "id": "turbo",
+   "name": "Turbo twin-scroll",
+   "group": "turbo",
+   "mass_kg": 9,
+   "steam": {
+    "S": "Los gases de escape giran la turbina; el compresor mete más aire y, con él, más oxígeno para quemar más combustible.",
+    "T": "El wastegate electrónico controla la presión de sobrealimentación; la válvula bypass evita el \"surge\" al soltar el acelerador.",
+    "E": "El turbo trabaja a temperaturas altísimas: las uniones llevan tornillos M8 y se aprietan al torque correcto para que no fuguen.",
+    "A": "El downpipe es un tubo con curvas amplias: las curvas suaves fluyen mejor que los codos cerrados.",
+    "M": "Potencia ≈ Par · ω: 295 lb-ft (400 N*m) de 3,000 a 4,500 rpm → con 400 N·m a 4,500 rpm (471 rad/s) ≈ 188 kW."
+   },
+   "tool": "llave",
+   "mesh": "motor_ltg/turbo.glb",
+   "position": [
+    -0.221,
+    0.607,
+    1.345
+   ],
+   "step": 6,
+   "fasteners": [
+    {
+     "count": 4,
+     "size": "M8",
+     "torque_Nm_didactico": 22.8
+    },
+    {
+     "count": 2,
+     "size": "lineas",
+     "torque_Nm_didactico": null
+    }
+   ],
+   "after": [
+    "intercooler_piping",
+    "exhaust_downpipe"
+   ],
+   "hint": "Turbo: LLAVE y luego MEDIDOR (4 tornillos M8)."
+  },
+  {
+   "id": "wastegate_actuator",
+   "name": "Actuador de wastegate electronico",
+   "group": "turbo",
+   "mass_kg": 0.4,
+   "steam": {
+    "S": "Los gases de escape giran la turbina; el compresor mete más aire y, con él, más oxígeno para quemar más combustible.",
+    "T": "El wastegate electrónico controla la presión de sobrealimentación; la válvula bypass evita el \"surge\" al soltar el acelerador.",
+    "E": "El turbo trabaja a temperaturas altísimas: las uniones llevan tornillos M8 y se aprietan al torque correcto para que no fuguen.",
+    "A": "El downpipe es un tubo con curvas amplias: las curvas suaves fluyen mejor que los codos cerrados.",
+    "M": "Potencia ≈ Par · ω: 295 lb-ft (400 N*m) de 3,000 a 4,500 rpm → con 400 N·m a 4,500 rpm (471 rad/s) ≈ 188 kW."
+   },
+   "tool": "llave",
+   "mesh": "motor_ltg/wastegate_actuator.glb",
+   "position": [
+    -0.315,
+    0.678,
+    1.257
+   ],
+   "step": 6,
+   "fasteners": [
+    {
+     "count": 2,
+     "size": "M6",
+     "torque_Nm_didactico": 9.4
+    }
+   ],
+   "after": [
+    "turbo"
+   ],
+   "hint": "Actuador del wastegate: LLAVE (2 tornillos M6)."
+  },
+  {
+   "id": "bypass_valve",
+   "name": "Valvula bypass electronica",
+   "group": "turbo",
+   "mass_kg": 0.3,
+   "steam": {
+    "S": "Los gases de escape giran la turbina; el compresor mete más aire y, con él, más oxígeno para quemar más combustible.",
+    "T": "El wastegate electrónico controla la presión de sobrealimentación; la válvula bypass evita el \"surge\" al soltar el acelerador.",
+    "E": "El turbo trabaja a temperaturas altísimas: las uniones llevan tornillos M8 y se aprietan al torque correcto para que no fuguen.",
+    "A": "El downpipe es un tubo con curvas amplias: las curvas suaves fluyen mejor que los codos cerrados.",
+    "M": "Potencia ≈ Par · ω: 295 lb-ft (400 N*m) de 3,000 a 4,500 rpm → con 400 N·m a 4,500 rpm (471 rad/s) ≈ 188 kW."
+   },
+   "tool": "llave",
+   "mesh": "motor_ltg/bypass_valve.glb",
+   "position": [
+    -0.205,
+    0.733,
+    1.479
+   ],
+   "step": 6,
+   "fasteners": [
+    {
+     "count": 2,
+     "size": "M6",
+     "torque_Nm_didactico": 9.4
+    }
+   ],
+   "after": [
+    "intercooler_piping"
+   ],
+   "hint": "Válvula bypass: LLAVE (2 tornillos M6)."
+  },
+  {
+   "id": "exhaust_downpipe",
+   "name": "Downpipe / escape",
+   "group": "escape",
+   "mass_kg": 6,
+   "steam": {
+    "S": "Los gases de escape giran la turbina; el compresor mete más aire y, con él, más oxígeno para quemar más combustible.",
+    "T": "El wastegate electrónico controla la presión de sobrealimentación; la válvula bypass evita el \"surge\" al soltar el acelerador.",
+    "E": "El turbo trabaja a temperaturas altísimas: las uniones llevan tornillos M8 y se aprietan al torque correcto para que no fuguen.",
+    "A": "El downpipe es un tubo con curvas amplias: las curvas suaves fluyen mejor que los codos cerrados.",
+    "M": "Potencia ≈ Par · ω: 295 lb-ft (400 N*m) de 3,000 a 4,500 rpm → con 400 N·m a 4,500 rpm (471 rad/s) ≈ 188 kW."
+   },
+   "tool": "llave",
+   "mesh": "motor_ltg/exhaust_downpipe.glb",
+   "position": [
+    -0.218,
+    0.465,
+    1.1
+   ],
+   "step": 6,
+   "fasteners": [
+    {
+     "count": 3,
+     "size": "M10",
+     "torque_Nm_didactico": 45.2
+    }
+   ],
+   "after": [],
+   "hint": "Downpipe: LLAVE (3 tornillos M10)."
+  },
+  {
+   "id": "cylinder_head",
+   "name": "Culata de aluminio con multiple de escape integrado de acero inoxidable",
+   "group": "culata",
+   "mass_kg": 17,
+   "steam": {
+    "S": "La junta de culata sella la compresión (9.5:1) y los conductos de agua y aceite; la presión del cilindro es enorme.",
+    "T": "Dos árboles de levas (DOHC) con fasadores variables (DCVCP) cambian el momento en que abren las válvulas según las rpm.",
+    "E": "Los pernos de culata son TTY (torque + ángulo, de un solo uso): una vez estirados no se reutilizan.",
+    "A": "El colector de escape va integrado en la culata de aluminio: menos piezas, mejor acomodo.",
+    "M": "Relación de compresión = (Vd + Vc) / Vc = 9.5: el volumen se reduce a 1/9.5 en cada carrera de compresión."
+   },
+   "tool": "llave",
+   "mesh": "motor_ltg/cylinder_head.glb",
+   "position": [
+    -0.058,
+    0.704,
+    1.377
+   ],
+   "step": 4,
+   "fasteners": [
+    {
+     "count": 10,
+     "size": "pernos de culata (TTY)",
+     "torque_Nm_didactico": 85.8
+    }
+   ],
+   "after": [
+    "camshafts",
+    "cam_phasers",
+    "vacuum_pump",
+    "turbo",
+    "spark_plugs",
+    "intake_manifold",
+    "fuel_rail_injectors"
+   ],
+   "hint": "Culata: LLAVE y MEDIDOR (pernos TTY)."
+  },
+  {
+   "id": "head_gasket",
+   "name": "Junta de culata",
+   "group": "culata",
+   "mass_kg": 0.2,
+   "steam": {
+    "S": "La junta de culata sella la compresión (9.5:1) y los conductos de agua y aceite; la presión del cilindro es enorme.",
+    "T": "Dos árboles de levas (DOHC) con fasadores variables (DCVCP) cambian el momento en que abren las válvulas según las rpm.",
+    "E": "Los pernos de culata son TTY (torque + ángulo, de un solo uso): una vez estirados no se reutilizan.",
+    "A": "El colector de escape va integrado en la culata de aluminio: menos piezas, mejor acomodo.",
+    "M": "Relación de compresión = (Vd + Vc) / Vc = 9.5: el volumen se reduce a 1/9.5 en cada carrera de compresión."
+   },
+   "tool": "manos",
+   "mesh": "motor_ltg/head_gasket.glb",
+   "position": [
+    0,
+    0.659,
+    1.36
+   ],
+   "step": 4,
+   "fasteners": [],
+   "after": [
+    "cylinder_head"
+   ],
+   "hint": "La junta de culata va sin herramienta (clic) sobre el bloque."
+  },
+  {
+   "id": "timing_chain_cover",
+   "name": "Tapa de distribucion",
+   "group": "distribucion",
+   "mass_kg": 3.5,
+   "steam": {
+    "S": "La bomba de agua mueve el refrigerante y el termostato lo regula: el motor trabaja mejor entre 90 y 105 °C.",
+    "T": "Una sola banda de accesorios transmite potencia del cigüeñal al alternador, al compresor y a la bomba de agua.",
+    "E": "La tapa de distribución (12 tornillos M8) tiene espigas guía: se asienta con golpes suaves de martillo de goma antes de apretar.",
+    "A": "Todo en el frente sigue un recorrido de banda limpio: la disposición de poleas es un ejercicio de diseño.",
+    "M": "Relación de poleas = D_conductora / D_conducida: una polea más pequeña gira más rápido (rpm₂ = rpm₁ · D₁/D₂)."
+   },
+   "tool": "martillo",
+   "mesh": "motor_ltg/timing_chain_cover.glb",
+   "position": [
+    0,
+    0.561,
+    1.587
+   ],
+   "step": 5,
+   "fasteners": [
+    {
+     "count": 12,
+     "size": "M8",
+     "torque_Nm_didactico": 22.8
+    }
+   ],
+   "after": [
+    "accessory_belt",
+    "water_pump"
+   ],
+   "hint": "Tapa de distribución: primero MARTILLO de goma (asentar espigas) y luego MEDIDOR para apretar."
+  },
+  {
+   "id": "timing_chain",
+   "name": "Cadena de distribucion",
+   "group": "distribucion",
+   "mass_kg": 1.2,
+   "steam": {
+    "S": "La junta de culata sella la compresión (9.5:1) y los conductos de agua y aceite; la presión del cilindro es enorme.",
+    "T": "Dos árboles de levas (DOHC) con fasadores variables (DCVCP) cambian el momento en que abren las válvulas según las rpm.",
+    "E": "Los pernos de culata son TTY (torque + ángulo, de un solo uso): una vez estirados no se reutilizan.",
+    "A": "El colector de escape va integrado en la culata de aluminio: menos piezas, mejor acomodo.",
+    "M": "Relación de compresión = (Vd + Vc) / Vc = 9.5: el volumen se reduce a 1/9.5 en cada carrera de compresión."
+   },
+   "tool": "manos",
+   "mesh": "motor_ltg/timing_chain.glb",
+   "position": [
+    -0.004,
+    0.367,
+    0.79
+   ],
+   "step": 4,
+   "fasteners": [],
+   "after": [
+    "timing_chain_cover"
+   ],
+   "hint": "La cadena de distribución se coloca a mano (clic)."
+  },
+  {
+   "id": "accessory_belt",
+   "name": "Banda de accesorios",
+   "group": "accesorios",
+   "mass_kg": 0.3,
+   "steam": {
+    "S": "La bomba de agua mueve el refrigerante y el termostato lo regula: el motor trabaja mejor entre 90 y 105 °C.",
+    "T": "Una sola banda de accesorios transmite potencia del cigüeñal al alternador, al compresor y a la bomba de agua.",
+    "E": "La tapa de distribución (12 tornillos M8) tiene espigas guía: se asienta con golpes suaves de martillo de goma antes de apretar.",
+    "A": "Todo en el frente sigue un recorrido de banda limpio: la disposición de poleas es un ejercicio de diseño.",
+    "M": "Relación de poleas = D_conductora / D_conducida: una polea más pequeña gira más rápido (rpm₂ = rpm₁ · D₁/D₂)."
+   },
+   "tool": "manos",
+   "mesh": "motor_ltg/accessory_belt.glb",
+   "position": [
+    -0.003,
+    0.578,
+    1.635
+   ],
+   "step": 5,
+   "fasteners": [],
+   "after": [],
+   "hint": "La banda de accesorios se coloca a mano (clic)."
+  },
+  {
+   "id": "alternator",
+   "name": "Alternador",
+   "group": "accesorios",
+   "mass_kg": 5.5,
+   "steam": {
+    "S": "La bomba de agua mueve el refrigerante y el termostato lo regula: el motor trabaja mejor entre 90 y 105 °C.",
+    "T": "Una sola banda de accesorios transmite potencia del cigüeñal al alternador, al compresor y a la bomba de agua.",
+    "E": "La tapa de distribución (12 tornillos M8) tiene espigas guía: se asienta con golpes suaves de martillo de goma antes de apretar.",
+    "A": "Todo en el frente sigue un recorrido de banda limpio: la disposición de poleas es un ejercicio de diseño.",
+    "M": "Relación de poleas = D_conductora / D_conducida: una polea más pequeña gira más rápido (rpm₂ = rpm₁ · D₁/D₂)."
+   },
+   "tool": "llave",
+   "mesh": "motor_ltg/alternator.glb",
+   "position": [
+    0.191,
+    0.561,
+    1.56
+   ],
+   "step": 5,
+   "fasteners": [
+    {
+     "count": 3,
+     "size": "M10",
+     "torque_Nm_didactico": 45.2
+    }
+   ],
+   "after": [
+    "accessory_belt"
+   ],
+   "hint": "Alternador: LLAVE (3 tornillos M10)."
+  },
+  {
+   "id": "ac_compressor",
+   "name": "Compresor de A/C",
+   "group": "accesorios",
+   "mass_kg": 6,
+   "steam": {
+    "S": "La bomba de agua mueve el refrigerante y el termostato lo regula: el motor trabaja mejor entre 90 y 105 °C.",
+    "T": "Una sola banda de accesorios transmite potencia del cigüeñal al alternador, al compresor y a la bomba de agua.",
+    "E": "La tapa de distribución (12 tornillos M8) tiene espigas guía: se asienta con golpes suaves de martillo de goma antes de apretar.",
+    "A": "Todo en el frente sigue un recorrido de banda limpio: la disposición de poleas es un ejercicio de diseño.",
+    "M": "Relación de poleas = D_conductora / D_conducida: una polea más pequeña gira más rápido (rpm₂ = rpm₁ · D₁/D₂)."
+   },
+   "tool": "llave",
+   "mesh": "motor_ltg/ac_compressor.glb",
+   "position": [
+    -0.193,
+    0.436,
+    1.577
+   ],
+   "step": 5,
+   "fasteners": [
+    {
+     "count": 4,
+     "size": "M8",
+     "torque_Nm_didactico": 22.8
+    }
+   ],
+   "after": [
+    "accessory_belt"
+   ],
+   "hint": "Compresor de A/C: LLAVE (4 tornillos M8)."
+  },
+  {
+   "id": "water_pump",
+   "name": "Bomba de agua",
+   "group": "enfriamiento",
+   "mass_kg": 3,
+   "steam": {
+    "S": "La bomba de agua mueve el refrigerante y el termostato lo regula: el motor trabaja mejor entre 90 y 105 °C.",
+    "T": "Una sola banda de accesorios transmite potencia del cigüeñal al alternador, al compresor y a la bomba de agua.",
+    "E": "La tapa de distribución (12 tornillos M8) tiene espigas guía: se asienta con golpes suaves de martillo de goma antes de apretar.",
+    "A": "Todo en el frente sigue un recorrido de banda limpio: la disposición de poleas es un ejercicio de diseño.",
+    "M": "Relación de poleas = D_conductora / D_conducida: una polea más pequeña gira más rápido (rpm₂ = rpm₁ · D₁/D₂)."
+   },
+   "tool": "llave",
+   "mesh": "motor_ltg/water_pump.glb",
+   "position": [
+    -0.189,
+    0.638,
+    1.707
+   ],
+   "step": 5,
+   "fasteners": [
+    {
+     "count": 6,
+     "size": "M8",
+     "torque_Nm_didactico": 22.8
+    }
+   ],
+   "after": [
+    "accessory_belt"
+   ],
+   "hint": "Bomba de agua: LLAVE (6 tornillos M8)."
+  },
+  {
+   "id": "thermostat",
+   "name": "Termostato",
+   "group": "enfriamiento",
+   "mass_kg": 0.3,
+   "steam": {
+    "S": "La bomba de agua mueve el refrigerante y el termostato lo regula: el motor trabaja mejor entre 90 y 105 °C.",
+    "T": "Una sola banda de accesorios transmite potencia del cigüeñal al alternador, al compresor y a la bomba de agua.",
+    "E": "La tapa de distribución (12 tornillos M8) tiene espigas guía: se asienta con golpes suaves de martillo de goma antes de apretar.",
+    "A": "Todo en el frente sigue un recorrido de banda limpio: la disposición de poleas es un ejercicio de diseño.",
+    "M": "Relación de poleas = D_conductora / D_conducida: una polea más pequeña gira más rápido (rpm₂ = rpm₁ · D₁/D₂)."
+   },
+   "tool": "llave",
+   "mesh": "motor_ltg/thermostat.glb",
+   "position": [
+    -0.189,
+    0.805,
+    1.712
+   ],
+   "step": 5,
+   "fasteners": [
+    {
+     "count": 3,
+     "size": "M6",
+     "torque_Nm_didactico": 9.4
+    }
+   ],
+   "after": [],
+   "hint": "Termostato: LLAVE (3 tornillos M6)."
+  },
+  {
+   "id": "oil_filter",
+   "name": "Filtro de aceite",
+   "group": "lubricacion",
+   "mass_kg": 0.4,
+   "steam": {
+    "S": "El aceite forma una película que evita el contacto metal con metal, reduce la fricción y se lleva parte del calor.",
+    "T": "La bomba de aceite (de engranes) mueve el aceite por galerías hasta cada cojinete.",
+    "E": "El cárter es una junta sellada con 16 tornillos M6: la secuencia y el torque repartidos evitan fugas.",
+    "A": "El cárter se diseña con aletas y forma de depósito: estética y función se unen.",
+    "M": "El manual 2017 indica 4.7 L de aceite SAE 5W-30 sin enfriador: 4.7 L = 4,700 cm³."
+   },
+   "tool": "manos",
+   "mesh": "motor_ltg/oil_filter.glb",
+   "position": [
+    -0.206,
+    0.465,
+    1.37
+   ],
+   "step": 3,
+   "fasteners": [],
+   "after": [],
+   "hint": "El filtro de aceite se enrosca a mano (clic, sin herramienta)."
+  },
+  {
+   "id": "oil_pan",
+   "name": "Carter de aceite",
+   "group": "lubricacion",
+   "mass_kg": 3,
+   "steam": {
+    "S": "El aceite forma una película que evita el contacto metal con metal, reduce la fricción y se lleva parte del calor.",
+    "T": "La bomba de aceite (de engranes) mueve el aceite por galerías hasta cada cojinete.",
+    "E": "El cárter es una junta sellada con 16 tornillos M6: la secuencia y el torque repartidos evitan fugas.",
+    "A": "El cárter se diseña con aletas y forma de depósito: estética y función se unen.",
+    "M": "El manual 2017 indica 4.7 L de aceite SAE 5W-30 sin enfriador: 4.7 L = 4,700 cm³."
+   },
+   "tool": "llave",
+   "mesh": "motor_ltg/oil_pan.glb",
+   "position": [
+    0,
+    0.291,
+    1.36
+   ],
+   "step": 3,
+   "fasteners": [
+    {
+     "count": 16,
+     "size": "M6",
+     "torque_Nm_didactico": 9.4
+    }
+   ],
+   "after": [
+    "oil_filter"
+   ],
+   "hint": "Cárter: LLAVE y luego MEDIDOR (16 tornillos M6)."
+  },
+  {
+   "id": "oil_pump",
+   "name": "Bomba de aceite",
+   "group": "lubricacion",
+   "mass_kg": 1.2,
+   "steam": {
+    "S": "El aceite forma una película que evita el contacto metal con metal, reduce la fricción y se lleva parte del calor.",
+    "T": "La bomba de aceite (de engranes) mueve el aceite por galerías hasta cada cojinete.",
+    "E": "El cárter es una junta sellada con 16 tornillos M6: la secuencia y el torque repartidos evitan fugas.",
+    "A": "El cárter se diseña con aletas y forma de depósito: estética y función se unen.",
+    "M": "El manual 2017 indica 4.7 L de aceite SAE 5W-30 sin enfriador: 4.7 L = 4,700 cm³."
+   },
+   "tool": "llave",
+   "mesh": "motor_ltg/oil_pump.glb",
+   "position": [
+    0.016,
+    0.315,
+    1.473
+   ],
+   "step": 3,
+   "fasteners": [
+    {
+     "count": 3,
+     "size": "M8",
+     "torque_Nm_didactico": 22.8
+    }
+   ],
+   "after": [
+    "oil_pan"
+   ],
+   "hint": "La bomba de aceite se fija con 3 tornillos M8: usa la LLAVE."
+  },
+  {
+   "id": "pistons_rods",
+   "name": "Pistones de aluminio con bielas (x4)",
+   "group": "bloque",
+   "mass_kg": 4.8,
+   "steam": {
+    "S": "Los pistones suben y bajan; el cigüeñal los convierte en giro. La energía química de la gasolina se vuelve calor, presión y trabajo mecánico.",
+    "T": "Mecanismo biela-manivela: una tecnología de 1,000 años que sigue siendo la base de los motores de combustión.",
+    "E": "Las tapas de bancada y de biela soportan las cargas más grandes del motor: por eso se aprietan con torquímetro, no con la fuerza de la mano.",
+    "A": "El cigüeñal es un buen ejemplo de forma que sigue a la función: contrapesos para equilibrar y muñones lisos para el aceite.",
+    "M": "Precarga F = T / (K·d): si duplicas el torque, duplicas la fuerza de sujeción (hasta el límite de fluencia)."
+   },
+   "tool": "llave",
+   "mesh": "motor_ltg/pistons_rods.glb",
+   "position": [
+    0,
+    0.512,
+    1.36
+   ],
+   "step": 2,
+   "fasteners": [
+    {
+     "count": 8,
+     "size": "tapas de biela",
+     "torque_Nm_didactico": 33.8
+    }
+   ],
+   "after": [
+    "cylinder_head",
+    "oil_pan"
+   ],
+   "hint": "Pistones con bielas: LLAVE y después MEDIDOR para las tapas de biela."
+  },
+  {
+   "id": "crankshaft",
+   "name": "Ciguenal",
+   "group": "bloque",
+   "mass_kg": 13,
+   "steam": {
+    "S": "Los pistones suben y bajan; el cigüeñal los convierte en giro. La energía química de la gasolina se vuelve calor, presión y trabajo mecánico.",
+    "T": "Mecanismo biela-manivela: una tecnología de 1,000 años que sigue siendo la base de los motores de combustión.",
+    "E": "Las tapas de bancada y de biela soportan las cargas más grandes del motor: por eso se aprietan con torquímetro, no con la fuerza de la mano.",
+    "A": "El cigüeñal es un buen ejemplo de forma que sigue a la función: contrapesos para equilibrar y muñones lisos para el aceite.",
+    "M": "Precarga F = T / (K·d): si duplicas el torque, duplicas la fuerza de sujeción (hasta el límite de fluencia)."
+   },
+   "tool": "llave",
+   "mesh": "motor_ltg/crankshaft.glb",
+   "position": [
+    0,
+    0.45,
+    1.391
+   ],
+   "step": 2,
+   "fasteners": [
+    {
+     "count": 10,
+     "size": "tapas de bancada",
+     "torque_Nm_didactico": 62.6
+    }
+   ],
+   "after": [
+    "pistons_rods",
+    "timing_chain"
+   ],
+   "hint": "Usa la LLAVE sobre el cigüeñal y luego el MEDIDOR para apretar las tapas de bancada."
+  },
+  {
+   "id": "block",
+   "name": "Bloque de aluminio (camisas fundidas en sitio)",
+   "group": "bloque",
+   "mass_kg": 26,
+   "steam": {
+    "S": "El bloque del LTG es de aluminio fundido en arena con camisas de hierro fundidas en sitio: el aluminio pesa ~⅓ que el hierro y disipa mejor el calor.",
+    "T": "El medidor (calibrador/torquímetro) convierte una dimensión física en un número que se puede comparar con la especificación.",
+    "E": "Antes de armar: banco limpio, piezas en orden y herramienta correcta. Nunca se aprieta \"a ojo\": cada sujetador tiene un par de apriete.",
+    "A": "Orden visual: cada herramienta en su lugar y cada pieza a la vista; una forma ordenada previene errores de armado.",
+    "M": "Cilindrada = N · π/4 · D² · L = 4 · π/4 · 8.6² · 8.6 ≈ 1998 cm³."
+   },
+   "tool": "medidor",
+   "mesh": "motor_ltg/block.glb",
+   "position": [
+    -0.003,
+    0.49,
+    1.354
+   ],
+   "step": 1,
+   "fasteners": [],
+   "after": [
+    "crankshaft",
+    "head_gasket"
+   ],
+   "hint": "Arrastra el MEDIDOR sobre el bloque (la pieza que brilla) y calcula la cilindrada con los datos."
+  },
+  {
+   "id": "starter",
+   "name": "Motor de arranque",
+   "group": "accesorios",
+   "mass_kg": 4,
+   "steam": {
+    "S": "La bomba de agua mueve el refrigerante y el termostato lo regula: el motor trabaja mejor entre 90 y 105 °C.",
+    "T": "Una sola banda de accesorios transmite potencia del cigüeñal al alternador, al compresor y a la bomba de agua.",
+    "E": "La tapa de distribución (12 tornillos M8) tiene espigas guía: se asienta con golpes suaves de martillo de goma antes de apretar.",
+    "A": "Todo en el frente sigue un recorrido de banda limpio: la disposición de poleas es un ejercicio de diseño.",
+    "M": "Relación de poleas = D_conductora / D_conducida: una polea más pequeña gira más rápido (rpm₂ = rpm₁ · D₁/D₂)."
+   },
+   "tool": "llave",
+   "mesh": "motor_ltg/starter.glb",
+   "position": [
+    -0.179,
+    0.417,
+    1.212
+   ],
+   "step": 5,
+   "fasteners": [
+    {
+     "count": 2,
+     "size": "M10",
+     "torque_Nm_didactico": 45.2
+    }
+   ],
+   "after": [],
+   "hint": "Motor de arranque: LLAVE (2 tornillos M10)."
+  }
+ ],
+ "tools": [
+  {
+   "id": "llave",
+   "name": "Llave de dados",
+   "use": "Tornillos y tuercas hexagonales (M6, M8, M10, bujías, pernos de culata).",
+   "mesh": "herramientas/herramienta_llave.glb"
+  },
+  {
+   "id": "destornillador",
+   "name": "Destornillador (Torx / plano)",
+   "use": "Tornillos Torx T20, tornillos de caja y abrazaderas de manguera.",
+   "mesh": "herramientas/herramienta_destornillador.glb"
+  },
+  {
+   "id": "martillo",
+   "name": "Martillo de goma",
+   "use": "Asentar piezas con espigas guía con golpes suaves, sin dañar el aluminio.",
+   "mesh": "herramientas/herramienta_martillo.glb"
+  },
+  {
+   "id": "medidor",
+   "name": "Medidor / torquímetro",
+   "use": "Medir (diámetro, carrera, huelgo de bujía) y apretar al torque correcto.",
+   "mesh": "herramientas/herramienta_medidor.glb"
+  }
+ ]
+}

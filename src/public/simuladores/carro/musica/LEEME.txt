@@ -1,0 +1,7 @@
+CARPETA DE TUS CANCIONES
+------------------------
+Copia aqui tus archivos de audio (.mp3 .wav .ogg .m4a .aac .flac).
+Con  python serve.py  la lista se arma sola cada vez que abres el simulador (o pulsas "Releer carpeta").
+Si usas otro servidor (Live Server, etc.) corre una vez:   node generar_lista_musica.mjs
+Tambien puedes usar el boton CARGAR de la pantalla del estereo o "Cargar mis canciones" en el panel Conduccion:
+esas canciones se guardan en el navegador y no necesitan la carpeta.
