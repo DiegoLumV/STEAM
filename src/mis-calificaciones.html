@@ -3,12 +3,14 @@
 
 <head>
   <meta charset="UTF-8" />
+  <script src="/seguridad.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>/* Tema claro/oscuro antes de pintar, sin destello (ver scripts/tema.js y Css/tema.css) */(function(){try{var t=localStorage.getItem('steam-tema');document.documentElement.dataset.tema=(t==='claro'||t==='oscuro')?t:(matchMedia('(prefers-color-scheme: dark)').matches?'oscuro':'claro')}catch(e){document.documentElement.dataset.tema='claro'}})();</script>
   <link rel="stylesheet" href="./Css/styles.css">
   <link rel="stylesheet" href="./Css/iconos.css">
   <link rel="icon" href="img/icon.png">
   <title>Mis Calificaciones · STEAM</title>
+  <meta name="robots" content="noindex, nofollow">
   <link rel="stylesheet" href="./Css/steam-theme.css">
   <style>
     /* Página «Mis calificaciones» (clases mc-*: propias de esta página, no las toca steam-theme.css) */
@@ -140,7 +142,7 @@
     .k-calif .mc-kpi-ico { background: rgba(21, 128, 61, 0.10); color: #15803d; }
     .k-rev   .mc-kpi-ico { background: rgba(194, 149, 64, 0.14); color: #a77b28; }
     .mc-kpi-valor { margin-top: 10px; font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 700; color: var(--text-dark); }
-    .mc-kpi-valor small { font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500; color: var(--text-light); }
+    .mc-kpi-valor small { font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500; color: var(--text-light); margin-left: .2em; }
     /* Anillo del promedio */
     .mc-anillo { width: 52px; height: 52px; flex: none; transform: rotate(-90deg); }
     .mc-anillo circle { fill: none; stroke-width: 3.6; }
@@ -223,7 +225,7 @@
     .mc-barra { height: 6px; margin-top: 10px; border-radius: 6px; background: rgba(var(--t-tinte-rgb, 35, 78, 64), 0.08); overflow: hidden; max-width: 360px; }
     .mc-barra i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--nota); transition: width .9s cubic-bezier(.2, .8, .2, 1); }
     .mc-nota { text-align: right; font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 700; color: var(--nota); white-space: nowrap; }
-    .mc-nota small { font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500; color: var(--text-light); }
+    .mc-nota small { font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500; color: var(--text-light); margin-left: .25em; }
     .mc-revision {
       display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 20px;
       background: rgba(194, 149, 64, 0.12); color: #8a6420; font-size: 12px; font-weight: 600; white-space: nowrap;
@@ -386,6 +388,10 @@
         <span class="mc-lat-ico"><svg class="mc-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"/><rect x="7.5" y="12" width="3" height="5" rx="1"/><rect x="12.5" y="8" width="3" height="9" rx="1"/><rect x="17.5" y="5" width="2.5" height="12" rx="1"/></svg></span>
         <span class="mc-lat-txt">Mis Calificaciones</span>
       </a>
+      <a class="mc-lat-link" href="alumno.html?tab=ajustes">
+        <span class="mc-lat-ico"><svg class="mc-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
+        <span class="mc-lat-txt">Ajustes</span>
+      </a>
     </nav>
 
     <!-- Mini resumen: se llena cuando hay calificaciones; clic baja a la lista -->
@@ -428,16 +434,14 @@
     const headers = { 'Authorization': `Bearer ${token}` };
 
     try {
-      // JWT en base64url + UTF-8 (misma lectura que scripts/sesion.js): así los acentos salen bien
-      const payload = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
-      const nombre = String(payload.nombre_completo ?? '').trim();
-      if (nombre) {
-        // Iniciales: primera letra del nombre y del primer apellido
-        const partes = nombre.split(/\s+/);
-        document.getElementById('mcLatAvatar').textContent = (partes[0][0] + (partes.length > 2 ? partes[partes.length - 2][0] : (partes[1]?.[0] ?? ''))).toUpperCase();
-        document.getElementById('mcLatNombre').textContent = nombre;
-        document.getElementById('sidebar-user-learn').hidden = false;
-      }
+      const payload = STEAMSeguridad.decodificarJwt(token);       // UTF-8 + base64url (Bug 18)
+      if (!payload) throw new Error('Token inválido');
+      const nombre = STEAMSeguridad.nombreVisible(payload.nombre_completo);   // Bug 21: sin nombre → «Usuario»
+      // Iniciales: primera letra del nombre y del primer apellido
+      const partes = nombre.split(/\s+/);
+      document.getElementById('mcLatAvatar').textContent = (partes[0][0] + (partes.length > 2 ? partes[partes.length - 2][0] : (partes[1]?.[0] ?? ''))).toUpperCase();
+      document.getElementById('mcLatNombre').textContent = nombre;
+      document.getElementById('sidebar-user-learn').hidden = false;
     } catch (e) {}
 
     /* Iconos SVG en línea (trazo 24×24, toman currentColor) */
@@ -518,7 +522,7 @@
     const VACIO = `
       <div class="mc-vacio">
         ${ILUSTRACION}
-        <h2>Aún no tienes calificaciones</h2>
+        <h2>Todavía no tienes calificaciones</h2>
         <p>Cuando tu docente revise una de tus entregas, aquí verás tu nota, la fecha y tu promedio.</p>
         <div class="mc-pasos" role="tablist" aria-label="Cómo obtener tu nota">
           ${PASOS.map((p, i) => `
@@ -632,7 +636,7 @@
               </span>
               ${nota != null ? `<span class="mc-barra" style="display:block"><i data-valor="${Math.max(0, Math.min(100, nota))}"></i></span>` : ''}
             </span>
-            ${nota != null ? `<span class="mc-nota">${num(nota)}<small> /100</small></span>` : `<span class="mc-revision">${svg('reloj')} En revisión</span>`}
+            ${nota != null ? `<span class="mc-nota">${num(nota)}<small>/100</small></span>` : `<span class="mc-revision">${svg('reloj')} En revisión</span>`}
             ${svg('chevron', 'mc-chevron')}
           </button>
           <div class="mc-item-det" id="${idDet}" ${abierto ? '' : 'hidden'}>${det}</div>
@@ -678,7 +682,7 @@
       const enRevision = datos.length - notas.length;
       const promedio = notas.length ? notas.reduce((a, b) => a + b, 0) / notas.length : null;
       const mejor = notas.length ? Math.max(...notas) : null;
-      const valor = (v, dec, sufijo) => v == null ? '—' : `<span data-contar="${v}" data-dec="${dec ? 1 : ''}">0</span>${sufijo ? '<small> /100</small>' : ''}`;
+      const valor = (v, dec, sufijo) => v == null ? '—' : `<span data-contar="${v}" data-dec="${dec ? 1 : ''}">0</span>${sufijo ? '<small>/100</small>' : ''}`;
       const kpi = (clase, icono, etiqueta, contenido, extra = '') => `
         <div class="mc-kpi ${clase}">
           <div><div class="mc-kpi-top"><span class="mc-kpi-ico">${svg(icono)}</span>${etiqueta}</div><div class="mc-kpi-valor">${contenido}</div></div>${extra}
@@ -785,18 +789,28 @@
       }
     }
 
+    // Bug 29: con 5 s de espera máxima; si no carga, «No se pudieron cargar» + «Reintentar» (nada se queda en «Cargando…»)
+    // Bug 25: un error (red, 500, respuesta rara) NUNCA se presenta como «Todavía no tienes calificaciones»: eso es solo para la lista vacía (200)
     function cargar(silencioso) {
       const cont = document.getElementById('listaCalif');
       if (!silencioso) cont.innerHTML = '<div class="mc-esqueleto"></div><div class="mc-esqueleto"></div><div class="mc-esqueleto"></div>';
-      fetch('/api/alumno/calificaciones', { headers })
-        .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      STEAMSeguridad.cargarJson('/api/alumno/calificaciones', { headers })
         .then(d => {
-          const lista = d.calificaciones || [];
+          const lista = d && d.calificaciones != null ? d.calificaciones : [];
+          if (!Array.isArray(lista)) throw new Error('formato');     // 200 pero no es una lista: es un error, no «no tienes»
           // Si sigue vacío tras «Buscar mi nota», solo se quita el giro (no se reinicia la vista)
           if (silencioso && !lista.length) { cont.querySelector('.girando')?.classList.remove('girando'); return; }
           pintar(lista);
         })
         .catch(err => {
+          if (err && err.message === '401') {                        // seguridad.js ya borró la sesión y redirige
+            cont.innerHTML = `
+              <div class="mc-vacio error">
+                <div class="mc-vacio-ico">${svg('alerta')}</div>
+                <h2>${esc(STEAMSeguridad.MENSAJE_SESION_VENCIDA)}</h2>
+              </div>`;
+            return;
+          }
           cont.innerHTML = `
             <div class="mc-vacio error">
               <div class="mc-vacio-ico">${svg('alerta')}</div>

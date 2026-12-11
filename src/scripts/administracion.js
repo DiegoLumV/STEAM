@@ -1,5 +1,6 @@
 import { Chart, registerables } from 'chart.js';
 import { leerToken } from './sesion.js';
+import { pintarTiempoAlumno } from './tiempo-alumno.js';
 Chart.register(...registerables);
 
 const API = '/api';
@@ -11,7 +12,8 @@ if (!token) {
 
 let me = null;
 try {
-  me = leerToken(token);
+  me = STEAMSeguridad.decodificarJwt(token);           // UTF-8 + base64url (Bug 18)
+  if (!me) throw new Error('Token inválido');
   if (me.rol_nombre !== 'admin') {
     window.location.href = 'proyectos.html';
   }
@@ -20,24 +22,34 @@ try {
 }
 
 // Iniciales del usuario
-const userInitials = me?.nombre_completo ? me.nombre_completo.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase() : 'A';
+// Bug 21: sin nombre_completo en el token el sidebar dice «Usuario», nunca «undefined».
+const nombreAdmin = STEAMSeguridad.nombreVisible(me?.nombre_completo);
+const userInitials = STEAMSeguridad.nombreVisible(me?.nombre_completo, '') ? nombreAdmin.split(/\s+/).map(n => n[0]).slice(0, 2).join('').toUpperCase() : 'A';
 const sidebarAvatar = document.getElementById('sidebarAvatar');
 if (sidebarAvatar) sidebarAvatar.textContent = userInitials;
 const topbarAvatar = document.getElementById('topbarAvatar');
 if (topbarAvatar) topbarAvatar.textContent = userInitials;
 
 const topbarUserName = document.getElementById('topbarUserName');
-if (topbarUserName) topbarUserName.textContent = me?.nombre_completo || 'Administrador';
+if (topbarUserName) topbarUserName.textContent = STEAMSeguridad.nombreVisible(me?.nombre_completo, 'Administrador');
 
 const sidebarUser = document.getElementById('sidebar-user');
 if (sidebarUser) {
-  sidebarUser.innerHTML = `<strong>${me.nombre_completo}</strong>Administrador`;
+  sidebarUser.innerHTML = `<strong>${escaparHtml(nombreAdmin)}</strong>Administrador`;
 }
 
 // Logout
 const btnLogout = document.getElementById('btn-logout');
 if (btnLogout) {
-  btnLogout.addEventListener('click', () => {
+  btnLogout.addEventListener('click', async () => {
+    // Bug 41: nunca se cierra la sesión de un solo clic
+    const confirmado = await STEAMSeguridad.confirmar({
+      titulo: '¿Cerrar sesión?',
+      mensaje: 'Tendrás que iniciar sesión de nuevo para volver a entrar.',
+      textoConfirmar: 'Cerrar sesión',
+      peligro: true,
+    });
+    if (!confirmado) return;
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     window.location.href = 'index.html';
@@ -66,8 +78,7 @@ function showToast(msg, type = 'green') {
 
 function rolBadge(rol) {
   const map = { admin: 'badge-admin', alumno: 'badge-alumno', maestro: 'badge-maestro' };
-  const texto = String(rol ?? '').replace(/[&<>"']/g, '');   // el rol nunca entra con HTML
-  return `<span class="badge-rol ${map[rol] || 'badge-alumno'}"><span class="badge-punto" aria-hidden="true"></span>${texto}</span>`;
+  return `<span class="badge-rol ${map[rol] || 'badge-alumno'}"><span class="badge-punto" aria-hidden="true"></span>${escaparHtml(rol)}</span>`;
 }
 
 function fmtDate(iso) {
@@ -607,6 +618,7 @@ function filaUsuario(u, q) {
           ${yo
             ? `<span class="ud-sesion" title="No puedes cambiar tu propio rol ni eliminar tu cuenta"><i class="ic ic-candado" aria-hidden="true"></i> Sesión actual</span>`
             : `
+              ${rol === 'alumno' ? `<button type="button" class="btn-detalle" data-id="${escHTML(u.id)}" aria-label="Ver detalle y tiempo de ${escHTML(nombre)}"><span>Detalle</span></button>` : ''}
               <button class="btn-edit" data-id="${escHTML(u.id)}" data-name="${escHTML(nombre)}" data-rol="${escHTML(rol)}" aria-label="Cambiar rol de ${escHTML(nombre)}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12h6"/></svg>
                 <span>Cambiar rol</span>
@@ -971,12 +983,39 @@ document.getElementById('btnConfirmDelete')?.addEventListener('click', async () 
   pendingDeleteId = null;
 });
 
+/* ── MODAL DETALLE DEL USUARIO (alumnos: con su TIEMPO en teoría y en simulación; GET /api/tiempo/alumno/:id) ── */
+const modalUsuarioDetalle = document.getElementById('modalUsuarioDetalle');
+function abrirDetalleUsuario(id) {
+  const u = allUsers.find(x => String(x.id) === String(id));
+  if (!u || !modalUsuarioDetalle) return;
+  document.getElementById('udNombre').textContent = u.nombre_completo || '(sin nombre)';
+  document.getElementById('udCorreo').textContent = u.email || '';
+  document.getElementById('udRol').textContent = ROL_UI[u.rol]?.nombre || u.rol || '—';
+  document.getElementById('udRegistro').textContent = fmtDate(u.creado_en);
+  modalUsuarioDetalle.classList.add('visible');
+  pintarTiempoAlumno(document.getElementById('udTiempo'), u.id);
+  setTimeout(() => document.getElementById('btnCerrarUsuarioDetalle')?.focus(), 50);
+}
+function cerrarDetalleUsuario() { modalUsuarioDetalle?.classList.remove('visible'); }
+document.getElementById('usersTableBody')?.addEventListener('click', e => {
+  const boton = e.target.closest('.btn-detalle');
+  if (boton) abrirDetalleUsuario(boton.dataset.id);
+});
+document.getElementById('btnCerrarUsuarioDetalle')?.addEventListener('click', cerrarDetalleUsuario);
+modalUsuarioDetalle?.addEventListener('click', e => { if (e.target === modalUsuarioDetalle) cerrarDetalleUsuario(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && modalUsuarioDetalle?.classList.contains('visible')) cerrarDetalleUsuario(); });
+
 /* ── MODAL CAMBIAR ROL ── */
 let pendingRoleUserId = null;
+let pendingRoleUserName = '';
+let pendingRoleActual = '';
+const ROL_ETIQUETA = { alumno: 'Alumno', maestro: 'Maestro', admin: 'Administrador' };     // cómo se nombra cada rol en el aviso
 document.getElementById('usersTableBody')?.addEventListener('click', e => {
   const btnEdit = e.target.closest('.btn-edit');
   if (!btnEdit) return;
   pendingRoleUserId = btnEdit.dataset.id;
+  pendingRoleUserName = btnEdit.dataset.name || '';
+  pendingRoleActual = btnEdit.dataset.rol || '';
   rolOriginal = btnEdit.dataset.rol;
   const titleEl = document.getElementById('roleUserName');
   if (titleEl) titleEl.textContent = `Selecciona el nuevo rol para ${btnEdit.dataset.name}.`;
@@ -998,7 +1037,7 @@ function validarRolElegido() {
   if (!select || !hint || !btn) return;
   const v = select.value;
   const igual = v === rolOriginal;
-  btn.disabled = igual || !ROL_UI[v];
+  btn.disabled = !ROL_UI[v];            // con el mismo rol sigue activo: la pista lo explica y, al pulsarlo, sale «Elige un rol distinto al actual.» (Bug 42)
   hint.className = 'ud-rol-ayuda' + (igual ? ' igual' : v === 'admin' ? ' aviso' : '');
   hint.textContent = igual
     ? `Ya tiene el rol de ${ROL_UI[v]?.nombre.toLowerCase() || v}. Elige otro para continuar.`
@@ -1023,15 +1062,33 @@ document.getElementById('formChangeRole')?.addEventListener('submit', async e =>
   if (!pendingRoleUserId) return;
 
   const rol_nombre = document.getElementById('changeRoleSelect')?.value;
+  const errEl = document.getElementById('roleError');
+  if (errEl) errEl.style.display = 'none';
   // Validación en el cliente (el servidor también valida): rol conocido y distinto del actual
   if (!ROL_UI[rol_nombre] || rol_nombre === rolOriginal) {
     validarRolElegido();
+    if (errEl && rol_nombre === rolOriginal) {     // Bug 42: elegir el mismo rol no es un cambio: sin aviso de confirmación ni petición
+      errEl.textContent = 'Elige un rol distinto al actual.';
+      errEl.style.display = 'block';
+    }
     return;
   }
 
-  const errEl = document.getElementById('roleError');
-  if (errEl) errEl.style.display = 'none';
   const btn = document.getElementById('btnSubmitRole');
+
+  // Bug 42: el rol nunca cambia de un solo clic (el mismo rol que ya tiene ya se descartó arriba).
+  const esAdmin = rol_nombre === 'admin';
+  const confirmado = await STEAMSeguridad.confirmar({
+    titulo: `¿Cambiar rol de ${pendingRoleUserName} de ${ROL_ETIQUETA[pendingRoleActual] || pendingRoleActual} a ${ROL_ETIQUETA[rol_nombre] || rol_nombre}?`,
+    mensaje: esAdmin
+      ? 'Un administrador tiene control total de la plataforma: puede cambiar roles y eliminar usuarios.'
+      : 'El cambio se aplica de inmediato.',
+    textoConfirmar: 'Confirmar',
+    peligro: esAdmin,
+    exigirTexto: esAdmin ? 'CONFIRMAR' : undefined,
+  });
+  if (!confirmado) return;                       // Cancelar: no se manda nada y el usuario conserva su rol
+
   btn.disabled = true;
   btn.textContent = 'Actualizando…';
 
@@ -1420,8 +1477,8 @@ async function loadActivity() {
             <td class="cell-date">${fmtDateTime(act.creado_en)}</td>
             <td class="cell-name">${escActividad(act.usuario || 'Sistema')}</td>
             <td>${rolBadge(act.rol || 'admin')}</td>
-            <td><strong>${(act.tipo_accion || '').replace(/_/g, ' ')}</strong></td>
-            <td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--text-muted);">${JSON.stringify(act.detalle || {})}</td>
+            <td><strong>${escaparHtml((act.tipo_accion || '').replace(/_/g, ' '))}</strong></td>
+            <td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--text-muted);">${escaparHtml(JSON.stringify(act.detalle || {}))}</td>
           </tr>
         `).join('');
       }
@@ -1512,8 +1569,8 @@ async function loadAdminProfile() {
     const d = await res.json();
     if (d.user) {
       container.innerHTML = `
-        <div><strong>Nombre:</strong> ${d.user.nombre_completo}</div>
-        <div><strong>Correo:</strong> ${d.user.email}</div>
+        <div><strong>Nombre:</strong> ${escaparHtml(d.user.nombre_completo)}</div>
+        <div><strong>Correo:</strong> ${escaparHtml(d.user.email)}</div>
         <div><strong>Rol:</strong> Administrador general</div>
         <div><strong>Cuenta creada:</strong> ${fmtDate(d.user.creado_en)}</div>
       `;

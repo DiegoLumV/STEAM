@@ -31,7 +31,36 @@ PORT=3001          # (Si usas otro puerto para el backend, cámbialo)
 
 > ⚠️ **Advertencia:** `server/steam_tables.sql` contiene operaciones destructivas (`DROP TABLE … CASCADE` sobre `calificaciones`, `avance_rutas` y `rutas_aprendizaje`). **No lo ejecutes sobre una base de datos existente cuya información quieras conservar.**
 
-### 4. Credenciales de Prueba
-Una vez ejecutado, el usuario administrador generado por el seed es:
-- **Correo:** `admin@casasteam.com`
-- **Contraseña:** `Admin123!`
+### 4. Credenciales del administrador
+El usuario administrador lo crea el seed con los valores de `ADMIN_EMAIL`, `ADMIN_PASSWORD` y `ADMIN_NOMBRE` de tu `.env` (ver «Configuración inicial» al final de este archivo). Ya no hay credenciales por defecto: sin esas variables el seed se detiene con un mensaje claro.
+
+---
+
+## Configuración inicial
+
+Esta sección sustituye al bloque de ejemplo de `.env` del paso 2.
+
+### Cómo configurar el proyecto por primera vez
+
+1. Copia `.env.example` a `.env` (carpeta principal, junto a `package.json`).
+2. Rellena los valores en `.env`:
+   - `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`: créalos en
+     https://console.cloud.google.com/apis/credentials
+     - Orígenes de JavaScript autorizados: `http://localhost:3000`
+     - `GOOGLE_REDIRECT_URI` se queda en `postmessage` (flujo con ventana emergente), así que no hace falta registrar una URI de redirección.
+   - `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`: tu PostgreSQL local (la base se llama `ProyectoUPV`).
+   - `JWT_SECRET`: cadena aleatoria larga (ej: `openssl rand -hex 32`, o en Windows `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`).
+   - `ADMIN_EMAIL`, `ADMIN_PASSWORD` (mínimo 12 caracteres) y `ADMIN_NOMBRE` (opcional): credenciales del administrador inicial.
+3. Crea la base de datos `ProyectoUPV` y restaura `proyectoUPV.sql` (sección 1 de estas notas).
+4. `npm install`
+5. `npm run seed` (o `node server/seed.js`): crea los roles y el administrador con los datos de `.env`. Si el administrador ya existe, actualiza su contraseña con el valor actual de `ADMIN_PASSWORD`.
+6. Aplica las migraciones y carga el catálogo STEAM: `node server/migrar.js` y después `node server/steam_seed.js` (sección 3).
+7. `npm run dev:full` (arranca front y back).
+8. Abre `http://localhost:3000`.
+
+Para cambiar la contraseña del administrador: edita `ADMIN_PASSWORD` en `.env` y vuelve a ejecutar `npm run seed`. Si cambias `ADMIN_EMAIL`, el seed crea otro administrador y avisa de las demás cuentas admin que sigan en la base.
+
+### Qué NO subir a GitHub
+- `.env` (contiene secretos)
+- `node_modules/`
+- `dist/`

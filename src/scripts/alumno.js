@@ -13,7 +13,8 @@ const headers = {
 
 let payload = null;
 try {
-  payload = leerToken(token);
+  payload = STEAMSeguridad.decodificarJwt(token);      // UTF-8 + base64url (Bug 18)
+  if (!payload) throw new Error('Token inválido');
 } catch (e) {
   window.location.href = 'index.html';
 }
@@ -24,37 +25,48 @@ if (payload?.rol_nombre !== 'alumno') {
 }
 
 // Iniciales y usuario
-const userInitials = payload?.nombre_completo ? payload.nombre_completo.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase() : 'A';
+// Bug 21: sin nombre_completo en el token se muestra «Usuario», nunca «undefined».
+const nombreAlumno = STEAMSeguridad.nombreVisible(payload?.nombre_completo);
+const userInitials = STEAMSeguridad.nombreVisible(payload?.nombre_completo, '') ? nombreAlumno.split(/\s+/).map(n => n[0]).slice(0, 2).join('').toUpperCase() : 'A';
 const sidebarAvatar = document.getElementById('sidebarAvatar');
 if (sidebarAvatar) sidebarAvatar.textContent = userInitials;
 const topbarAvatar = document.getElementById('topbarAvatar');
 if (topbarAvatar) topbarAvatar.textContent = userInitials;
 
 const topbarUserName = document.getElementById('topbarUserName');
-if (topbarUserName) topbarUserName.textContent = payload?.nombre_completo || 'Alumno';
+if (topbarUserName) topbarUserName.textContent = STEAMSeguridad.nombreVisible(payload?.nombre_completo, 'Alumno');
 
 const sidebarUserLearn = document.getElementById('sidebar-user-learn');
 if (sidebarUserLearn) {
-  sidebarUserLearn.innerHTML = `<strong style="color:var(--text-dark);display:block">${payload.nombre_completo}</strong>Alumno STEAM`;
+  sidebarUserLearn.innerHTML = `<strong style="color:var(--text-dark);display:block">${escaparHtml(nombreAlumno)}</strong>Alumno STEAM`;
 }
 
 const saludo = document.getElementById('saludo');
 if (saludo) {
-  saludo.textContent = `¡Hola, ${payload.nombre_completo.split(' ')[0]}!`;
+  saludo.textContent = `¡Hola, ${nombreAlumno.split(/\s+/)[0]}!`;
 }
 
-// Logout
-const btnLogout = document.getElementById('btn-logout');
-if (btnLogout) {
-  btnLogout.addEventListener('click', () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    window.location.href = 'index.html';
+// Logout (el botón del sidebar y el de Ajustes hacen lo mismo)
+async function pedirCerrarSesion() {
+  // Bug 41: nunca se cierra la sesión de un solo clic
+  const confirmado = await STEAMSeguridad.confirmar({
+    titulo: '¿Cerrar sesión?',
+    mensaje: 'Tendrás que iniciar sesión de nuevo para volver a entrar.',
+    textoConfirmar: 'Cerrar sesión',
+    peligro: true,
   });
+  if (!confirmado) return;
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+  window.location.href = 'index.html';
+}
+for (const id of ['btn-logout', 'btnAjustesLogout']) {
+  const boton = document.getElementById(id);
+  if (boton) boton.addEventListener('click', pedirCerrarSesion);
 }
 
 // Helpers
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = escaparHtml; // escaparHtml viene de /seguridad.js (módulo común de la plataforma)
 const fecha = f => f ? new Date(f).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
 const EXAMEN = { no_iniciado: 'Sin iniciar', en_progreso: 'En progreso', entregado: 'Entregado' };
 const ACCION = {
@@ -87,6 +99,8 @@ document.querySelectorAll('.classroom-sidebar .nav-item-btn[data-tab]').forEach(
   });
 });
 
+// alumno.html?tab=ajustes abre Ajustes directamente (enlace «Ajustes» de learn, mis-calificaciones y cuestionario)
+if (new URLSearchParams(location.search).get('tab') === 'ajustes') window.switchTab('tab-ajustes');
 // El logo del menú lleva al mismo lugar que «Inicio» (antes llevaba a la portada pública, index.html)
 document.getElementById('logoInicio')?.addEventListener('click', e => {
   if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
@@ -152,10 +166,8 @@ document.addEventListener('click', (e) => {
   }
 });
 
-const get = url => fetch(url, { headers }).then(r => {
-  if (!r.ok) throw new Error(r.status);
-  return r.json();
-});
+// Bug 29: con 5 s de espera máxima (seguridad.js). Un error HTTP sigue siendo Error('<status>'), p. ej. '401'.
+const get = url => STEAMSeguridad.cargarJson(url, { headers });
 
 /* ── Etiquetas de «Herramientas del Proyecto Activo» y aviso de error ── */
 const INSIGNIAS = ['badgeEntrega', 'badgeCalif', 'badgeCuestionario'];
@@ -181,7 +193,7 @@ function motivoError(err) {
 }
 
 function mostrarAvisoDashboard(texto) {
-  const aviso = document.getElementById('dashAviso');
+  const aviso = document.getElementById('dashError');
   if (!aviso) return;
   document.getElementById('dashAvisoTexto').textContent = texto;
   aviso.hidden = !texto;
@@ -296,8 +308,30 @@ function renderStudentCharts(proyectos, calificaciones, objetivos) {
 /* ── CARGAR DASHBOARD ── */
 const pid = parseInt(new URLSearchParams(location.search).get('proyecto'), 10);
 
+/* ── Bug 29: si algo no carga (red caída, servidor lento o fallo) nada se queda en «Cargando…»: se avisa y se puede reintentar ──
+   Tarjetas, gráficas y aviso con «Reintentar»: ver ponerInsignia / mensajeGrafica / mostrarAvisoDashboard. Aquí, las zonas que empiezan en «Cargando…». */
+const ZONAS_CARGANDO = ['alumnoProyectosCards', 'calificacionesTableBody', 'alumnoActividadTableBody', 'notifList'];
+const antesDelError = new Map();       // lo que había en cada zona (el «Cargando…»), para restaurarlo al reintentar
+
+function zonasSinCargando() {
+  for (const id of ZONAS_CARGANDO) {
+    const el = document.getElementById(id);
+    if (!el || !el.textContent.includes('Cargando')) continue;
+    if (!antesDelError.has(el)) antesDelError.set(el, { html: el.innerHTML, clase: el.className });
+    el.innerHTML = el.tagName === 'TBODY'
+      ? `<tr><td colspan="4" class="table-empty">${id === 'calificacionesTableBody' ? 'No se pudieron cargar las calificaciones.' : 'No se pudo cargar.'}</td></tr>`
+      : '<div class="table-empty" style="grid-column: 1/-1;">No se pudo cargar.</div>';
+  }
+}
+
+function restaurarCargando() {
+  antesDelError.forEach((previo, el) => { el.innerHTML = previo.html; el.className = previo.clase; });   // vuelve el «Cargando…»
+  antesDelError.clear();
+}
+
 async function inicializarDashboard() {
   mostrarAvisoDashboard('');
+  restaurarCargando();
   INSIGNIAS.forEach(id => ponerInsignia(id, 'Cargando…', 'cargando'));
   GRAFICAS.forEach(id => mensajeGrafica(id, mensajeVacio('reloj-arena', 'Cargando…'), 'cargando'));
   // Si las calificaciones no cargan, el resto del panel sigue; el error se guarda para mostrarlo en su tabla
@@ -348,19 +382,31 @@ async function inicializarDashboard() {
     // Pendientes: avance real (paredes, puertas, ventanas) del proyecto elegido o del último guardado
     cargarMetasDelProyecto(d.proyectos || []);
 
-    // Cargar perfil del alumno
-    cargarPerfilAlumno();
+    // Si solo fallaron las calificaciones el panel sigue, pero la tarjeta y el aviso lo dicen (no «Pendiente» ni «Aún no tienes calificaciones»)
+    if (errorCalifs && Number(errorCalifs.message) !== 401) {
+      const motivoCalifs = motivoError(errorCalifs);
+      ponerInsignia('badgeCalif', 'No se pudo cargar', 'error', motivoCalifs.largo);
+      mostrarAvisoDashboard(`No se pudieron cargar tus calificaciones. ${motivoCalifs.largo}`);
+    }
   } catch (err) {
     console.error('Error inicializando dashboard alumno:', err);
     const motivo = motivoError(err);
+    if (err && err.message === '401') {
+      // Sesión vencida: seguridad.js ya borró la sesión y redirige; las tarjetas no se quedan en «Cargando…» ni ofrecen «Reintentar»
+      INSIGNIAS.forEach(id => ponerInsignia(id, STEAMSeguridad.MENSAJE_SESION_VENCIDA, 'pendiente', motivo.largo));
+      GRAFICAS.forEach(id => mensajeGrafica(id, mensajeVacio('alerta', STEAMSeguridad.MENSAJE_SESION_VENCIDA), 'error'));
+    } else {
+      // Red caída, servidor lento (5 s) o error del servidor: «No se pudo cargar» + «Reintentar»
+      INSIGNIAS.forEach(id => ponerInsignia(id, 'No se pudo cargar', 'error', motivo.largo));
+      GRAFICAS.forEach(id => mensajeGrafica(id, mensajeVacio('alerta', 'No se pudo cargar', motivo.largo), 'error'));
+      notifError(motivo.largo);
+      mostrarAvisoDashboard(`No se pudo cargar el panel. ${motivo.largo}`);
+    }
+    zonasSinCargando();
     califsPromise.then(c => renderCalificacionesTabla(c, errorCalifs));   // el historial no depende del resto del panel
-    INSIGNIAS.forEach(id => ponerInsignia(id, motivo.corto, 'error', motivo.largo));
-    GRAFICAS.forEach(id => mensajeGrafica(id, mensajeVacio('alerta', 'No se pudo cargar', motivo.largo), 'error'));
-    notifError(motivo.largo);
-    mostrarAvisoDashboard(`No se pudieron cargar tus datos. ${motivo.largo}`);
   }
 }
-document.getElementById('dashReintentar')?.addEventListener('click', () => inicializarDashboard());
+document.getElementById('btnReintentarDash')?.addEventListener('click', () => inicializarDashboard());
 
 /* ── PENDIENTES: resumen con anillo de avance y una tarjeta por meta ──
    objetivos: los de /api/alumno/proyectos/:id/dashboard ({ clave, label, actual, requerido, completo }),
@@ -533,7 +579,7 @@ function renderProyectosAlumno(proyectos) {
         <div class="course-card-banner ${theme}">
           <div class="course-banner-top">
             <span class="course-category-tag">Proyecto STEAM</span>
-            <span class="course-status-badge ${p.examen === 'entregado' ? 'completado' : ''}">${EXAMEN[p.examen] || 'En curso'}</span>
+            <span class="course-status-badge ${p.examen === 'entregado' ? 'completado' : ''}">${escaparHtml(EXAMEN[p.examen] || 'En curso')}</span>
           </div>
           <h3 class="course-card-title">${esc(p.nombre)}</h3>
         </div>
@@ -551,8 +597,8 @@ function renderProyectosAlumno(proyectos) {
           <div class="course-card-footer">
             <span class="course-meta-text">${p.ultimo_guardado ? `Guardado: ${new Date(p.ultimo_guardado).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}` : 'Sin guardar'}</span>
             <div style="display:flex;gap:8px;">
-              <a href="alumno.html?proyecto=${p.id}" class="btn-card-action">Ver mi progreso →</a>
-              <a href="learn.html?proyecto=${p.id}" class="btn-classroom-primary" style="padding:4px 10px;font-size:11px;">Entrar</a>
+              <a href="alumno.html?proyecto=${encodeURIComponent(p.id)}" class="btn-card-action">Ver mi progreso →</a>
+              <a href="learn.html?proyecto=${encodeURIComponent(p.id)}" class="btn-classroom-primary" style="padding:4px 10px;font-size:11px;">Entrar</a>
             </div>
           </div>
         </div>
@@ -697,6 +743,7 @@ const ICONO_PERFIL = {
   carrera: '<path class="pf-birrete" d="M21.42 10.92a1 1 0 0 0-.02-1.84L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.83l8.57 3.91a2 2 0 0 0 1.66 0z"/><path class="pf-borla" d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',
   registro: '<path class="pf-anillas" d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/><path class="pf-dias" d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>',
   edad: '<path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"/><path d="M2 21h20"/><path d="M7 8v3M12 8v3M17 8v3"/><path class="pf-llama" d="M7 4h.01"/><path class="pf-llama" d="M12 4h.01"/><path class="pf-llama" d="M17 4h.01"/>',
+  genero: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
   privacidadSi: `${ESCUDO}<path class="pf-marca" d="m9 12 2 2 4-4"/>`,
   privacidadNo: `${ESCUDO}<path class="pf-marca" d="m14.5 9.5-5 5M9.5 9.5l5 5"/>`,
 };
@@ -731,8 +778,8 @@ const datoPerfil = ({ clase, icono: ico, etiqueta, valor, sub = '', vacio = fals
   </article>`;
 
 function perfilHTML(u) {
-  // Foto de Google si existe (solo https); si no carga, quedan las iniciales que están debajo
-  const foto = /^https:\/\//i.test(u.foto_perfil || '') ? `<img src="${esc(u.foto_perfil)}" alt="" referrerpolicy="no-referrer">` : '';
+  // Foto de Google (https) o la que subió el usuario (data:image base64) si existe; si no carga, quedan las iniciales que están debajo
+  const foto = /^(https:\/\/|data:image\/(?:jpeg|png|webp);base64,)/i.test(u.foto_perfil || '') ? `<img src="${esc(u.foto_perfil)}" alt="" referrerpolicy="no-referrer">` : '';
   const edad = Number(u.edad);
   const datos = [
     {
@@ -743,11 +790,12 @@ function perfilHTML(u) {
     { clase: 'pf-registro', icono: 'registro', etiqueta: 'Miembro desde', valor: u.creado_en ? fechaLarga(u.creado_en) : '—', sub: u.creado_en ? tiempoDesde(u.creado_en) : '' },
   ];
   if (Number.isInteger(edad) && edad > 0) datos.push({ clase: 'pf-edad', icono: 'edad', etiqueta: 'Edad', valor: `${edad} años` });
+  if (u.genero) datos.push({ clase: 'pf-genero', icono: 'genero', etiqueta: 'Género', valor: esc(u.genero) });
   // Mismas palabras que la autorización del registro (index.html)
   if (typeof u.autoriza_compartir_datos === 'boolean') {
     datos.push(u.autoriza_compartir_datos
-      ? { clase: 'pf-privacidad', icono: 'privacidadSi', etiqueta: 'Privacidad', valor: 'Compartes tu información', sub: 'Solo con tus docentes, con fines académicos' }
-      : { clase: 'pf-privacidad no', icono: 'privacidadNo', etiqueta: 'Privacidad', valor: 'No compartes tu información', sub: 'Solo se usa para el funcionamiento de tu cuenta' });
+      ? { clase: 'pf-privacidad', icono: 'privacidadSi', etiqueta: 'Privacidad', valor: 'Compartes tu información', sub: 'Autorizaste compartirla solo con tus docentes, con fines académicos' }
+      : { clase: 'pf-privacidad no', icono: 'privacidadNo', etiqueta: 'Privacidad', valor: 'No compartes tu información', sub: 'No autorizaste compartirla; solo se usa para el funcionamiento de tu cuenta' });
   }
   return `
     <div class="pf-cabecera">
@@ -762,7 +810,8 @@ function perfilHTML(u) {
         </div>
       </div>
     </div>
-    <div class="pf-datos">${datos.map(datoPerfil).join('')}</div>`;
+    <div class="pf-datos">${datos.map(datoPerfil).join('')}</div>
+    <div style="margin-top:14px;"><button type="button" class="btn-classroom-ghost" onclick="window.switchTab('tab-ajustes')">Editar mis datos en Ajustes</button></div>`;
 }
 
 // Copiar el correo y reintentar si falló la carga (se escucha una sola vez en el contenedor)
@@ -816,5 +865,161 @@ async function cargarPerfilAlumno() {
   }
 }
 
+
+/* ── AJUSTES DEL PERFIL (Bug 12) ──────────────────────────────────────────────────────────────────────────────────
+   Editar nombre, edad, género, carrera y consentimiento (PUT /api/auth/me) y cambiar la contraseña (PUT /api/auth/password).
+   Los datos se cargan aparte del dashboard: si el dashboard falla, Ajustes sigue funcionando. */
+const aj = id => document.getElementById(id);
+const MENSAJE_SIN_RED = 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.';
+const ESPERA_AJUSTES_MS = 15000;
+
+function ajMensaje(el, texto, tipo) {
+  if (!el) return;
+  el.textContent = texto || '';
+  el.className = 'aj-msg' + (tipo ? ' ' + tipo : '');
+}
+
+function rellenarAjustes(u) {
+  aj('ajNombre').value = u.nombre_completo || '';
+  aj('ajCorreo').textContent = u.email || '—';
+  aj('ajEdad').value = u.edad ?? '';
+  aj('ajGenero').value = u.genero || '';
+  const selCarrera = aj('ajCarrera');
+  const otra = aj('ajCarreraOtra');
+  const conocidas = [...selCarrera.options].map(o => o.value).filter(v => v && v !== 'otra');
+  const carrera = u.carrera || '';
+  if (carrera && conocidas.includes(carrera)) { selCarrera.value = carrera; otra.style.display = 'none'; otra.value = ''; }
+  else if (carrera) { selCarrera.value = 'otra'; otra.style.display = 'block'; otra.value = carrera; }
+  else { selCarrera.value = ''; otra.style.display = 'none'; otra.value = ''; }
+  aj('ajConsentimiento').checked = u.autoriza_compartir_datos === true;
+}
+
+// Tras guardar el nombre: sidebar, barra superior, saludo e iniciales se ponen al día sin recargar.
+function pintarNombreNuevo(nombre) {
+  const visible = STEAMSeguridad.nombreVisible(nombre);
+  const iniciales = visible.split(/\s+/).map(n => n[0]).slice(0, 2).join('').toUpperCase() || 'A';
+  for (const id of ['sidebarAvatar', 'topbarAvatar']) { const el = aj(id); if (el) el.textContent = iniciales; }
+  const barra = aj('topbarUserName');
+  if (barra) barra.textContent = STEAMSeguridad.nombreVisible(nombre, 'Alumno');
+  const lateral = aj('sidebar-user-learn');
+  if (lateral) lateral.innerHTML = `<strong style="color:var(--text-dark);display:block">${escaparHtml(visible)}</strong>Alumno STEAM`;
+  const hola = aj('saludo');
+  if (hola) hola.textContent = `¡Hola, ${visible.split(/\s+/)[0]}!`;
+}
+
+/** PUT con JSON y tiempo máximo. Devuelve { ok, datos }; si no hay respuesta (red caída o más de 15 s) lanza. */
+async function enviarAjuste(url, cuerpo) {
+  const control = new AbortController();
+  const temporizador = setTimeout(() => control.abort(), ESPERA_AJUSTES_MS);
+  try {
+    const res = await fetch(url, { method: 'PUT', headers, body: JSON.stringify(cuerpo), signal: control.signal });
+    const datos = await res.json().catch(() => ({}));
+    return { ok: res.ok, datos };
+  } finally {
+    clearTimeout(temporizador);
+  }
+}
+
+async function cargarAjustes() {
+  try {
+    const res = await get('/api/auth/me');
+    if (res.user) rellenarAjustes(res.user);
+  } catch (e) {
+    if (e && e.message === '401') return;            // sesión vencida: seguridad.js ya redirige
+    ajMensaje(aj('ajPerfilMsg'), 'No se pudieron cargar tus datos. Recarga la página para intentarlo de nuevo.', 'error');
+  }
+}
+
+const selCarreraAjustes = aj('ajCarrera');
+if (selCarreraAjustes) {
+  selCarreraAjustes.addEventListener('change', () => {
+    const otra = selCarreraAjustes.value === 'otra';
+    aj('ajCarreraOtra').style.display = otra ? 'block' : 'none';
+    if (otra) aj('ajCarreraOtra').focus();
+  });
+}
+
+let guardandoPerfil = false;
+const formPerfil = aj('formAjustesPerfil');
+if (formPerfil) {
+  formPerfil.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (guardandoPerfil) return;                       // un doble clic no manda dos peticiones
+    const msg = aj('ajPerfilMsg');
+    const nombre = aj('ajNombre').value.trim();
+    if (!nombre) return ajMensaje(msg, 'Escribe tu nombre.', 'error');
+    const edadTexto = aj('ajEdad').value.trim();
+    let edad = null;
+    if (edadTexto !== '') {
+      edad = Number(edadTexto);
+      if (!Number.isInteger(edad) || edad < 5 || edad > 120) return ajMensaje(msg, 'La edad debe ser un número entero entre 5 y 120', 'error');
+    }
+    const genero = aj('ajGenero').value.trim() || null;
+    let carrera = aj('ajCarrera').value;
+    if (carrera === 'otra') carrera = aj('ajCarreraOtra').value.trim();
+    carrera = carrera || null;
+
+    const boton = aj('btnGuardarPerfil');
+    guardandoPerfil = true;
+    boton.disabled = true;
+    ajMensaje(msg, 'Guardando…');
+    try {
+      const { ok, datos } = await enviarAjuste('/api/auth/me', { nombre_completo: nombre, edad, genero, carrera, autoriza_compartir_datos: aj('ajConsentimiento').checked });
+      if (!ok) return ajMensaje(msg, datos.error || 'No se pudieron guardar los cambios.', 'error');
+      if (datos.token) { localStorage.setItem('token', datos.token); headers.Authorization = `Bearer ${datos.token}`; }
+      const nombreGuardado = datos.user?.nombre_completo ?? nombre;
+      try {
+        const guardado = JSON.parse(localStorage.getItem('user') || 'null');
+        if (guardado && typeof guardado === 'object') { guardado.nombre_completo = nombreGuardado; localStorage.setItem('user', JSON.stringify(guardado)); }
+      } catch (_) { /* el usuario guardado no era JSON: se deja como está */ }
+      if (datos.user) rellenarAjustes(datos.user);
+      pintarNombreNuevo(nombreGuardado);
+      cargarPerfilAlumno();
+      ajMensaje(msg, 'Cambios guardados', 'ok');
+    } catch (err) {
+      ajMensaje(msg, MENSAJE_SIN_RED, 'error');
+    } finally {
+      guardandoPerfil = false;
+      boton.disabled = false;
+    }
+  });
+}
+
+let cambiandoClave = false;
+const formClave = aj('formAjustesPassword');
+if (formClave) {
+  formClave.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (cambiandoClave) return;
+    const msg = aj('ajPasswordMsg');
+    const actual = aj('ajPassActual').value;
+    const nueva = aj('ajPassNueva').value;
+    const confirmar = aj('ajPassConfirmar').value;
+    if (!actual) return ajMensaje(msg, 'Escribe tu contraseña actual.', 'error');
+    if (nueva.length < 8) return ajMensaje(msg, 'La contraseña nueva debe tener al menos 8 caracteres.', 'error');
+    if (nueva !== confirmar) return ajMensaje(msg, 'Las contraseñas nuevas no coinciden.', 'error');
+    if (nueva === actual) return ajMensaje(msg, 'La contraseña nueva debe ser distinta de la actual.', 'error');
+
+    const boton = aj('btnCambiarPassword');
+    cambiandoClave = true;
+    boton.disabled = true;
+    ajMensaje(msg, 'Guardando…');
+    try {
+      const { ok, datos } = await enviarAjuste('/api/auth/password', { password_actual: actual, password_nuevo: nueva });
+      if (!ok) return ajMensaje(msg, datos.error || 'No se pudo cambiar la contraseña.', 'error');
+      for (const id of ['ajPassActual', 'ajPassNueva', 'ajPassConfirmar']) aj(id).value = '';
+      ajMensaje(msg, 'Contraseña actualizada.', 'ok');
+    } catch (err) {
+      ajMensaje(msg, 'No se pudo cambiar la contraseña. Revisa tu conexión e inténtalo de nuevo.', 'error');
+    } finally {
+      cambiandoClave = false;
+      boton.disabled = false;
+    }
+  });
+}
+
+cargarPerfilAlumno();     // «Mi perfil» y «Ajustes» se cargan aparte del dashboard: si el dashboard falla, siguen disponibles
+window.addEventListener('steam:foto-actualizada', () => cargarPerfilAlumno());   // la foto cambió desde el modal de Ajustes de cuenta (scripts/ajustes.js)
+cargarAjustes();
 renderMetas();   // metas sin conteo de inmediato; inicializarDashboard las repinta con el avance del proyecto
 inicializarDashboard();

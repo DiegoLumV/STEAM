@@ -1,5 +1,6 @@
 import { Chart, registerables } from 'chart.js';
 import { leerToken } from './sesion.js';
+import { pintarTiempoAlumno } from './tiempo-alumno.js';
 Chart.register(...registerables);
 
 const API = '/api';
@@ -11,7 +12,8 @@ if (!token) {
 
 let me = null;
 try {
-  me = leerToken(token);
+  me = STEAMSeguridad.decodificarJwt(token);           // UTF-8 + base64url (Bug 18)
+  if (!me) throw new Error('Token inválido');
   if (!['maestro', 'admin'].includes(me.rol_nombre)) {
     window.location.href = 'alumno.html';
   }
@@ -20,24 +22,34 @@ try {
 }
 
 // Iniciales del avatar
-const userInitials = me?.nombre_completo ? me.nombre_completo.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase() : 'M';
+// Bug 21: sin nombre_completo en el token el sidebar dice «Usuario», nunca «undefined».
+const nombreDocente = STEAMSeguridad.nombreVisible(me?.nombre_completo);
+const userInitials = STEAMSeguridad.nombreVisible(me?.nombre_completo, '') ? nombreDocente.split(/\s+/).map(n => n[0]).slice(0, 2).join('').toUpperCase() : 'M';
 const sidebarAvatar = document.getElementById('sidebarAvatar');
 if (sidebarAvatar) sidebarAvatar.textContent = userInitials;
 const topbarAvatar = document.getElementById('topbarAvatar');
 if (topbarAvatar) topbarAvatar.textContent = userInitials;
 
 const topbarUserName = document.getElementById('topbarUserName');
-if (topbarUserName) topbarUserName.textContent = me?.nombre_completo || 'Maestro';
+if (topbarUserName) topbarUserName.textContent = STEAMSeguridad.nombreVisible(me?.nombre_completo, 'Maestro');
 
 const sidebarUser = document.getElementById('sidebar-user');
 if (sidebarUser) {
-  sidebarUser.innerHTML = `<strong>${me.nombre_completo}</strong>${me.rol_nombre === 'admin' ? 'Administrador' : 'Docente'}`;
+  sidebarUser.innerHTML = `<strong>${escaparHtml(nombreDocente)}</strong>${me.rol_nombre === 'admin' ? 'Administrador' : 'Docente'}`;
 }
 
 // Logout
 const btnLogout = document.getElementById('btn-logout');
 if (btnLogout) {
-  btnLogout.addEventListener('click', () => {
+  btnLogout.addEventListener('click', async () => {
+    // Bug 41: nunca se cierra la sesión de un solo clic
+    const confirmado = await STEAMSeguridad.confirmar({
+      titulo: '¿Cerrar sesión?',
+      mensaje: 'Tendrás que iniciar sesión de nuevo para volver a entrar.',
+      textoConfirmar: 'Cerrar sesión',
+      peligro: true,
+    });
+    if (!confirmado) return;
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     window.location.href = 'index.html';
@@ -249,10 +261,10 @@ function render(lista) {
     return `
       <tr>
         <td class="cell-name">
-          <div style="font-weight:600;">${a.nombre_completo}</div>
-          <div style="font-size:11px;color:var(--text-light);">${a.email}</div>
+          <div style="font-weight:600;">${escaparHtml(a.nombre_completo)}</div>
+          <div style="font-size:11px;color:var(--text-light);">${escaparHtml(a.email)}</div>
         </td>
-        <td><span class="curso-pill">${a.curso}</span></td>
+        <td><span class="curso-pill">${escaparHtml(a.curso)}</span></td>
         <td>
           <div style="display:flex;align-items:center;gap:8px;">
             <div style="flex:1;min-width:60px;height:6px;background:var(--surface-2);border-radius:4px;overflow:hidden;">
@@ -261,21 +273,22 @@ function render(lista) {
             <span style="font-size:11px;font-weight:600;">${progresoCalc}%</span>
           </div>
         </td>
-        <td>${ETIQUETA_ESTADO[a.estado_general] || a.estado_general || 'En progreso'}</td>
+        <td>${escaparHtml(ETIQUETA_ESTADO[a.estado_general] || a.estado_general || 'En progreso')}</td>
         <td>${a.entregado_en
           ? `<span class="estado-pill estado-entregado">Entregado · ${fmt(a.entregado_en)}</span>`
           : `<span class="estado-pill estado-pendiente">Sin entregar</span>`}</td>
         <td>
           ${a.entregado_en
-            ? `<input type="number" min="0" max="100" class="calif-input" id="calif-${a.id}" value="${a.calificacion_final ?? ''}" placeholder="—">`
+            ? `<input type="number" min="0" max="100" class="calif-input" id="calif-${Number(a.id)}" value="${escaparHtml(a.calificacion_final ?? '')}" placeholder="—">`
             : '<span style="font-size:12px;color:var(--text-light)">Pendiente</span>'}
         </td>
         <td style="text-align:right">
+          <button type="button" class="btn-mini" data-accion="detalle-alumno" data-id="${Number(a.id)}" data-curso="${Number(a.curso_id || 0)}" title="Ver el detalle y el tiempo del alumno">${a.entregado_en ? 'Calificar' : 'Detalle'}</button>
           ${a.entregado_en ? `
-            <button class="btn-mini" title="Abrir escena 3D entregada en el simulador" onclick="window.open('sandbox.html?proyecto=${currentCursoId || 1}&alumno=${a.id}', '_blank')">Simulador</button>
-            <button class="btn-mini" style="margin-left:4px" onclick="guardarCalificacion(${a.id})">Guardar</button>
+            <button class="btn-mini" title="Abrir escena 3D entregada en el simulador" onclick="window.open('sandbox.html?proyecto=${Number(currentCursoId || 1)}&alumno=${Number(a.id)}', '_blank')">Simulador</button>
+            <button class="btn-mini" style="margin-left:4px" onclick="guardarCalificacion(${Number(a.id)})">Guardar</button>
           ` : `
-            <button class="btn-classroom-ghost" style="padding:4px 8px;font-size:11px;color:#b24b32;border-color:rgba(178,75,50,0.2);" onclick="window.desasignarAlumno(${a.curso_id || 1}, ${a.id}, '${a.nombre_completo}')">Desasignar</button>
+            <button class="btn-classroom-ghost" style="padding:4px 8px;font-size:11px;color:#b24b32;border-color:rgba(178,75,50,0.2);" data-nombre="${escaparHtml(a.nombre_completo)}" onclick="window.desasignarAlumno(${Number(a.curso_id || 1)}, ${Number(a.id)}, this.dataset.nombre)">Desasignar</button>
           `}
         </td>
       </tr>
@@ -296,16 +309,17 @@ function renderEntregas(lista) {
 
   tbody.innerHTML = entregados.map(a => `
     <tr>
-      <td class="cell-name">${a.nombre_completo}</td>
-      <td><span class="curso-pill">${a.curso}</span></td>
+      <td class="cell-name">${escaparHtml(a.nombre_completo)}</td>
+      <td><span class="curso-pill">${escaparHtml(a.curso)}</span></td>
       <td>${fmtDateTime(a.entregado_en)}</td>
-      <td>${a.calificacion_final != null ? `<span class="status-pill status-entregado">Calificado (${a.calificacion_final}/100)</span>` : '<span class="status-pill status-pendiente">Por revisar</span>'}</td>
+      <td>${a.calificacion_final != null ? `<span class="status-pill status-entregado">Calificado (${escaparHtml(a.calificacion_final)}/100)</span>` : '<span class="status-pill status-pendiente">Por revisar</span>'}</td>
       <td>
-        <input type="number" min="0" max="100" class="calif-input" id="calif-entrega-${a.id}" value="${a.calificacion_final ?? ''}" placeholder="0-100">
+        <input type="number" min="0" max="100" class="calif-input" id="calif-entrega-${Number(a.id)}" value="${escaparHtml(a.calificacion_final ?? '')}" placeholder="0-100">
       </td>
       <td style="text-align:right">
-        <button class="btn-mini" onclick="window.open('sandbox.html?proyecto=${currentCursoId || 1}&alumno=${a.id}', '_blank')">Ver Casa 3D</button>
-        <button class="btn-mini" style="margin-left:4px" onclick="guardarCalificacionEntrega(${a.id})">Guardar</button>
+        <button type="button" class="btn-mini" data-accion="detalle-alumno" data-id="${Number(a.id)}" data-curso="${Number(a.curso_id || 0)}" title="Ver el detalle y el tiempo del alumno">Calificar</button>
+        <button class="btn-mini" style="margin-left:4px" onclick="window.open('sandbox.html?proyecto=${Number(currentCursoId || 1)}&alumno=${Number(a.id)}', '_blank')">Ver Casa 3D</button>
+        <button class="btn-mini" style="margin-left:4px" onclick="guardarCalificacionEntrega(${Number(a.id)})">Guardar</button>
       </td>
     </tr>
   `).join('');
@@ -330,15 +344,15 @@ function renderCursos(lista) {
           <div class="course-card-banner ${theme}${portada}">
             <div class="course-banner-top">
               <span class="course-category-tag">Curso STEAM</span>
-              <span class="course-status-badge">${c.total_alumnos} alumnos</span>
+              <span class="course-status-badge">${escaparHtml(c.total_alumnos)} alumnos</span>
             </div>
-            <h3 class="course-card-title">${c.titulo}</h3>
+            <h3 class="course-card-title">${escaparHtml(c.titulo)}</h3>
           </div>
           <div class="course-card-body">
-            <p class="course-desc">${c.descripcion || 'Curso interactivo de modelado y construcción de viviendas 3D.'}</p>
+            <p class="course-desc">${escaparHtml(c.descripcion || 'Curso interactivo de modelado y construcción de viviendas 3D.')}</p>
             <div class="course-card-footer">
-              <span class="course-meta-text">Secuencia #${c.orden_secuencia || 1}</span>
-              <a href="maestro.html?curso=${c.id}" class="btn-card-action">Ver alumnos del curso →</a>
+              <span class="course-meta-text">Secuencia #${escaparHtml(c.orden_secuencia || 1)}</span>
+              <a href="maestro.html?curso=${encodeURIComponent(c.id)}" class="btn-card-action">Ver alumnos del curso →</a>
             </div>
           </div>
         </div>
@@ -352,7 +366,7 @@ function renderCursos(lista) {
   if (select) {
     const elegido = select.value;
     select.innerHTML = '<option value="">Selecciona un curso…</option>' +
-      lista.map(c => `<option value="${c.id}">${c.titulo}</option>`).join('');
+      lista.map(c => `<option value="${escaparHtml(c.id)}">${escaparHtml(c.titulo)}</option>`).join('');
     if (lista.some(c => String(c.id) === elegido)) select.value = elegido;
   }
   pintarCursosAsig(lista);
@@ -487,6 +501,87 @@ document.getElementById('globalSearchInput')?.addEventListener('input', () => {
 });
 document.getElementById('filterStudentCourse')?.addEventListener('change', aplicarFiltrosAlumnos);
 document.getElementById('filterStudentEntrega')?.addEventListener('change', aplicarFiltrosAlumnos);
+
+/* ── MODAL: DETALLE Y CALIFICACIÓN DEL ALUMNO ──
+   Se abre con «Calificar» / «Detalle» en la fila del alumno: nombre, proyecto, avance, entrega, su TIEMPO (teoría, simulación
+   y total, por separado; GET /api/tiempo/alumno/:id) y la nota (PUT /api/maestro/calificaciones/:id, igual que la tabla). */
+const modalAlumno = document.getElementById('modalAlumno');
+const formCalifAlumno = document.getElementById('formCalifAlumno');
+let alumnoAbierto = null;
+const enModal = (id) => document.getElementById(id);
+const avanceEstimado = (a) => a.entregado_en ? 100 : (a.progreso?.buildPhase ? Math.min(Math.round((a.progreso.buildPhase / 4) * 100), 90) : (a.ultimo_guardado ? 30 : 0));
+
+function abrirModalAlumno(alumnoId, cursoId) {
+  const a = alumnos.find(x => Number(x.id) === alumnoId && (!cursoId || Number(x.curso_id) === cursoId))
+         || alumnos.find(x => Number(x.id) === alumnoId);
+  if (!a || !modalAlumno) return;
+  alumnoAbierto = a;
+  enModal('alNombre').textContent = a.nombre_completo || 'Alumno';
+  enModal('alCorreo').textContent = a.email || '';
+  enModal('alCurso').textContent = a.curso || '—';
+  enModal('alAvance').textContent = `${avanceEstimado(a)}%`;
+  enModal('alEntrega').textContent = a.entregado_en ? `Entregado · ${fmt(a.entregado_en)}` : 'Sin entregar';
+  const nota = enModal('alNota');
+  nota.value = a.calificacion_final ?? '';
+  nota.disabled = !a.entregado_en;
+  enModal('btnGuardarAlumno').disabled = !a.entregado_en;
+  enModal('alAyuda').textContent = a.entregado_en ? '' : 'Aún no entrega la casa: podrás calificarlo cuando la entregue.';
+  enModal('alError').style.display = 'none';
+  modalAlumno.classList.add('visible');
+  pintarTiempoAlumno(enModal('alTiempo'), a.id);
+  setTimeout(() => (a.entregado_en ? nota : enModal('btnCancelarAlumno')).focus(), 50);
+}
+
+function cerrarModalAlumno() {
+  modalAlumno?.classList.remove('visible');
+  alumnoAbierto = null;
+}
+
+document.addEventListener('click', (e) => {
+  const boton = e.target.closest('[data-accion="detalle-alumno"]');
+  if (boton) abrirModalAlumno(Number(boton.dataset.id), Number(boton.dataset.curso));
+});
+enModal('btnCloseAlumno')?.addEventListener('click', cerrarModalAlumno);
+enModal('btnCancelarAlumno')?.addEventListener('click', cerrarModalAlumno);
+modalAlumno?.addEventListener('click', (e) => { if (e.target === modalAlumno) cerrarModalAlumno(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modalAlumno?.classList.contains('visible')) cerrarModalAlumno(); });
+
+formCalifAlumno?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!alumnoAbierto?.entregado_en) return;
+  const error = enModal('alError');
+  const boton = enModal('btnGuardarAlumno');
+  const texto = enModal('alNota').value.trim();
+  const nota = Number(texto);
+  if (texto === '' || !Number.isFinite(nota) || nota < 0 || nota > 100) {
+    error.textContent = 'Escribe una calificación entre 0 y 100.';
+    error.style.display = 'block';
+    return;
+  }
+  error.style.display = 'none';
+  boton.disabled = true;
+  try {
+    const res = await fetch(`${API}/maestro/calificaciones/${Number(alumnoAbierto.id)}`, {
+      method: 'PUT',
+      headers: hdrs(),
+      body: JSON.stringify({ calificacion_final: nota }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      error.textContent = d.error || 'No se pudo guardar';
+      error.style.display = 'block';
+      return;
+    }
+    toast('Calificación guardada');
+    cerrarModalAlumno();
+    cargarAlumnos();
+  } catch (err) {
+    error.textContent = 'Error de conexión. Inténtalo de nuevo.';
+    error.style.display = 'block';
+  } finally {
+    boton.disabled = false;
+  }
+});
 
 /* ── MODAL: ASIGNAR ALUMNO EXISTENTE ── */
 const modalAdd = document.getElementById('modalAddUser');
@@ -762,11 +857,12 @@ formAdd?.addEventListener('submit', async (e) => {
 });
 
 /* ── CARGAR ACTIVIDAD DEL DOCENTE (POPOVER) ── */
+// Fix B: usa el endpoint del maestro (maestro o admin). /admin/actividad es solo para admin y a un maestro le daba 403.
 async function cargarActividadDocente() {
   const notifList = document.getElementById('notifList');
   if (!notifList) return;
   try {
-    const res = await fetch(`${API}/admin/actividad?limit=8`, { headers: hdrs() }).catch(() => null);
+    const res = await fetch(`${API}/maestro/actividad?limit=8`, { headers: hdrs() }).catch(() => null);
     if (!res || !res.ok) {
       notifList.innerHTML = '<div style="padding:16px;text-align:center;font-size:12px;color:var(--text-light);">Sin actividad registrada.</div>';
       return;
@@ -781,7 +877,7 @@ async function cargarActividadDocente() {
       <div class="notification-item">
         <span class="notification-dot"></span>
         <div class="notification-text">
-          <strong>${act.usuario || 'Estudiante'}:</strong> ${(act.tipo_accion || '').replace(/_/g, ' ')}
+          <strong>${escaparHtml(act.usuario || 'Estudiante')}:</strong> ${escaparHtml((act.tipo_accion || '').replace(/_/g, ' '))}
           <div class="notification-time">${fmtDateTime(act.creado_en)}</div>
         </div>
       </div>

@@ -71,7 +71,12 @@ async function load() {
   }
 }
 $('retry').addEventListener('click', load);
-$('logout').addEventListener('click', () => { localStorage.removeItem('token'); localStorage.removeItem('user'); location.href = 'index.html'; });
+$('logout').addEventListener('click', async () => {
+  // Bug 41: nunca se cierra la sesión de un solo clic
+  const confirmado = await STEAMSeguridad.confirmar({ titulo: '¿Cerrar sesión?', mensaje: 'Tendrás que iniciar sesión de nuevo para volver a entrar.', textoConfirmar: 'Cerrar sesión', peligro: true });
+  if (!confirmado) return;
+  localStorage.removeItem('token'); localStorage.removeItem('user'); location.href = 'index.html';
+});
 // Con sesión, el catálogo se ve dentro del panel de cada rol (mismo menú vertical; ahí "Inicio" es su panel):
 // se lleva a esa pestaña. Esta página queda como respaldo.
 // (Lectura del token igual que sesion.js; aquí en línea porque este archivo se prueba como script clásico.)

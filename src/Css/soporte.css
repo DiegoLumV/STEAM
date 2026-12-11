@@ -80,6 +80,8 @@ html[data-tema="oscuro"] .sp-estado.resuelto { color: #8fd8b5; }
   transition: opacity .2s ease, transform .25s cubic-bezier(.2, .8, .2, 1);
 }
 .sp-panel.abierto { opacity: 1; transform: none; }
+/* Cerrado (hidden) no debe ocupar la esquina: con display:flex + opacity:0 seguía recibiendo los clics de lo que quedaba debajo */
+.sp-panel[hidden]{display:none}
 .sp-cabeza {
   display: flex; align-items: center; gap: 8px; padding: 14px 12px 14px 16px; color: #fff;
   background: linear-gradient(135deg, var(--sp-marca), color-mix(in srgb, var(--sp-marca) 70%, #2e915f));

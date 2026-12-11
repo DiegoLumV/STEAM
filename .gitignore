@@ -1,5 +1,7 @@
+
 node_modules
 .env
+.env.local
 dist
 
 # Imágenes subidas desde el panel (portadas de proyectos)

@@ -1,0 +1,25 @@
+/* Sección «Tiempo del alumno» y datos del alumno en los modales del maestro y del admin
+   (scripts/tiempo-alumno.js, maestro.js y administracion.js). Usa las variables de tema de cada panel con valores de respaldo. */
+.tm-seccion { margin: 14px 0 10px; }
+.tm-titulo { margin: 0 0 8px; font-size: 13px; font-weight: 700; letter-spacing: .02em; color: var(--text-dark, #1c2b25); }
+.tm-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tm-item { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2, #f3f6f4); border: 1px solid var(--border, rgba(35, 78, 64, .14)); }
+.tm-item.tm-total { background: rgba(35, 78, 64, .1); }
+.tm-etiqueta { font-size: 11px; color: var(--text-light, #5d6f67); }
+.tm-valor { font-size: 15px; color: var(--text-dark, #1c2b25); white-space: nowrap; }
+.tm-estado { margin: 0; font-size: 12px; color: var(--text-light, #5d6f67); }
+@media (max-width: 420px) { .tm-grid { grid-template-columns: 1fr; } }
+
+.al-datos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 0; }
+.al-datos > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.al-datos dt { font-size: 11px; color: var(--text-light, #5d6f67); }
+.al-datos dd { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-dark, #1c2b25); overflow-wrap: anywhere; }
+@media (max-width: 420px) { .al-datos { grid-template-columns: 1fr; } }
+
+.al-botones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.al-botones .btn-submit { width: auto; margin: 0; }
+.al-ayuda { margin: 6px 0 0; font-size: 12px; color: var(--text-light, #5d6f67); }
+
+/* Botón «Detalle» de la tabla de usuarios del admin */
+.btn-detalle { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; margin-right: 4px; border-radius: 8px; border: 1px solid var(--border, rgba(35, 78, 64, .25)); background: transparent; color: var(--text-dark, #1c2b25); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.btn-detalle:hover, .btn-detalle:focus-visible { background: var(--surface-2, #f3f6f4); }

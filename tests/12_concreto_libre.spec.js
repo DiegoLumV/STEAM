@@ -2,6 +2,8 @@
 // La API se simula aquí (igual que tests/05_construccion_libre.spec.js); no hay base de datos ni backend.
 // Nota: un <input type="number"> no admite escribir texto como "12abc" con Playwright; esas entradas se cubren
 // en tests/concreto.test.js (función pura). Aquí se usan los valores que el navegador sí permite escribir.
+// Día 5: los campos de Crear Concreto ya solo dejan escribir dígitos y punto (como Calcular Área), así que los valores que el teclado
+// ya no admite (negativos, «1e999») se asignan directo al campo con `inyectar`: el validador del modo libre sigue comprobándose igual.
 import { test, expect } from '@playwright/test';
 import { resumen, instantanea, contarPorTipo } from './helpers.js';
 
@@ -49,6 +51,7 @@ const abrirModal = page => page.evaluate(() => openConcretoModal());
 const modalAbierto = page => page.evaluate(() => document.getElementById('concreto-overlay').classList.contains('open'));
 const cerrarModal = page => page.evaluate(() => document.getElementById('concreto-overlay').classList.remove('open'));
 const llenar = async (page, v) => { for (const [k, val] of Object.entries(v)) await page.locator('#inp-' + k).fill(String(val)); };
+const inyectar = async (page, v) => { for (const [k, val] of Object.entries(v)) await page.locator('#inp-' + k).evaluate((el, x) => { el.value = x; el.dispatchEvent(new Event('input', { bubbles: true })); }, String(val)); };
 const mezclar = page => page.locator('#btn-mezclar').click();
 const losas = async page => contarPorTipo((await resumen(page)).objetos).concreto_slab_20 || 0;
 const ancho = (page, id) => page.evaluate(i => document.getElementById(i).style.width, id);
@@ -122,7 +125,7 @@ test('C-C modo libre: textos neutrales, sin 6000/6600 como objetivo, barra relat
   expect(await ancho(page, 'cmat-bar-grava')).toBe('0%');
   await expect(page.locator('#cmat-total-val')).toHaveText('2');
   // Total no válido → tramos en cero, sin errores de consola
-  await llenar(page, { cemento: -5, arena: -5 });
+  await inyectar(page, { cemento: -5, arena: -5 });                  // «-» ya no se puede escribir: se asigna directo al campo
   expect(await ancho(page, 'cmat-bar-cemento')).toBe('0%');
 
   await llenar(page, { cemento: 10, arena: 20, grava: 30, agua: 6 });
@@ -189,7 +192,7 @@ test('C-F modo libre: errores numéricos impiden la creación y nombran el campo
     [{ agua: '-0.5' }, 'Agua:'],
   ];
   for (const [cambio, campo] of casos) {
-    await llenar(page, { ...base, ...cambio });
+    await inyectar(page, { ...base, ...cambio });                     // negativos y «1e999» ya no se pueden escribir: se asignan directo al campo
     await mezclar(page);
     await expect(err).toBeVisible();
     await expect(err).toContainText(campo);
@@ -197,7 +200,7 @@ test('C-F modo libre: errores numéricos impiden la creación y nombran el campo
     expect(await modalAbierto(page)).toBe(true);
   }
   // Varios campos mal a la vez: un mensaje por campo
-  await llenar(page, { cemento: '', arena: '0', grava: '-2', agua: 1 });
+  await inyectar(page, { cemento: '', arena: '0', grava: '-2', agua: 1 });
   await mezclar(page);
   const texto = await err.innerText();
   expect(texto).toContain('Cemento:');
@@ -283,7 +286,7 @@ test('C-I compatibilidad: Programar (validateHouse), guardado y restauración tr
   expect(await losas(pag2)).toBe(1);
   await abrirModal(pag2);
   expect(await modalAbierto(pag2)).toBe(false);
-  const btn = await pag2.evaluate(() => { const b = document.getElementById('btnStorm'); return { disabled: b.disabled, title: b.title }; });
+  const btn = await pag2.evaluate(() => { const b = document.getElementById('btnConcreto'); return { disabled: b.disabled, title: b.title }; });
   expect(btn.disabled).toBe(true);
   expect(btn.title).toContain('Ya tienes el concreto');
   expect((await instantanea(pag2)).estado.objetos.filter(o => o.type === 'concreto_slab_20')).toHaveLength(1);

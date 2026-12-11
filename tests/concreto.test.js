@@ -202,10 +202,12 @@ test('estático: concretoMezclar y concretoActualizarBarra del modo normal conse
 });
 
 test('estático: concretoFinalizar, unlockPhase2, validateHouse y openProgramar no se alteraron', () => {
-  assert.equal(hash(funcion('concretoFinalizar')), '1fdc6bddac91817c');
+  // Actualizado en Día 5 (btnStorm → btnConcreto).
+  assert.equal(hash(funcion('concretoFinalizar')), '64a1f8940bef5ea8');
   assert.equal(hash(funcion('unlockPhase2')), '3cfe8ff768ab6590');
   assert.equal(hash(funcion('validateHouse')), 'b92b0beff7ca380d');
-  assert.equal(hash(funcion('openProgramar')), '918f9d0a7b580625');
+  // Actualizado en Día 2 (Fix 2: 'Te faltan 0 pared(es)').
+  assert.equal(hash(funcion('openProgramar')), '5c2b12dc2172efab');
   // la losa conserva sus dimensiones 20×20×0.2 y no depende de las cantidades
   assert.match(funcion('concretoFinalizar'), /CreateBox\('con_slab_' \+ id, \{ width: 20, height: 0\.2, depth: 20 \}, scene\)/);
   assert.doesNotMatch(funcion('concretoFinalizar'), /inp-|cemento|arena|grava|agua/);

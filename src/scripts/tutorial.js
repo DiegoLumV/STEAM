@@ -133,7 +133,7 @@ const PASOS = [
   },
   {
     etiqueta: 'Tu ruta', titulo: 'Construye en 5 etapas', ilus: 'etapas',
-    zona: () => unir(['btnMatematicas', 'btnExcavacion', 'btnStorm', 'btnWall', 'btnProgramar'].map(x => rectDe(id(x)))),
+    zona: () => unir(['btnMatematicas', 'btnExcavacion', 'btnConcreto', 'btnWall', 'btnProgramar'].map(x => rectDe(id(x)))),
     html: `<ul class="tut-lista">
       <li><span class="tut-num">1</span><span><b>Calcular Área:</b> perímetro, área y volumen. Desbloquea el concreto.</span></li>
       <li><span class="tut-num opc">2</span><span><b>Excavación</b> (opcional): prepara el terreno.</span></li>
