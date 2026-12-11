@@ -1027,3 +1027,174 @@ input.campo-falta { border-color: #e0a020 !important; }
   #topbar .btn.etapa-actual { animation: none; }
   .cat-item:hover .ico { transform: none; }
 }
+
+/* ═════════ Editor de plano · lienzo claro «papel de dibujo técnico» ═════════
+   Antes el lienzo era azul oscuro (Css/casa.css). Aquí solo se cambian colores y detalles visuales:
+   la geometría, el zoom y las herramientas siguen en scripts/casa.js sin cambios. */
+#plano-overlay { background: var(--ce-papel); color: var(--ce-tinta); }
+#plano-overlay #plano-lienzo {
+  background-color: #fbfaf4;
+  /* papel punteado (decorativo; la rejilla métrica real es la opción «Rejilla») */
+  background-image:
+    radial-gradient(circle, rgba(37, 99, 201, .13) 1px, transparent 1.2px),
+    radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, .9), rgba(236, 232, 218, .55) 85%);
+  background-size: 22px 22px, 100% 100%;
+  box-shadow: inset 0 0 0 1px var(--ce-borde), inset 0 10px 18px -14px rgba(35, 49, 77, .35);
+}
+
+/* Elementos del dibujo: tinta de plano técnico */
+#plano-overlay .plano-lote { fill: rgba(37, 99, 201, .035); stroke: #2563c9; stroke-width: 1.6; stroke-dasharray: 14 4 2 4; }
+#plano-overlay .plano-rejilla { stroke: rgba(37, 99, 201, .16); }
+#plano-overlay .plano-eje { stroke: #c2410c; stroke-width: 1.2; stroke-dasharray: 10 3 2 3; }
+#plano-overlay .plano-flecha { fill: #c2410c; }
+#plano-overlay .plano-contorno { fill: rgba(100, 116, 139, .05); } /* trazo gris #9aa0a6 punteado 6 4 de casa.css (P21) */
+#plano-overlay .plano-el .forma { fill: rgba(37, 99, 201, .08); stroke: #1e3a8a; }
+#plano-overlay .plano-el.punto .forma { fill: #1e3a8a; }
+#plano-overlay .plano-el.sel .forma { stroke: #f59e0b; }
+#plano-overlay .plano-el.punto.sel .forma { fill: #ffb74d; stroke: #b45309; } /* relleno del resaltado = casa.css (P11) */
+#plano-overlay .plano-el.sel .forma[data-rect] { fill: rgba(255, 183, 77, .18); }
+#plano-overlay .plano-cota { fill: var(--ce-tinta); stroke: #fbfaf4; stroke-width: 3.5px; font-family: var(--ce-letra); font-weight: 600; }
+#plano-overlay .plano-cota.lote { fill: #2563c9; }
+#plano-overlay .plano-cota.eje { fill: #c2410c; font-weight: 700; }
+
+#plano-overlay .plano-hab .hab-forma { fill: rgba(31, 138, 76, .07); stroke: #1f6f45; stroke-width: 2.6; }
+/* Colores de estado = casa.css (pruebas plano_habitaciones/plano_vanos); sobre papel se les da un filo oscuro para contraste */
+#plano-overlay .plano-hab.solape .hab-forma { fill: rgba(255, 194, 71, .2); stroke: #ffc247; filter: drop-shadow(0 0 .7px rgba(15, 23, 42, .85)) drop-shadow(0 0 .7px rgba(15, 23, 42, .6)); }
+#plano-overlay .plano-hab .hab-halo { stroke: #7fe0ff; filter: drop-shadow(0 0 .7px rgba(15, 23, 42, .85)) drop-shadow(0 0 .7px rgba(15, 23, 42, .6)); stroke-dasharray: 6 4; animation: plano-hormigas 1s linear infinite; }
+#plano-overlay .plano-hab .hab-nombre { fill: #14532d; font-family: var(--ce-letra); }
+#plano-overlay .plano-hab .hab-area { fill: #3f6b52; }
+#plano-overlay .plano-hab.previa.invalida .hab-forma { stroke: #dc2626; fill: rgba(220, 38, 38, .07); }
+#plano-overlay .plano-handle { fill: #7fe0ff; stroke: #1e3a8a; stroke-width: 2; }
+#plano-overlay .plano-handle.activo { fill: #fff; }
+#plano-overlay .plano-vano.puerta .vano-color { stroke: #b07a4a; }
+#plano-overlay .plano-vano.ventana .vano-color { stroke: #8fd3ff; filter: drop-shadow(0 0 .7px rgba(15, 23, 42, .85)) drop-shadow(0 0 .7px rgba(15, 23, 42, .6)); }
+#plano-overlay .plano-vano .vano-halo { stroke: #7fe0ff; filter: drop-shadow(0 0 .7px rgba(15, 23, 42, .85)) drop-shadow(0 0 .7px rgba(15, 23, 42, .6)); stroke-dasharray: 5 3; animation: plano-hormigas 1s linear infinite; }
+#plano-overlay .plano-vano .vano-aviso, #plano-overlay .plano-vano.solape .vano-aviso { stroke: #ffc247; filter: drop-shadow(0 0 .7px rgba(15, 23, 42, .85)) drop-shadow(0 0 .7px rgba(15, 23, 42, .6)); }
+#plano-overlay .plano-vano.fuera .vano-aviso { stroke: #ff8a80; }
+@keyframes plano-hormigas { to { stroke-dashoffset: -20; } }
+
+/* Barra: grupos separados, iconos SVG con animación y herramienta activa resaltada */
+#plano-overlay #plano-barra { gap: 8px 10px; }
+#plano-overlay .plano-grupo + .plano-grupo { padding-left: 10px; border-left: 2px dotted var(--ce-borde); }
+#plano-overlay .plano-btn { display: inline-flex; align-items: center; gap: 6px; transition: transform .15s ease, background .15s ease, border-color .15s ease, box-shadow .15s ease; }
+#plano-overlay .plano-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 3px 0 var(--ce-borde); }
+#plano-overlay .plano-btn:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
+#plano-overlay .plano-ico { margin: 0; vertical-align: middle; flex: none; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+#plano-overlay .plano-btn:hover:not(:disabled) .plano-ico, #plano-overlay .plano-btn:hover:not(:disabled) .ic { transform: rotate(-10deg) scale(1.15); }
+#plano-overlay .plano-btn.activa {
+  background: var(--ce-azul); color: var(--ce-azul-t); border-color: var(--ce-azul-t);
+  box-shadow: 0 0 0 3px rgba(37, 99, 201, .15);
+}
+#plano-overlay .plano-btn.activa .plano-ico { animation: plano-latido 1.6s ease-in-out infinite; }
+#plano-overlay .plano-btn.activa kbd { background: #fff; color: var(--ce-azul-t); border-color: #a9cbf5; }
+#plano-overlay .plano-etq { display: inline-flex; align-items: center; gap: 5px; color: var(--ce-tinta-2); font-weight: 600; }
+#plano-overlay .plano-ico-suelto { color: var(--ce-tinta-2); }
+#plano-overlay #plano-dirty.sucio { color: #a16207; }
+/* Con cambios sin guardar, «Guardar» llama la atención */
+#plano-overlay #plano-dirty.sucio + #plano-guardar { animation: plano-llama 1.8s ease-in-out infinite; }
+@keyframes plano-latido { 50% { transform: scale(1.18); } }
+@keyframes plano-llama { 0%, 100% { box-shadow: 0 0 0 0 rgba(60, 191, 115, .55); } 60% { box-shadow: 0 0 0 7px rgba(60, 191, 115, 0); } }
+
+/* Pie, aviso flotante y paneles sobre el lienzo */
+#plano-overlay #plano-pie { color: var(--ce-tinta-2); font-size: 12px; border-top: 2px solid var(--ce-borde); box-shadow: none; }
+#plano-overlay #plano-cursor { padding: 1px 8px; border-radius: 6px; background: #fff; border: 1px solid var(--ce-borde); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--ce-azul-t); }
+#plano-overlay #plano-cursor:empty { display: none; }
+#plano-overlay #plano-tip { color: var(--ce-tinta); font-weight: 600; border-radius: 12px; animation: plano-sube .3s ease; }
+#plano-overlay :is(#plano-panel, #replanteo-panel, #cimentacion-panel) { color: var(--ce-tinta); }
+#plano-overlay :is(#plano-panel, #replanteo-panel, #cimentacion-panel) input[type=text] {
+  background: #fff; color: var(--ce-tinta); border: 2px solid var(--ce-borde); border-radius: 8px;
+}
+#plano-overlay #plano-panel { animation: plano-sube .25s ease; }
+@keyframes plano-sube { from { opacity: 0; transform: translateY(6px); } }
+
+/* Leyenda (abajo a la izquierda; se pliega) */
+#plano-leyenda {
+  position: absolute; left: 14px; bottom: 14px; z-index: 2; min-width: 180px;
+  background: rgba(255, 253, 247, .94); border: 2px solid var(--ce-borde); border-radius: 12px;
+  box-shadow: 0 6px 16px rgba(35, 49, 77, .12); color: var(--ce-tinta); font-size: 12px;
+  backdrop-filter: blur(2px);
+}
+#plano-leyenda summary {
+  display: flex; align-items: center; gap: 6px; padding: 7px 10px; cursor: pointer; list-style: none;
+  font-weight: 700; user-select: none; border-radius: 10px;
+}
+#plano-leyenda summary::-webkit-details-marker { display: none; }
+#plano-leyenda summary:hover { background: var(--ce-papel-2); }
+#plano-leyenda summary:focus-visible { outline: 3px solid rgba(37, 99, 201, .35); outline-offset: 1px; }
+#plano-leyenda .plano-leyenda-flecha { margin-left: auto; transition: transform .2s ease; transform: rotate(-90deg); }
+#plano-leyenda[open] .plano-leyenda-flecha { transform: none; }
+#plano-leyenda ul { margin: 0; padding: 2px 10px 9px; list-style: none; display: grid; gap: 5px; }
+#plano-leyenda li { display: flex; align-items: center; gap: 8px; color: var(--ce-tinta-2); }
+#plano-leyenda li svg { width: 28px; height: 12px; flex: none; overflow: visible; }
+#plano-leyenda path { fill: none; }
+#plano-leyenda .ly-lote { stroke: #2563c9; stroke-width: 1.6; stroke-dasharray: 7 2 1.5 2; }
+#plano-leyenda .ly-hab { stroke: #1f6f45; stroke-width: 2.6; }
+#plano-leyenda .ly-puerta { stroke: #b07a4a; stroke-width: 4; }
+#plano-leyenda .ly-ventana { stroke: #8fd3ff; stroke-width: 4; filter: drop-shadow(0 0 .7px rgba(15, 23, 42, .85)); }
+#plano-leyenda .ly-eje { stroke: #c2410c; stroke-width: 1.4; stroke-dasharray: 5 2 1.5 2; }
+#plano-leyenda .ly-eje-punta { fill: #c2410c; }
+#plano-leyenda[open] ul { animation: plano-sube .2s ease; }
+
+@media (max-width: 720px) {
+  #plano-overlay .plano-grupo + .plano-grupo { padding-left: 0; border-left: 0; }
+  #plano-leyenda { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #plano-overlay :is(.hab-halo, .vano-halo, .plano-btn.activa .plano-ico, #plano-guardar, #plano-tip, #plano-panel),
+  #plano-leyenda[open] ul { animation: none !important; }
+  #plano-overlay :is(.plano-btn, .plano-ico) { transition: none; }
+}
+
+/* ── Pestaña Techo: secciones separadas, valores alineados y vista previa isométrica (techo-vista.js) ── */
+#tab-content-techo .wb-section + .wb-section { margin-top: 20px; }
+#tab-content-techo #roof-preview-info { margin-top: 10px; }
+#tab-content-techo .wb-section > div[style*="margin-top:6px"] { margin-top: 12px !important; }
+#tab-content-techo .wb-section .wb-label[style] { color: var(--ce-tinta-2); letter-spacing: .05em; }
+#wall-modal .wb-num { min-width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
+#tab-content-techo .wb-section > div > button.btn { display: inline-flex; align-items: center; gap: 5px; }
+#tab-content-techo .btn:focus:not(:focus-visible) { outline: none; }
+#roof-svg-wrap[style] { padding: 8px 10px 4px !important; }
+#roof-svg { width: 100%; max-width: 400px; height: auto; overflow: visible; }
+#roof-svg .tv-sombra { fill: rgba(35, 49, 77, .2); }
+#roof-svg .tv-huella { fill: none; stroke: var(--ce-tinta-3); stroke-width: 1; stroke-dasharray: 4 3; }
+#roof-svg .tv-cara { stroke: rgba(35, 49, 77, .6); stroke-width: 1; stroke-linejoin: round; transition: fill .25s ease, filter .2s ease; }
+#roof-svg .tv-cara.cubierta:hover { filter: brightness(1.1); }
+#roof-svg .tv-textura { stroke: rgba(0, 0, 0, .24); stroke-width: .8; stroke-linecap: round; pointer-events: none; }
+#roof-svg .tv-textura.teja { stroke-dasharray: 6 1.4; stroke-width: 1; }
+#roof-svg .tv-textura.lamina { stroke: rgba(255, 255, 255, .6); stroke-width: 1.1; }
+#roof-svg .tv-cumbrera { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; filter: drop-shadow(0 1px 0 rgba(35, 49, 77, .55)); }
+#roof-svg .tv-cota line { stroke: var(--ce-azul-t); stroke-width: .9; }
+#roof-svg .tv-flecha { fill: var(--ce-azul-t); }
+#roof-svg .tv-cota text { fill: var(--ce-azul-t); font: 800 8.5px var(--ce-letra); paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
+#roof-svg .tv-cota.alto line { stroke: #c2410c; stroke-dasharray: 3 2; }
+#roof-svg .tv-cota.alto text { fill: #c2410c; }
+#roof-svg .tv-rotulo { fill: var(--ce-tinta); font: 700 9px var(--ce-letra); }
+#roof-svg .tv-guia { fill: none; stroke: #c2410c; stroke-width: .8; stroke-dasharray: 2 2; opacity: .8; }
+
+/* Ventana Construir: nunca más alta que la pantalla (el contenido se desplaza) */
+#wall-modal { max-height: calc(100vh - 32px); }
+#wall-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; }
+
+/* Pestaña Techo en pantalla ancha: ventana amplia y dos columnas (formulario | vista previa) */
+@media (min-width: 900px) {
+  #wall-modal:has(#tab-content-techo:not([style*="none"])) { width: min(1120px, 96vw); }
+  #tab-content-techo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 32px; align-items: start; }
+  #tab-content-techo .roof-col-vista {
+    position: sticky; top: 0;
+    padding-left: 32px; margin-left: -1px; border-left: 2px dashed var(--ce-borde);
+  }
+  #tab-content-techo .roof-col-vista #roof-svg { max-width: 100%; }
+  #tab-content-techo .roof-col-vista #roof-svg-wrap[style] { padding: 14px 16px 8px !important; }
+}
+
+/* Alerta de colocación (Flotante, Hundida…): conserva la pastilla oscura original (prueba 20) y
+   vuelve a poner el texto claro, que el tema de cuaderno había oscurecido. */
+#aviso-alerta .aviso-chip { color: #fff; }
+#aviso-alerta .aviso-chip svg { animation: aviso-latido 1.6s ease-in-out infinite; }
+@keyframes aviso-latido { 50% { transform: scale(1.15); } }
+@media (prefers-reduced-motion: reduce) { #aviso-alerta .aviso-chip svg { animation: none; } }
+/* Panel de estado: el filo izquierdo vuelve a tener el color del estado (verde apoyada, ámbar flotante…) */
+#aviso-panel { border-left: 4px solid var(--aviso-color, #2E7D32); }
+
+/* El letrero de objetivo no bloquea el 3D: los arrastres que empiezan encima llegan a la cámara */
+#objetivo-badge { pointer-events: none; }

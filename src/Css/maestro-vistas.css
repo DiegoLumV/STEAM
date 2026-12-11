@@ -296,3 +296,130 @@ html[data-tema="oscuro"] .combo-avatar { background: #3f7d66; }
 @media (prefers-reduced-motion: reduce) {
   .combo-lista { animation: none; }
 }
+
+/* ═════════ Modal «Asignar alumno»: encabezado, pasos numerados, cursos en tarjetas y botón con estados ═════════
+   Todo va dentro de #modalAddUser (scripts/maestro.js: pintarCursosAsig, actualizarAsignacion, estadoEnviar). */
+#modalAddUser .asig-box { max-width: 460px; }
+#modalAddUser .modal-close {
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; color: var(--text-muted);
+}
+#modalAddUser .modal-close:hover { background: rgba(var(--t-tinte-rgb, 35, 78, 64), .07); color: var(--text-dark); }
+
+#modalAddUser .asig-cab { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 22px; padding-right: 28px; }
+#modalAddUser .asig-cab .modal-sub { margin-bottom: 0; line-height: 1.5; }
+#modalAddUser .asig-cab-ico {
+  flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center;
+  background: rgba(var(--t-tinte-rgb, 35, 78, 64), .09); color: var(--t-marca, #234e40);
+  animation: asig-ico-entra .6s .15s cubic-bezier(.3, 1.6, .5, 1) backwards;
+}
+#modalAddUser .asig-cab-ico svg { width: 24px; height: 24px; }
+@keyframes asig-ico-entra { from { transform: scale(.4) rotate(-20deg); opacity: 0; } }
+
+/* Pasos 1 y 2: el número se vuelve palomita al completarlos */
+#modalAddUser .asig-paso > label { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text-dark); }
+#modalAddUser .asig-num {
+  position: relative; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  font: 700 11px 'Syne', sans-serif; color: var(--t-marca, #234e40); background: rgba(var(--t-tinte-rgb, 35, 78, 64), .1);
+  transition: background .25s ease, color .25s ease;
+}
+#modalAddUser .asig-num b, #modalAddUser .asig-num svg { grid-area: 1 / 1; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1), opacity .2s ease; }
+#modalAddUser .asig-num svg { width: 12px; height: 12px; transform: scale(0); opacity: 0; }
+#modalAddUser .asig-paso.hecho .asig-num { background: #2f8f5b; color: #fff; }
+#modalAddUser .asig-paso.hecho .asig-num b { transform: scale(0); opacity: 0; }
+#modalAddUser .asig-paso.hecho .asig-num svg { transform: none; opacity: 1; }
+#modalAddUser .asig-paso.falta .asig-num { background: #b24b32; color: #fff; }
+#modalAddUser .asig-paso.falta :is(.combo-alumno input, .asig-curso) { border-color: rgba(178, 75, 50, .55); }
+#modalAddUser .asig-paso.falta { animation: asig-sacude .4s ease; }
+@keyframes asig-sacude { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+
+/* Cursos como tarjetas elegibles */
+#modalAddUser .asig-cursos { display: grid; gap: 8px; max-height: 236px; overflow-y: auto; padding: 2px; margin: -2px; }
+#modalAddUser .asig-curso {
+  position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; cursor: pointer;
+  border: 1.5px solid var(--border); background: var(--surface-2, #f6f5ef);
+  transition: border-color .18s ease, background .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+#modalAddUser .asig-curso:hover { border-color: rgba(var(--t-tinte-rgb, 35, 78, 64), .35); transform: translateY(-1px); }
+#modalAddUser .asig-curso input { position: absolute; opacity: 0; pointer-events: none; }
+#modalAddUser .asig-curso:has(input:focus-visible) { outline: 3px solid rgba(var(--t-tinte-rgb, 35, 78, 64), .3); outline-offset: 2px; }
+#modalAddUser .asig-curso:has(input:checked) {
+  border-color: #2f8f5b; background: rgba(47, 143, 91, .07); box-shadow: 0 6px 18px rgba(47, 143, 91, .12);
+}
+#modalAddUser .asig-curso-ico {
+  flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center;
+  background: rgba(var(--t-tinte-rgb, 35, 78, 64), .09); color: var(--t-marca, #234e40);
+  transition: transform .3s cubic-bezier(.3, 1.6, .5, 1);
+}
+#modalAddUser .asig-curso-ico svg { width: 21px; height: 21px; }
+#modalAddUser .asig-curso-ico.con-portada { background: var(--portada) center / cover no-repeat; }
+#modalAddUser .asig-curso-ico.con-portada svg { display: none; }
+#modalAddUser .asig-curso:hover .asig-curso-ico { transform: rotate(-6deg) scale(1.06); }
+#modalAddUser .asig-curso-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#modalAddUser .asig-curso-txt b { font-size: 13.5px; font-weight: 600; color: var(--text-dark); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#modalAddUser .asig-curso-txt small { font-size: 11.5px; color: var(--text-light); }
+#modalAddUser .asig-curso-check {
+  flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+  border: 1.5px solid var(--border-mid, rgba(0, 0, 0, .15)); color: #fff; transition: background .2s ease, border-color .2s ease;
+}
+#modalAddUser .asig-curso-check svg { width: 12px; height: 12px; transform: scale(0); transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+#modalAddUser .asig-curso:has(input:checked) .asig-curso-check { background: #2f8f5b; border-color: #2f8f5b; }
+#modalAddUser .asig-curso:has(input:checked) .asig-curso-check svg { transform: none; }
+#modalAddUser .asig-cursos-vacio { padding: 14px; border: 1px dashed var(--border-mid); border-radius: 12px; text-align: center; font-size: 12.5px; color: var(--text-muted); }
+
+/* Resumen «X se unirá a Y» */
+#modalAddUser .asig-resumen {
+  display: flex; align-items: center; gap: 10px; margin: 2px 0 14px; padding: 10px 12px; border-radius: 12px;
+  background: rgba(var(--t-tinte-rgb, 35, 78, 64), .05); border: 1px dashed rgba(var(--t-tinte-rgb, 35, 78, 64), .25);
+  font-size: 12.5px; line-height: 1.45; color: var(--text-muted); animation: asig-aparece .3s ease;
+}
+#modalAddUser .asig-resumen[hidden] { display: none; }
+#modalAddUser .asig-resumen b { color: var(--text-dark); font-weight: 600; }
+#modalAddUser .asig-res-av {
+  flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 11px; font-weight: 700; color: #fff; background: #234e40;
+}
+#modalAddUser .asig-res-flecha { flex: none; width: 16px; height: 16px; color: var(--t-marca, #234e40); animation: asig-empuja 1.4s ease-in-out infinite; }
+@keyframes asig-aparece { from { opacity: 0; transform: translateY(4px); } }
+@keyframes asig-empuja { 50% { transform: translateX(3px); } }
+
+/* Error con icono y sacudida */
+#modalAddUser .form-error {
+  align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px;
+  background: rgba(178, 75, 50, .08); color: #b24b32; font-weight: 500;
+}
+#modalAddUser .form-error[style*="block"] { display: flex !important; }
+#modalAddUser .form-error::before {
+  content: ''; flex: none; width: 15px; height: 15px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 8v5M12 16h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 8v5M12 16h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+#modalAddUser .form-error.sacude { animation: asig-sacude .4s ease; }
+
+/* Botón: icono, estado «listo», cargando (giro) y hecho (verde con palomita) */
+#modalAddUser .asig-enviar {
+  display: flex; align-items: center; justify-content: center; gap: 9px; opacity: .72;
+  transition: opacity .2s ease, background .25s ease, transform .15s ease, box-shadow .2s ease;
+}
+#modalAddUser .asig-enviar.listo, #modalAddUser .asig-enviar.hecho { opacity: 1; box-shadow: 0 8px 22px rgba(35, 78, 64, .25); }
+#modalAddUser .asig-enviar:active { transform: scale(.98); }
+#modalAddUser .asig-enviar svg { width: 18px; height: 18px; flex: none; }
+#modalAddUser .asig-enviar.listo .asig-enviar-ico { animation: asig-latido 1.6s ease-in-out infinite; }
+#modalAddUser .asig-enviar-ok { display: none; }
+#modalAddUser .asig-enviar.cargando .asig-enviar-ico { border-radius: 50%; animation: asig-gira .8s linear infinite; }
+#modalAddUser .asig-enviar.cargando .asig-enviar-ico * { display: none; }
+#modalAddUser .asig-enviar.cargando .asig-enviar-ico { border: 2.5px solid rgba(255, 255, 255, .35); border-top-color: #fff; width: 16px; height: 16px; box-sizing: border-box; }
+#modalAddUser .asig-enviar.hecho { background: #2f8f5b !important; }
+#modalAddUser .asig-enviar.hecho .asig-enviar-ico { display: none; }
+#modalAddUser .asig-enviar.hecho .asig-enviar-ok { display: block; animation: asig-ico-entra .4s cubic-bezier(.3, 1.6, .5, 1); }
+#modalAddUser .asig-enviar:disabled { cursor: default; }
+@keyframes asig-latido { 50% { transform: scale(1.15); } }
+@keyframes asig-gira { to { transform: rotate(360deg); } }
+
+html[data-tema="oscuro"] #modalAddUser .asig-res-av { background: #3f7d66; }
+html[data-tema="oscuro"] #modalAddUser .asig-curso:has(input:checked) { background: rgba(74, 222, 128, .07); }
+html[data-tema="oscuro"] #modalAddUser .form-error { color: #f08a6e; background: rgba(240, 138, 110, .1); }
+
+@media (prefers-reduced-motion: reduce) {
+  #modalAddUser :is(.asig-cab-ico, .asig-paso, .asig-resumen, .asig-res-flecha, .form-error, .asig-enviar-ico, .asig-enviar-ok) { animation: none !important; }
+  #modalAddUser :is(.asig-curso, .asig-curso-ico, .asig-num *, .asig-curso-check svg) { transition: none; }
+}

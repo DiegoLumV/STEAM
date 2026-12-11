@@ -350,9 +350,12 @@ function renderCursos(lista) {
 
   const select = document.getElementById('addCurso');
   if (select) {
+    const elegido = select.value;
     select.innerHTML = '<option value="">Selecciona un curso…</option>' +
       lista.map(c => `<option value="${c.id}">${c.titulo}</option>`).join('');
+    if (lista.some(c => String(c.id) === elegido)) select.value = elegido;
   }
+  pintarCursosAsig(lista);
 }
 
 /* ── CARGAR DATOS DE CURSOS Y ALUMNOS ── */
@@ -562,6 +565,95 @@ function elegirAlumno(a) {
   if (comboLimpiar) comboLimpiar.hidden = !a;
   abrirCombo(false);
   if (a && addError) addError.style.display = 'none';
+  actualizarAsignacion();
+}
+
+/* Cursos del modal como tarjetas elegibles (radio). El valor se copia al <select id="addCurso"> oculto,
+   que es lo que lee el envío. Icono según el nombre del curso; si el proyecto tiene portada, se usa de miniatura. */
+const ICONOS_CURSO = {
+  casa: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+  carro: '<path d="M5 16H3v-4l2-1 2.5-4h8l3 4 2.5 1v4h-2"/><path d="M9 16h6"/><circle cx="7" cy="16" r="2"/><circle cx="17" cy="16" r="2"/>',
+  libro: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>',
+};
+const SVG_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const cursosAsig = document.getElementById('addCursoOpciones');
+const selectCurso = document.getElementById('addCurso');
+
+function iconoCurso(titulo) {
+  const t = sinAcentos(titulo);
+  if (/carro|auto|coche|camaro/.test(t)) return 'carro';
+  if (/casa|vivienda|constru/.test(t)) return 'casa';
+  return 'libro';
+}
+
+function pintarCursosAsig(lista) {
+  if (!cursosAsig) return;
+  if (!lista.length) {
+    cursosAsig.innerHTML = '<div class="asig-cursos-vacio">Todavía no tienes cursos.</div>';
+    return;
+  }
+  const actual = selectCurso?.value || '';
+  cursosAsig.innerHTML = lista.map(c => {
+    const portada = c.proyecto_id && c.imagen_v
+      ? ` con-portada" style="--portada:url('${API}/proyectos/${encodeURIComponent(c.proyecto_id)}/imagen?v=${encodeURIComponent(c.imagen_v)}')`
+      : '';
+    const n = Number(c.total_alumnos) || 0;
+    return `
+      <label class="asig-curso">
+        <input type="radio" name="asigCurso" value="${escCombo(c.id)}"${String(c.id) === actual ? ' checked' : ''}>
+        <span class="asig-curso-ico${portada}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS_CURSO[iconoCurso(c.titulo)]}</svg></span>
+        <span class="asig-curso-txt"><b>${escCombo(c.titulo)}</b><small>${n} ${n === 1 ? 'alumno inscrito' : 'alumnos inscritos'}</small></span>
+        <span class="asig-curso-check" aria-hidden="true">${SVG_CHECK}</span>
+      </label>`;
+  }).join('');
+  actualizarAsignacion();
+}
+
+cursosAsig?.addEventListener('change', e => {
+  if (e.target.name !== 'asigCurso' || !selectCurso) return;
+  selectCurso.value = e.target.value;
+  if (addError) addError.style.display = 'none';
+  actualizarAsignacion();
+});
+
+// Marca cada paso como hecho, muestra el resumen «X se unirá a Y» y avisa al botón cuando todo está listo
+function actualizarAsignacion() {
+  const tieneA = !!comboOculto?.value, tieneC = !!selectCurso?.value;
+  const pasoA = document.getElementById('asigPasoAlumno'), pasoC = document.getElementById('asigPasoCurso');
+  pasoA?.classList.toggle('hecho', tieneA);
+  pasoC?.classList.toggle('hecho', tieneC);
+  if (tieneA) pasoA?.classList.remove('falta');
+  if (tieneC) pasoC?.classList.remove('falta');
+  document.getElementById('btnSubmitAdd')?.classList.toggle('listo', tieneA && tieneC);
+  const res = document.getElementById('asigResumen');
+  if (!res) return;
+  const curso = (typeof cursos !== 'undefined' ? cursos : []).find(c => String(c.id) === selectCurso?.value);
+  res.hidden = !(tieneA && tieneC);
+  if (tieneA && tieneC) {
+    res.innerHTML = `
+      <span class="asig-res-av" aria-hidden="true">${escCombo(iniciales(comboInput.value))}</span>
+      <svg class="asig-res-flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      <span class="asig-res-txt"><b>${escCombo(comboInput.value)}</b> se unirá a <b>${escCombo(curso?.titulo ?? '')}</b></span>`;
+  }
+}
+
+function estadoEnviar(estado) {
+  const btn = document.getElementById('btnSubmitAdd');
+  if (!btn) return;
+  btn.classList.toggle('cargando', estado === 'cargando');
+  btn.classList.toggle('hecho', estado === 'hecho');
+  btn.disabled = estado !== 'normal';
+  const txt = btn.querySelector('.asig-enviar-txt');
+  if (txt) txt.textContent = estado === 'cargando' ? 'Asignando…' : estado === 'hecho' ? '¡Alumno asignado!' : 'Asignar alumno';
+}
+
+function errorAsig(msg, paso) {
+  if (addError) {
+    addError.textContent = msg;
+    addError.style.display = 'block';
+    addError.classList.remove('sacude'); void addError.offsetWidth; addError.classList.add('sacude');
+  }
+  if (paso) { paso.classList.remove('falta'); void paso.offsetWidth; paso.classList.add('falta'); }
 }
 
 comboInput?.addEventListener('focus', () => { if (!comboOculto.value) pintarComboAlumnos(); });
@@ -572,6 +664,7 @@ comboInput?.addEventListener('input', () => {
     comboOculto.value = '';
     document.getElementById('comboAlumno')?.classList.remove('elegido');
     if (comboLimpiar) comboLimpiar.hidden = true;
+    actualizarAsignacion();
   }
   pintarComboAlumnos();
 });
@@ -601,7 +694,14 @@ comboLimpiar?.addEventListener('click', () => { elegirAlumno(null); comboInput.f
 
 document.getElementById('btnAddUser')?.addEventListener('click', () => {
   formAdd?.reset();
-  elegirAlumno(null);                 // el campo oculto no se limpia con reset()
+  // Curso: ninguno elegido, salvo que solo haya uno (se elige solo)
+  cursosAsig?.querySelectorAll('input[name="asigCurso"]').forEach(r => { r.checked = false; });
+  if (selectCurso) selectCurso.value = cursos.length === 1 ? String(cursos[0].id) : '';
+  const unico = cursosAsig?.querySelector('input[name="asigCurso"]');
+  if (cursos.length === 1 && unico) unico.checked = true;
+  document.querySelectorAll('#modalAddUser .asig-paso').forEach(p => p.classList.remove('falta'));
+  estadoEnviar('normal');
+  elegirAlumno(null);                 // el campo oculto no se limpia con reset(); también refresca pasos y resumen
   if (addError) addError.style.display = 'none';
   cargarAlumnosDisponibles();
   modalAdd?.classList.add('visible');
@@ -614,55 +714,51 @@ modalAdd?.addEventListener('click', (e) => {
 
 formAdd?.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const btn = document.getElementById('btnSubmitAdd');
-  btn.disabled = true;
-  btn.textContent = 'Asignando…';
   if (addError) addError.style.display = 'none';
 
   const alumnoId = document.getElementById('addAlumnoSelect')?.value;
   const rutaId = document.getElementById('addCurso')?.value;
 
   if (!alumnoId) {
-    if (addError) {
-      addError.textContent = 'Selecciona un alumno';
-      addError.style.display = 'block';
-    }
-    btn.disabled = false;
-    btn.textContent = 'Asignar alumno';
+    errorAsig('Selecciona un alumno', document.getElementById('asigPasoAlumno'));
+    comboInput?.focus();
     return;
   }
   if (!rutaId) {
-    if (addError) {
-      addError.textContent = 'Selecciona un curso';
-      addError.style.display = 'block';
-    }
-    btn.disabled = false;
-    btn.textContent = 'Asignar alumno';
+    errorAsig('Selecciona un curso', document.getElementById('asigPasoCurso'));
+    cursosAsig?.querySelector('input[name="asigCurso"]')?.focus();
     return;
   }
 
-  const res = await fetch(`${API}/maestro/alumnos`, {
-    method: 'POST',
-    headers: hdrs(),
-    body: JSON.stringify({
-      alumno_id: parseInt(alumnoId),
-      ruta_id: parseInt(rutaId),
-    }),
-  });
-  const d = await res.json();
-  if (!res.ok) {
-    if (addError) {
-      addError.textContent = d.error || 'No se pudo asignar el alumno';
-      addError.style.display = 'block';
+  estadoEnviar('cargando');
+  try {
+    const res = await fetch(`${API}/maestro/alumnos`, {
+      method: 'POST',
+      headers: hdrs(),
+      body: JSON.stringify({
+        alumno_id: parseInt(alumnoId),
+        ruta_id: parseInt(rutaId),
+      }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      errorAsig(d.error || 'No se pudo asignar el alumno');
+      estadoEnviar('normal');
+      return;
     }
-  } else {
-    modalAdd?.classList.remove('visible');
-    toast('Alumno asignado correctamente');
+    // Confirmación breve en el botón y luego se cierra
+    estadoEnviar('hecho');
     cargarAlumnos();
     cargarCursos();
+    setTimeout(() => {
+      modalAdd?.classList.remove('visible');
+      toast('Alumno asignado correctamente');
+      estadoEnviar('normal');
+    }, 750);
+  } catch {
+    errorAsig('No se pudo conectar con el servidor. Intenta de nuevo.');
+    estadoEnviar('normal');
   }
-  btn.disabled = false;
-  btn.textContent = 'Asignar alumno';
 });
 
 /* ── CARGAR ACTIVIDAD DEL DOCENTE (POPOVER) ── */

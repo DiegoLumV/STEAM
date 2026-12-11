@@ -3,7 +3,8 @@ import { iniciarSesion, cerrarSesion, registrar, setCameraRef } from './telemetr
 import { checkTutorial, startTutorial } from './tutorial.js';
 import { iniciarAutoguardado, marcarSucio, cargar, serializarEscena, reiniciar, haySinGuardar, iniciarSyncMaestro, asegurarGuardado } from './guardado.js';
 import { MATERIALES } from './materiales.js';
-import { icono } from './iconos.js';   // iconos SVG (Css/iconos.css) en lugar de emojis
+import { icono } from './iconos.js';
+import { svgVistaTecho } from './techo-vista.js';   // vista previa isométrica del techo (solo SVG)   // iconos SVG (Css/iconos.css) en lugar de emojis
 // F2.1 / F2.2: clasificación pura de la colocación de una pieza (solo se importa; no se modifica).
 import { clasificarColocacion, buscarApoyo, limitesCaja, desplazamientoParaApoyar } from './manipulacion.js';
 // Cálculos puros extraídos (Fase 1). Las fórmulas originales quedan comentadas junto a cada uso.
@@ -3416,6 +3417,16 @@ function roofUpdate() {
 }
 
 function renderRoofPreview(w, d, h, shape, matKey) {
+  // Dibujo isométrico con cumbrera, sombreado, textura del material y cotas (techo-vista.js).
+  const svg = document.getElementById('roof-svg');
+  if (!svg) return;
+  const matConfig = ROOF_MATERIALS[matKey] || ROOF_MATERIALS.teja;
+  const nombres = { plano: 'Plano', dos_aguas: 'Dos Aguas', cuatro_aguas: 'Cuatro Aguas', una_agua: 'Una Agua' };
+  const rotulo = `${nombres[shape] || ''}: ${w.toFixed(1)} × ${d.toFixed(1)} m` + (shape !== 'plano' ? ` · H: ${h.toFixed(1)} m` : '');
+  const { viewBox, contenido } = svgVistaTecho({ w, d, h, forma: shape, color: matConfig.colorHex, mat: matKey, rotulo });
+  svg.setAttribute('viewBox', viewBox);
+  svg.innerHTML = contenido;
+  /* Dibujo original (respaldo):
   const svg = document.getElementById('roof-svg');
   if (!svg) return;
   const matConfig = ROOF_MATERIALS[matKey] || ROOF_MATERIALS.teja;
@@ -3484,6 +3495,7 @@ function renderRoofPreview(w, d, h, shape, matKey) {
   }
 
   svg.innerHTML = svgContent;
+*/
 }
 
 // ── Geometría 3D de Techos ────────────────────────────────────────────────

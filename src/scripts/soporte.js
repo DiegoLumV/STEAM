@@ -58,12 +58,35 @@ function iniciar() {
   let cargado = false;
   const subTexto = sub.querySelector('.sp-sub-texto');
 
+  /* Alertas: icono según el tipo, botón para cerrar y barra de tiempo (se pausa al pasar el ratón).
+     Se cierra sola cuando la barra termina su animación. */
+  const ICO_AVISO = {
+    error: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 8v5M12 16h.01',
+    ok: 'M22 11.1V12a10 10 0 1 1-5.9-9.1M22 4 12 14l-3-3',
+    info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01',
+  };
+  let avisoN = 0;
+  function ocultarAviso(n) {
+    if (n !== avisoN || aviso.hidden) return;
+    aviso.classList.add('sale');
+    setTimeout(() => { if (n === avisoN) { aviso.hidden = true; aviso.classList.remove('sale'); } }, 200);
+  }
   function avisar(texto, tipo = 'error') {
-    aviso.textContent = texto;
+    const n = ++avisoN;
+    const ico = el('span', 'sp-aviso-ico');
+    ico.append(svg(ICO_AVISO[tipo] || ICO_AVISO.info));
+    const cerrar = el('button', 'sp-aviso-cerrar');
+    cerrar.type = 'button';
+    cerrar.setAttribute('aria-label', 'Cerrar aviso');
+    cerrar.append(svg(ICONOS.cerrar));
+    cerrar.addEventListener('click', () => ocultarAviso(n));
+    const barra = el('span', 'sp-aviso-barra');
+    barra.style.animationDuration = `${tipo === 'error' ? 6500 : 4500}ms`;
+    barra.addEventListener('animationend', () => ocultarAviso(n));
+    aviso.replaceChildren(ico, el('span', 'sp-aviso-texto', texto), cerrar, barra);
     aviso.className = `sp-aviso ${tipo}`;
     aviso.hidden = false;
-    clearTimeout(avisar.t);
-    avisar.t = setTimeout(() => { aviso.hidden = true; }, 4500);
+    aviso.style.animation = 'none'; void aviso.offsetWidth; aviso.style.animation = '';   // repite la entrada
   }
 
   function pintarGlobo() {
@@ -113,25 +136,74 @@ function iniciar() {
     panel.dataset.vista = nueva;
     atras.hidden = nueva === 'lista';
     if (nueva === 'lista') { titulo.textContent = 'Soporte técnico'; subTexto.textContent = 'Te respondemos aquí mismo'; pintarLista(); cargarTickets(); }
-    if (nueva === 'nuevo') pintarNuevo();
+    if (nueva === 'nuevo') pintarNuevo(datos);
     if (nueva === 'chat') abrirChat(datos);
   }
 
   /* ───────── Vista: lista ───────── */
   function pintarError(msg) {
     const caja = el('div', 'sp-vacio error');
-    const btn = el('button', 'sp-btn sp-btn-suave', 'Reintentar');
+    const btn = el('button', 'sp-btn sp-btn-suave');
     btn.type = 'button';
+    btn.append(svg('M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5', 'sp-giro'), document.createTextNode('Reintentar'));
     btn.addEventListener('click', () => { pintarLista(true); cargarTickets(); });
-    caja.append(el('strong', null, 'No pudimos cargar tus reportes'), el('span', null, msg), btn);
+    caja.append(svg(ICO_AVISO.error, 'sp-vacio-ico'), el('strong', null, 'No pudimos cargar tus reportes'), el('span', null, msg), btn);
     cuerpo.replaceChildren(caja);
+  }
+
+  // Ilustración del estado vacío: tu mensaje y la respuesta de soporte «escribiendo…»
+  function ilustracionVacia() {
+    const caja = el('div', 'sp-ilus');
+    caja.setAttribute('aria-hidden', 'true');
+    caja.innerHTML = `
+      <svg viewBox="0 0 170 104">
+        <circle class="sp-ilus-fondo" cx="85" cy="54" r="48"/>
+        <g class="sp-ilus-b1">
+          <path class="sp-ilus-tu" d="M22 14h80a14 14 0 0 1 14 14v12a14 14 0 0 1-14 14H40l-12 9v-9h-6A14 14 0 0 1 8 40V28a14 14 0 0 1 14-14z"/>
+          <path class="sp-ilus-linea" d="M24 30h62M24 40h40"/>
+        </g>
+        <g class="sp-ilus-b2">
+          <path class="sp-ilus-sop" d="M68 52h80a14 14 0 0 1 14 14v10a14 14 0 0 1-14 14h-6v9l-12-9H68a14 14 0 0 1-14-14V66a14 14 0 0 1 14-14z"/>
+          <circle class="sp-ilus-punto" cx="92" cy="71" r="4"/><circle class="sp-ilus-punto" cx="108" cy="71" r="4"/><circle class="sp-ilus-punto" cx="124" cy="71" r="4"/>
+        </g>
+        <path class="sp-ilus-chispa" d="M150 18v10M145 23h10"/>
+      </svg>`;
+    return caja;
+  }
+
+  // Atajos por tema: abren el formulario con la categoría ya elegida
+  const CORTO = { acceso: 'Mi cuenta', simulador: 'Simulador', lecciones: 'Lecciones', entregas: 'Entregas', sugerencia: 'Una idea', otro: 'Otra cosa' };
+  function atajosCategorias() {
+    const caja = el('div', 'sp-atajos');
+    caja.append(el('span', 'sp-atajos-titulo', '¿Sobre qué es?'));
+    const rejilla = el('div', 'sp-atajos-rejilla');
+    Object.entries(CATEGORIAS).forEach(([clave, c], i) => {
+      const b = el('button', `sp-atajo c-${clave}`);
+      b.type = 'button';
+      b.style.setProperty('--i', i);
+      b.title = c.texto;
+      b.setAttribute('aria-label', `Reportar: ${c.texto}`);
+      const ico = el('span', 'sp-atajo-ico');
+      ico.append(svg(c.icono));
+      b.append(ico, el('span', null, CORTO[clave] || c.texto));
+      b.addEventListener('click', () => irA('nuevo', clave));
+      rejilla.append(b);
+    });
+    caja.append(rejilla);
+    return caja;
   }
 
   function pintarLista(forzarCarga = false) {
     const frag = document.createDocumentFragment();
     const intro = el('div', 'sp-intro');
-    intro.append(el('strong', null, '¿Algo no funciona?'), el('span', null, 'Cuéntanos qué pasó y lo resolvemos contigo. Puedes adjuntar una captura.'));
-    const nuevo = el('button', 'sp-btn sp-btn-principal sp-enfoque');
+    const introCab = el('div', 'sp-intro-cab');
+    const introIco = el('span', 'sp-intro-ico');
+    introIco.append(svg('M3 14v-2a9 9 0 0 1 18 0v2M21 14v3a2 2 0 0 1-2 2h-1v-7h3zM3 14v3a2 2 0 0 0 2 2h1v-7H3zM18 19a3 3 0 0 1-3 3h-2'));
+    const introTxt = el('div', 'sp-intro-txt');
+    introTxt.append(el('strong', null, '¿Algo no funciona?'), el('span', null, 'Cuéntanos qué pasó y lo resolvemos contigo. Puedes adjuntar una captura.'));
+    introCab.append(introIco, introTxt);
+    intro.append(introCab);
+    const nuevo = el('button', 'sp-btn sp-btn-principal sp-enfoque sp-btn-nuevo');
     nuevo.type = 'button';
     nuevo.append(svg('M12 5v14M5 12h14'), document.createTextNode('Reportar un problema'));
     nuevo.addEventListener('click', () => irA('nuevo'));
@@ -143,9 +215,9 @@ function iniciar() {
       for (let i = 0; i < 3; i++) esq.append(el('div', 'sp-ticket sp-esqueleto'));
       frag.append(esq);
     } else if (!tickets.length) {
-      const vacio = el('div', 'sp-vacio');
-      vacio.append(svg(ICONOS.salvavidas), el('strong', null, 'Aún no tienes reportes'), el('span', null, 'Cuando envíes uno, aquí verás su estado y las respuestas.'));
-      frag.append(vacio);
+      const vacio = el('div', 'sp-vacio sp-vacio-ilus');
+      vacio.append(ilustracionVacia(), el('strong', null, 'Aún no tienes reportes'), el('span', null, 'Cuando envíes uno, aquí verás su estado y las respuestas.'));
+      frag.append(vacio, atajosCategorias());
     } else {
       frag.append(el('h3', 'sp-seccion', 'Mis reportes'));
       const lista = el('div', 'sp-lista');
@@ -179,43 +251,114 @@ function iniciar() {
   }
 
   /* ───────── Vista: nuevo reporte ───────── */
-  function pintarNuevo() {
+  function pintarNuevo(catInicial) {
     titulo.textContent = 'Nuevo reporte';
     subTexto.textContent = 'Entre más detalles, más rápido lo resolvemos';
     const form = el('form', 'sp-form');
     form.noValidate = true;
 
+    // Progreso: 1 tema · 2 descripción · 3 captura (opcional). Se marca cada paso al completarlo.
+    const PASOS = [
+      { texto: 'Tema', icono: 'M4 6h16M4 12h10M4 18h7' },
+      { texto: 'Detalles', icono: 'M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z' },
+      { texto: 'Captura', icono: 'M3 7h3l2-3h8l2 3h3v13H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z' },
+    ];
+    const prog = el('ol', 'sp-prog');
+    prog.setAttribute('aria-label', 'Progreso del reporte');
+    const pasosEl = PASOS.map((p) => {
+      const li = el('li', 'sp-prog-paso');
+      const ico = el('span', 'sp-prog-ico');
+      ico.append(svg(p.icono), svg(ICONOS.check, 'sp-prog-ok'));
+      li.append(ico, el('span', 'sp-prog-txt', p.texto));
+      prog.append(li);
+      return li;
+    });
+    const progBarra = el('span', 'sp-prog-barra');
+    progBarra.append(el('i'));
+    prog.append(progBarra);
+
     const g1 = el('fieldset', 'sp-campo');
-    g1.append(el('legend', null, '¿De qué trata?'));
+    const leyenda = el('legend', 'sp-leyenda');
+    leyenda.append(el('span', 'sp-num', '1'), document.createTextNode('¿De qué trata?'));
+    g1.append(leyenda);
     const cats = el('div', 'sp-categorias');
     Object.entries(CATEGORIAS).forEach(([clave, c], i) => {
       const lab = el('label', `sp-cat c-${clave}`);
       const r = el('input');
       Object.assign(r, { type: 'radio', name: 'categoria', value: clave });
-      if (i === 0) r.classList.add('sp-enfoque');
-      lab.append(r, svg(c.icono), el('span', null, c.texto));
+      if (clave === catInicial) r.checked = true;
+      else if (i === 0 && !CATEGORIAS[catInicial]) r.classList.add('sp-enfoque');
+      const ico = el('span', 'sp-cat-ico');
+      ico.append(svg(c.icono));
+      const marca = el('span', 'sp-cat-marca');
+      marca.append(svg(ICONOS.check));
+      lab.append(r, ico, el('span', 'sp-cat-txt', c.texto), marca);
       cats.append(lab);
     });
     g1.append(cats);
 
     const g2 = el('div', 'sp-campo');
-    const lbl = el('label', null, 'Describe el problema');
+    const lbl = el('label', 'sp-leyenda');
     lbl.htmlFor = 'spDescripcion';
+    lbl.append(el('span', 'sp-num', '2'), document.createTextNode('Describe el problema'));
+    // Ideas para empezar: dependen del tema elegido; al tocar una se escribe en la descripción
+    const IDEAS = {
+      acceso: ['No puedo entrar a mi cuenta', 'Olvidé mi contraseña', 'Se cierra mi sesión sola'],
+      simulador: ['El simulador 3D no carga', 'Se traba o va muy lento', 'No se guardó mi avance'],
+      lecciones: ['Una lección no avanza', 'Perdí mi progreso', 'Mi respuesta no cuenta'],
+      entregas: ['No puedo entregar mi proyecto', 'No veo mi calificación', 'Mi nota parece incorrecta'],
+      sugerencia: ['Me gustaría que se pudiera', 'Sería útil tener'],
+      otro: ['Tengo una duda sobre'],
+    };
+    const ideas = el('div', 'sp-ideas');
+    ideas.setAttribute('aria-label', 'Ideas para empezar');
     const area = el('textarea', 'sp-area');
     Object.assign(area, { id: 'spDescripcion', rows: 5, maxLength: LIMITES.DESC_MAX, placeholder: '¿Qué estabas haciendo? ¿Qué esperabas que pasara y qué pasó? ¿Sale algún mensaje de error?' });
+    const pintarIdeas = (clave) => {
+      ideas.replaceChildren();
+      (IDEAS[clave] || []).forEach((txt, i) => {
+        const b = el('button', 'sp-idea');
+        b.type = 'button';
+        b.style.setProperty('--i', i);
+        b.append(svg('M12 5v14M5 12h14'), el('span', null, txt));
+        b.addEventListener('click', () => {
+          const actual = area.value.trim();
+          area.value = actual ? `${actual}${/[.!?:]$/.test(actual) ? '' : '.'} ${txt}` : `${txt}: `;
+          area.focus();
+          area.setSelectionRange(area.value.length, area.value.length);
+          area.dispatchEvent(new Event('input'));
+        });
+        ideas.append(b);
+      });
+      ideas.hidden = !ideas.childElementCount;
+    };
+    const medidor = el('span', 'sp-medidor');
+    medidor.append(el('i'));
     const pie = el('div', 'sp-area-pie');
     const ayuda = el('span', 'sp-area-ayuda');
     const cuenta = el('span', 'sp-area-cuenta');
     pie.append(ayuda, cuenta);
-    g2.append(lbl, area, pie);
+    g2.append(lbl, ideas, area, medidor, pie);
 
     // Captura opcional
     const g3 = el('div', 'sp-campo');
-    g3.append(el('span', 'sp-etiqueta', 'Captura o video (opcional)'));
+    const etq = el('span', 'sp-etiqueta sp-leyenda');
+    etq.append(el('span', 'sp-num', '3'), document.createTextNode('Captura o video'), el('small', 'sp-opcional', 'Opcional'));
+    g3.append(etq);
     const zona = el('button', 'sp-zona');
     zona.type = 'button';
     const zonaVacia = el('span', 'sp-zona-vacia');
-    zonaVacia.append(svg('M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12'), el('span', null, 'Elige, arrastra o pega (Ctrl+V) una imagen o PDF (20 MB) o un video que muestre el problema (25 MB)'));
+    const zonaIco = el('span', 'sp-zona-ico');
+    zonaIco.append(svg('M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12'));
+    const zonaTxt = el('span', 'sp-zona-txt');
+    const tipos = el('span', 'sp-zona-tipos');
+    [['Imagen', 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15.5 9.5h.01'], ['PDF', ICONOS.pdf], ['Video', ICONOS.video]].forEach(([t, d]) => {
+      const chip = el('span', 'sp-zona-tipo');
+      chip.append(svg(d), document.createTextNode(t));
+      tipos.append(chip);
+    });
+    zonaTxt.append(el('strong', null, 'Arrastra, pega (Ctrl+V) o elige un archivo'), el('small', null, 'Imagen o PDF hasta 20 MB · video hasta 25 MB'), tipos);
+    zonaVacia.append(zonaIco, zonaTxt);
     zona.append(zonaVacia);
     const entrada = el('input');
     Object.assign(entrada, { type: 'file', accept: TIPOS_OK.join(','), hidden: true });
@@ -249,11 +392,12 @@ function iniciar() {
       quitar.tabIndex = 0;
       quitar.setAttribute('aria-label', 'Quitar captura');
       quitar.append(svg(ICONOS.cerrar));
-      const sacar = (e) => { e.stopPropagation(); captura = null; zona.classList.remove('con-archivo'); zona.replaceChildren(zonaVacia); };
+      const sacar = (e) => { e.stopPropagation(); captura = null; zona.classList.remove('con-archivo'); zona.replaceChildren(zonaVacia); revisar(); };
       quitar.addEventListener('click', sacar);
       quitar.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sacar(e); } });
       vistaPrevia.append(datos, quitar);
       zona.replaceChildren(vistaPrevia);
+      revisar();
     };
     zona.addEventListener('click', () => entrada.click());
     entrada.addEventListener('change', () => { if (entrada.files[0]) ponerCaptura(entrada.files[0]); entrada.value = ''; });
@@ -265,17 +409,35 @@ function iniciar() {
     const enviar = el('button', 'sp-btn sp-btn-principal sp-btn-ancho');
     enviar.type = 'submit';
     enviar.append(svg(ICONOS.enviar), el('span', null, 'Enviar reporte'));
-    form.append(g1, g2, g3, enviar);
+    form.append(prog, g1, g2, g3, enviar);
     cuerpo.replaceChildren(form);
 
-    const revisar = () => {
+    // Revisa todo el formulario: pasos hechos, medidor de caracteres, ideas del tema y botón listo
+    function revisar() {
       const n = area.value.trim().length;
+      const cat = form.querySelector('input[name="categoria"]:checked')?.value;
+      const descOk = n >= LIMITES.DESC_MIN;
       cuenta.textContent = `${area.value.length}/${LIMITES.DESC_MAX}`;
-      ayuda.textContent = n && n < LIMITES.DESC_MIN ? `Faltan ${LIMITES.DESC_MIN - n} caracteres` : '';
-      ayuda.className = `sp-area-ayuda${n && n < LIMITES.DESC_MIN ? ' aviso' : ''}`;
-    };
+      ayuda.replaceChildren();
+      if (descOk) ayuda.append(svg(ICONOS.check), document.createTextNode('¡Bien! Ya se entiende'));
+      else if (n) ayuda.append(document.createTextNode(`Faltan ${LIMITES.DESC_MIN - n} ${LIMITES.DESC_MIN - n === 1 ? 'carácter' : 'caracteres'}`));
+      ayuda.className = `sp-area-ayuda${descOk ? ' ok' : n ? ' aviso' : ''}`;
+      medidor.firstChild.style.width = `${Math.min(100, (n / LIMITES.DESC_MIN) * 100)}%`;
+      medidor.classList.toggle('ok', descOk);
+      const hechos = [!!cat, descOk, !!captura];
+      pasosEl.forEach((li, i) => li.classList.toggle('hecho', hechos[i]));
+      progBarra.firstChild.style.width = `${(hechos.filter(Boolean).length / 3) * 100}%`;
+      g1.classList.toggle('hecho', !!cat);
+      g2.classList.toggle('hecho', descOk);
+      g3.classList.toggle('hecho', !!captura);
+      enviar.classList.toggle('listo', !!cat && descOk);
+      if (cat !== revisar.cat) { revisar.cat = cat; pintarIdeas(cat); }
+    }
     area.addEventListener('input', revisar);
+    cats.addEventListener('change', revisar);
     revisar();
+    // Si llegó desde un atajo, la categoría ya está elegida: se empieza escribiendo
+    if (CATEGORIAS[catInicial]) setTimeout(() => area.focus(), 60);
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
