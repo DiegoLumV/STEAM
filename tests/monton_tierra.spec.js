@@ -54,12 +54,12 @@ test('M1 · al excavar el montón de tierra aparece (una sola malla, visible y h
 });
 
 // ── M2 · desaparece al avanzar y la excavación se conserva ───────────────────
-test('M2 · al avanzar a otra función (Calcular Área) el montón desaparece y la excavación, sus datos y el progreso se conservan', async ({ page }) => {
+test('M2 · al avanzar a otra función (Plano) el montón desaparece y la excavación, sus datos y el progreso se conservan', async ({ page }) => {
   const reg = await abrirSimulador(page);
   await excavar(page);
   const antes = await excavacionIntacta(page);
   expect(await hayMontonEnPantalla(page)).toBe(true);
-  await page.click('#btnMatematicas');                                 // siguiente función
+  await page.click('#btnPlano');                                       // siguiente función
   await expect.poll(() => hayMontonEnPantalla(page)).toBe(false);
   const despues = await excavacionIntacta(page);
   expect(despues).toEqual(antes);                                      // fosa, terreno, datos y progreso idénticos
@@ -72,10 +72,10 @@ test('M2 · al avanzar a otra función (Calcular Área) el montón desaparece y 
 test('M3 · tras avanzar, el montón no reaparece al seguir usando otras funciones ni al cerrar sus modales', async ({ page }) => {
   const reg = await abrirSimulador(page);
   await excavar(page);
-  await page.click('#btnMatematicas');
+  await page.click('#btnPlano');
   await expect.poll(() => hayMontonEnPantalla(page)).toBe(false);
-  await page.evaluate(() => window.closeMatematicasModal?.());
-  await page.click('#btnPlano');                                       // otra función
+  await page.click('#plano-cerrar');
+  await page.click('#btnConcreto');                                    // otra función
   await page.waitForTimeout(500);
   expect(await hayMontonEnPantalla(page)).toBe(false);
   expect((await monton(page)).n).toBe(1);
@@ -101,9 +101,9 @@ test('M4 · pulsar una función todavía bloqueada (Construir) no oculta el mont
 test('M5 · al regresar a la excavación el montón se ve solo en esa etapa; sin duplicados y se oculta de nuevo al salir', async ({ page }) => {
   const reg = await abrirSimulador(page);
   await excavar(page);
-  await page.click('#btnMatematicas');
+  await page.click('#btnPlano');
   await expect.poll(() => hayMontonEnPantalla(page)).toBe(false);
-  await page.evaluate(() => window.closeMatematicasModal?.());
+  await page.click('#plano-cerrar');
   const guardada = await excavacionIntacta(page);
 
   await abrirModal(page);                                              // regresa a la etapa: se ve
@@ -119,7 +119,7 @@ test('M5 · al regresar a la excavación el montón se ve solo en esa etapa; sin
   expect(await monton(page)).toEqual({ n: 1, habilitado: [true], visible: [true] });   // una sola malla, visible
   expect((await resumen(page)).excavacion).toMatchObject({ largo: 10, ancho: 6, profundidad: 1.5, volumen: 90, activa: true });
 
-  await page.click('#btnMatematicas');                                 // vuelve a avanzar
+  await page.click('#btnPlano');                                       // vuelve a avanzar
   await expect.poll(() => hayMontonEnPantalla(page)).toBe(false);
   expect((await monton(page)).n).toBe(1);
   expect(errores(reg)).toEqual([]);

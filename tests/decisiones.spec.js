@@ -140,7 +140,7 @@ test('D2b · el botón Ayuda sigue abriendo y cerrando el panel de soporte', asy
   await expect(panel).toBeHidden();
 });
 
-test('D2c · modal de tiempo del MAESTRO con clic real: abre desde la tabla, muestra los 3 tiempos y sus botones responden', async ({ page }) => {
+test('D2c · modal del alumno del MAESTRO con clic real: abre desde la tabla, ya no muestra el tiempo (14 dic, act. 13) y sus botones responden', async ({ page }) => {
   const ctx = await abrir(page, 'maestro', { ancho: 1100 });
   await page.evaluate(() => window.switchTab('tab-alumnos'));
   const boton = page.locator('#alumnosTableBody [data-accion="detalle-alumno"][data-id="11"]');
@@ -148,9 +148,8 @@ test('D2c · modal de tiempo del MAESTRO con clic real: abre desde la tabla, mue
 
   await boton.click();                                               // clic REAL (antes lo tapaba el panel de soporte)
   await expect(modal).toHaveClass(/visible/);
-  await expect(modal.locator('.tm-item[data-campo="teoria"] .tm-valor')).toHaveText('2h 15min');
-  await expect(modal.locator('.tm-item[data-campo="simulador"] .tm-valor')).toHaveText('1h 0min');
-  await expect(modal.locator('.tm-item[data-campo="total"] .tm-valor')).toHaveText('3h 15min');
+  await expect(modal.locator('.tm-item')).toHaveCount(0);           // act. 13: el tiempo (teoría / simulador / total) ya no se ve en este modal
+  await expect(modal.locator('#alTiempo')).toHaveCount(0);
 
   await modal.locator('#btnCancelarAlumno').click();
   await expect(modal).not.toHaveClass(/visible/);
@@ -163,16 +162,16 @@ test('D2c · modal de tiempo del MAESTRO con clic real: abre desde la tabla, mue
   await boton.click();
   await modal.locator('#btnCloseAlumno').click();
   await expect(modal).not.toHaveClass(/visible/);
-  expect(ctx.tiempoPedidos.length).toBeGreaterThanOrEqual(3);
+  expect(ctx.tiempoPedidos).toEqual([]);                            // y el modal ya no pide el tiempo del alumno al servidor
   expect(ctx.errores).toEqual([]);
 });
 
-test('D2c2 · captura: el modal de tiempo del maestro abierto con clic real', async ({ page }) => {
+test('D2c2 · captura: el modal del alumno del maestro abierto con clic real (sin bloque de tiempo, act. 13)', async ({ page }) => {
   await abrir(page, 'maestro');
   await page.evaluate(() => window.switchTab('tab-alumnos'));
   await page.locator('#alumnosTableBody [data-accion="detalle-alumno"][data-id="11"]').click();
   await expect(page.locator('#modalAlumno')).toHaveClass(/visible/);
-  await expect(page.locator('#modalAlumno .tm-item[data-campo="total"] .tm-valor')).toHaveText('3h 15min');
+  await expect(page.locator('#modalAlumno .tm-item')).toHaveCount(0);
   await captura(page, 'decision2_modal_tiempo_clic_real');
 });
 

@@ -1,7 +1,7 @@
 // Interfaz del simulador (sandbox.html): mejoras de presentación que SOLO LEEN el estado de casa.js.
 // No cambian la lógica, el guardado ni Babylon.js. Estilos en Css/casa-vista.css.
 //
-// 1) Barra de etapas: los botones de la barra superior (Calcular Área → Excavación → Crear Concreto → Construir →
+// 1) Barra de etapas: los botones de la barra superior (Excavación → Crear Concreto → Construir →
 //    Programar) muestran su número, un ✓ al completarse y resaltan la etapa que sigue. El avance se lee de
 //    window.steamEtapas() (casa.js), que devuelve una copia de solo lectura. Excavación es opcional (construcción libre).
 // 2) Ficha de cada material: al pasar el mouse por el panel «Materiales» aparece una tarjeta con su medida en el
@@ -9,12 +9,12 @@
 //    resistencia la de materiales.js; si cambian allá, hay que actualizar FICHAS aquí.
 import { MATERIALES } from './materiales.js';
 
+// 14 dic: Calcular Área salió de la ruta (ahora es opcional y se abre desde el Plano), así que la ruta tiene 4 etapas.
 const ETAPAS = [
-  { id: 'btnMatematicas', n: 1, nombre: 'Calcular área', hecho: e => e.area },
-  { id: 'btnExcavacion', n: 2, nombre: 'Excavación', hecho: e => e.excavacion, opcional: true },
-  { id: 'btnStorm', n: 3, nombre: 'Crear concreto', hecho: e => e.concreto },
-  { id: 'btnWall', n: 4, nombre: 'Construir', hecho: e => e.paredes >= 4, avance: e => `${Math.min(e.paredes, 4)} de 4 paredes` },
-  { id: 'btnProgramar', n: 5, nombre: 'Programar', hecho: e => e.programa },
+  { id: 'btnExcavacion', n: 1, nombre: 'Excavación', hecho: e => e.excavacion, opcional: true },
+  { id: 'btnStorm', n: 2, nombre: 'Crear concreto', hecho: e => e.concreto },
+  { id: 'btnWall', n: 3, nombre: 'Construir', hecho: e => e.paredes >= 4, avance: e => `${Math.min(e.paredes, 4)} de 4 paredes` },
+  { id: 'btnProgramar', n: 4, nombre: 'Programar', hecho: e => e.programa },
 ];
 
 let ultimaFirma = '';

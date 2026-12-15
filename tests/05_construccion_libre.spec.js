@@ -52,10 +52,10 @@ test('F3-A modo normal: sin ?libre=1 no hay interruptor y los bloqueos siguen ig
   const reg = await abrir(page);
   await expect(page.locator('#btnLibre')).toBeHidden();
   const b = await botones(page);
-  expect(b.btnConcreto.disabled && b.btnWall.disabled && b.btnProgramar.disabled).toBe(true);
-  // Los modales siguen bloqueados aunque se invoquen directamente
-  await page.evaluate(() => { openConcretoModal(); openWallBuilder(); openProgramar(); });
-  expect(await overlayAbierto(page, 'concreto-overlay')).toBe(false);
+  expect(b.btnWall.disabled && b.btnProgramar.disabled).toBe(true);
+  expect(b.btnConcreto.disabled).toBe(false);                              // 14 dic (act. 2): Crear Concreto ya no exige Calcular Área
+  // Construir y Programar siguen bloqueados aunque se invoquen directamente
+  await page.evaluate(() => { openWallBuilder(); openProgramar(); });
   expect(await overlayAbierto(page, 'wall-overlay')).toBe(false);
   expect(await overlayAbierto(page, 'prog-overlay')).toBe(false);
   // Esperar al temporizador de 500 ms: nada cambia
@@ -70,7 +70,8 @@ test('F3-A2 con ?libre=1 el interruptor aparece, arranca en OFF y no cambia nada
   await expect(sw).toBeVisible();
   await expect(sw).toContainText('OFF');
   const b = await botones(page);
-  expect(b.btnConcreto.disabled && b.btnWall.disabled && b.btnProgramar.disabled).toBe(true);
+  expect(b.btnWall.disabled && b.btnProgramar.disabled).toBe(true);
+  expect(b.btnConcreto.disabled).toBe(false);                              // 14 dic (act. 2)
   expect(reg.errores).toEqual([]);
 });
 
@@ -110,8 +111,9 @@ test('F3-B modo libre: habilita herramientas, el temporizador no las vuelve a bl
   await expect(sw).toContainText('OFF');
   expect(await botones(page)).toEqual(inicial);
   await page.evaluate(() => { openWallBuilder(); openConcretoModal(); });
-  expect(await overlayAbierto(page, 'wall-overlay')).toBe(false);
-  expect(await overlayAbierto(page, 'concreto-overlay')).toBe(false);
+  expect(await overlayAbierto(page, 'wall-overlay')).toBe(false);          // Construir sigue bloqueado
+  expect(await overlayAbierto(page, 'concreto-overlay')).toBe(true);       // 14 dic (act. 2): Crear Concreto ya no depende de Calcular Área
+  await cerrar(page, 'concreto-overlay');
   await sw.click();
   b = await botones(page);
   expect(b.btnConcreto.disabled || b.btnWall.disabled).toBe(false);

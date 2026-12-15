@@ -538,7 +538,7 @@
     </div>
   </div>
 
-  <!-- MODAL: DETALLE Y CALIFICACIÓN DEL ALUMNO (con su tiempo en teoría y en simulación; scripts/maestro.js y scripts/tiempo-alumno.js) -->
+  <!-- MODAL: DETALLE Y CALIFICACIÓN DEL ALUMNO (scripts/maestro.js). El tiempo del alumno ya no se muestra aquí (14 dic, act. 13). -->
   <div class="modal-overlay" id="modalAlumno" role="dialog" aria-modal="true" aria-labelledby="alNombre">
     <div class="modal-box">
       <button type="button" class="modal-close" id="btnCloseAlumno" aria-label="Cerrar">&times;</button>
@@ -549,10 +549,6 @@
         <div><dt>Avance</dt><dd id="alAvance">—</dd></div>
         <div><dt>Entrega</dt><dd id="alEntrega">—</dd></div>
       </dl>
-      <div class="tm-seccion">
-        <h4 class="tm-titulo">Tiempo del alumno</h4>
-        <div id="alTiempo" aria-live="polite"></div>
-      </div>
       <form id="formCalifAlumno" autocomplete="off" novalidate>
         <div class="form-field">
           <label for="alNota">Calificación (0-100)</label>

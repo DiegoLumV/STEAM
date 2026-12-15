@@ -73,6 +73,8 @@ async function abrirEditor(page) {
   await page.click('#btnPlano');
   await expect(overlay(page)).toHaveClass(/open/);
   await expect.poll(async () => (await plano(page)).abierto).toBe(true);
+  // 14 dic (act. 7): sin suelo elegido no se dibuja; estas pruebas parten de un plano con el suelo ya elegido
+  if ((await page.locator('#plano-suelo').inputValue()) === '') await page.selectOption('#plano-suelo', 'tierra_vegetal');
 }
 async function clic(page, x, z) {
   const p = await pantalla(page, x, z);

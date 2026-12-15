@@ -41,7 +41,7 @@ function calcularObjetivos(estado) {
   const cuenta = f => objetos.filter(f).length;
   // Estos son los mismos requerimientos mostrados en el frontend.
   return [
-    { clave: 'paredes',  label: 'Paredes',  actual: cuenta(o => o.type === 'wall_block' || o.type === 'wall_madera'), requerido: 5 },
+    { clave: 'paredes',  label: 'Paredes',  actual: cuenta(o => o.type === 'wall_block' || o.type === 'wall_madera' || o.type === 'wall_lamina'), requerido: 5 },   // act. 11 (14 dic): la lámina también es pared
     { clave: 'puertas',  label: 'Puertas',  actual: cuenta(o => o.type === 'puerta'),  requerido: 2 },
     { clave: 'ventanas', label: 'Ventanas', actual: cuenta(o => o.type === 'ventana'), requerido: 3 },
   ].map(o => ({ ...o, completo: o.actual >= o.requerido }));
@@ -95,7 +95,13 @@ router.get('/dashboard', async (req, res) => {
 
     const [actividad, promedioGeneral] = await Promise.all([
       query(
-        `SELECT tipo_accion, creado_en FROM registro_actividad
+        // «agregado_a_curso» (el maestro lo agregó a un curso, act. 10) lleva su detalle para mostrar el aviso con acceso al proyecto;
+        // se entregan solo curso, proyecto y ruta (no el id del maestro). El detalle de cualquier otro evento no se expone.
+        `SELECT tipo_accion, creado_en,
+                CASE WHEN tipo_accion = 'agregado_a_curso'
+                     THEN jsonb_build_object('curso', detalle->'curso', 'proyecto_id', detalle->'proyecto_id', 'ruta_id', detalle->'ruta_id')
+                END AS detalle
+           FROM registro_actividad
           WHERE usuario_id = $1 ORDER BY creado_en DESC LIMIT 12`,
         [req.user.id]
       ),

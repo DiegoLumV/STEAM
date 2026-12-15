@@ -7,7 +7,7 @@ import { icono } from './iconos.js';   // iconos SVG (Css/iconos.css) en lugar d
 // F2.1 / F2.2: clasificación pura de la colocación de una pieza (solo se importa; no se modifica).
 import { clasificarColocacion, buscarApoyo, limitesCaja, desplazamientoParaApoyar } from './manipulacion.js';
 // Cálculos puros extraídos (Fase 1). Las fórmulas originales quedan comentadas junto a cada uso.
-import { calcularAreaTecho, calcularExcavacion, redondearCentesimas, calcularPiezasMuro, calcularDimensionesMuro, sumarAreaPisos, calcularCoberturaPiso, calcularTotalConcreto, porcentajeBarra, calcularDimensionCubierta, validarMezclaConcretoLibre, convertirCantidadConcreto, COMPONENTES_CONCRETO } from './calculos.js';
+import { calcularAreaTecho, calcularExcavacion, redondearCentesimas, calcularPiezasMuro, calcularDimensionesMuro, disponerBloquesPared, sumarAreaPisos, calcularCoberturaPiso, calcularTotalConcreto, porcentajeBarra, calcularDimensionCubierta, validarMezclaConcretoLibre, convertirCantidadConcreto, COMPONENTES_CONCRETO } from './calculos.js';
 // F3: suelo y volqueta de la excavación. Funciones puras en calculos.js; los datos (A.1, volqueta) vienen de referencia.js (solo lectura).
 import { volumenSuelto, viajesVolqueta, factorBancoSuelto, SUELO_POR_DEFECTO, PORCENTAJE_RETIRO_POR_DEFECTO } from './calculos.js';
 import { A1_FACTORES_SUELO, PARAMETROS } from './referencia.js';
@@ -15,7 +15,7 @@ import { A1_FACTORES_SUELO, PARAMETROS } from './referencia.js';
 import {
   distancia, normalizarRectangulo, ajustarARejilla, formatearCota, zoomEnPunto, escalaBasePlano, mundoAPantalla, pantallaAMundo,
   moverElemento, anclaElemento, cotasElemento, elementoEn, planoVacio, sanearPlano,
-  PLANO_MAX_ELEMENTOS, PLANO_MAX_COORDENADA, PLANO_LOTE_MIN, PLANO_LOTE_MAX, PLANO_PASOS_REJILLA, PLANO_PASO_DEFECTO,
+  PLANO_MAX_ELEMENTOS, PLANO_MAX_COORDENADA, PLANO_LOTE_MIN, PLANO_LOTE_EDITABLE_MAX, PLANO_PASOS_REJILLA, PLANO_PASO_DEFECTO,
 } from './calculos.js';
 // F4b: habitaciones libres con nombre en el editor del plano (funciones puras de calculos.js).
 import {
@@ -29,18 +29,8 @@ import {
   longitudPared, vanoCabeEnPared, segmentoVano, posicionEnPared, paredMasCercana, vanoNuevo, desplazarVano,
   vanoEnHabitaciones, estadoVanos, totalVanos, nombreVano, siguienteIdVano,
 } from './calculos.js';
-// F4d: materialización del plano en 3D (paredes con huecos, sin CSG). Funciones puras en calculos.js; la parte 3D vive en el bloque «F4d · MATERIALIZACIÓN».
-import {
-  PARED_ALTURA_DEFECTO, PARED_GROSOR_DEFECTO, PARED_ALFEIZAR_DEFECTO, PARED_RECT_AVISO,
-  generarParedes3D, generarParedConHuecos, resumirMaterializacion, compactarMaterializado, expandirMaterializado, sanearMaterializado,
-} from './calculos.js';
-// Presentación 20-nov: texturas procedurales (DynamicTexture) para las paredes del plano y el suelo; el bloque vive en «PRESENTACIÓN 20-NOV».
-import {
-  crearTexturaLadrillo, crearTexturaTierra, crearTexturaTecho, crearTexturaMadera, crearTexturaCeramica, crearTexturaConcreto,
-  texturaPisoPorNombre, aplicarTextura, proyectarUVMundo,
-} from './material_render.js';
-// Presentación 20-nov · Bloque B: cubierta a dos aguas sobre las habitaciones materializadas.
-import { calcularBoundingBoxHabitaciones, crearCubierta } from './cubierta_lite.js';
+// Presentación 20-nov: textura procedural de tierra (DynamicTexture) para el suelo; el bloque vive en «PRESENTACIÓN 20-NOV».
+import { crearTexturaTierra, aplicarTextura } from './material_render.js';
 // F5: replanteo básico (estacas en las esquinas del plano, ejes y verificación). Lógica pura en replanteo.js; fuente en referencia_topografia.js; el bloque vive en «F5 · REPLANTEO BÁSICO».
 import {
   TEXTOS_ESTADO, ESTADO_VIGENTE, letraFila, ejesDe, crearEstacas, posicionEstaca, estadoReplanteo, validarDesviacion,
@@ -573,6 +563,46 @@ function colocarSinSolapar(root, candidatos) {
   return false;
 }
 
+// Act. 17 (casas de dos pisos): si en el suelo ya no queda sitio, la pieza nueva se apoya encima de lo ya construido.
+// Prueba, de abajo arriba, el tope de cada pared/bloque colocado: primero justo encima de él (misma posición y giro),
+// luego en los puntos de búsqueda de siempre a esa altura. Tocar el tope de otra pieza no cuenta como choque.
+// Devuelve la altura (m) a la que quedó, o null si no cabe en ningún nivel.
+function colocarSobreLoConstruido(root, candidatos) {
+  const topeDe = n => {
+    const hb = getBlockHitbox(n);
+    return hb ? hb.c.y + hb.e.reduce((acc, e, i) => acc + e * Math.abs(hb.u[i].y), 0) : null;
+  };
+  const base = objList.filter(o => o.node !== root && COLLISION_TYPES.includes(o.type) && o.node);
+  const niveles = [];
+  for (const o of base) {
+    const y = topeDe(o.node);
+    if (y !== null && y > 0.05 && !niveles.some(n => Math.abs(n.y - y) < 0.01)) niveles.push({ y, nodos: [] });
+    const n = niveles.find(q => y !== null && Math.abs(q.y - y) < 0.01);
+    if (n) n.nodos.push(o.node);
+  }
+  niveles.sort((a, b) => a.y - b.y);
+  const rotOriginal = root.rotation.y;
+  for (const nivel of niveles) {
+    for (const o of nivel.nodos) {          // justo encima de una pieza de ese nivel, con su mismo giro
+      root.rotation.y = o.rotation.y;
+      root.position.set(o.position.x, nivel.y, o.position.z);
+      clampToZone(root);
+      root.position.y = nivel.y;
+      if (!findBlockCollision(root)) return nivel.y;
+    }
+    root.rotation.y = rotOriginal;
+    for (const [x, z] of candidatos) {      // o en cualquier punto libre de ese nivel
+      root.position.set(x, nivel.y, z);
+      clampToZone(root);
+      root.position.y = nivel.y;
+      if (!findBlockCollision(root)) return nivel.y;
+    }
+  }
+  root.rotation.y = rotOriginal;
+  root.position.y = 0;
+  return null;
+}
+
 // Al mover o rotar un bloque ya colocado: nunca se acepta una posición/rotación que lo meta
 // dentro de otro. El movimiento se recorre en pasos desde el último estado válido, así un
 // arrastre rápido no puede "saltar" a través de otro bloque; se queda en el punto de contacto.
@@ -625,11 +655,11 @@ function enforceBlockCollision(node) {
 
 // desbloquea fases en orden: primero piso, luego paredes, luego todo
 function unlockPhase1() {
-  // Desbloquea Crear Concreto despues de Matematicas
+  // Fase 1 = concreto disponible. Desde el 14 dic Crear Concreto ya no depende de Calcular Área (ahora es opcional y vive en el Plano)
   buildPhase = 1;
   const btnConcreto = document.getElementById('btnConcreto');
   if (btnConcreto) { btnConcreto.disabled = false; btnConcreto.style.opacity = ''; btnConcreto.title = ''; }
-  setTip('Matematicas completadas! Ahora crea el concreto con el boton Crear Concreto');
+  setTip('Ahora puedes crear el concreto con el botón Crear Concreto');
 }
 function unlockPhase2() {
   // Desbloquea Construir despues de Concreto
@@ -657,15 +687,16 @@ function unlockAll() {
 // buildPhase, concretoUnlocked ni matematicasValidadas. Solo se llama al (des)activar el modo libre.
 function aplicarEstadoBotonesEtapas() {
   const slab = objList.some(o => o.type === 'concreto_slab_20');
-  const fijar = (id, habilitado, titulo) => {
+  const fijar = (id, habilitado, titulo, tituloHabilitado = '') => {
     const b = document.getElementById(id);
     if (!b) return;
     b.disabled = !habilitado;
     b.style.opacity = habilitado ? '' : '0.45';
-    b.title = habilitado ? '' : titulo;
+    b.title = habilitado ? tituloHabilitado : titulo;
   };
-  fijar('btnConcreto', !slab && (modoLibreActivo || buildPhase >= 1),
-    slab ? 'Ya tienes el concreto creado. Elimínalo primero para poder crearlo de nuevo.' : 'Completa primero Calcular Área');
+  fijar('btnConcreto', !slab,                                              // 14 dic (act. 2): ya no exige Calcular Área
+    'Ya tienes el concreto creado. Elimínalo primero para poder crearlo de nuevo.',
+    'Crear el concreto 20×20 (la losa de base)');                          // el mismo texto que trae sandbox.html: no se pierde al reactivarlo
   fijar('btnWall', modoLibreActivo || concretoUnlocked, 'Crea el concreto primero');
   if (modoLibreActivo || buildPhase >= 4) {
     fijar('btnProgramar', true, '');
@@ -793,8 +824,7 @@ const CAMARA_F1 = Object.freeze({
 });
 // Tipos que la cámara no atraviesa: muros y piezas sueltas de block, madera y lámina.
 // Puertas y ventanas no bloquean (son vanos); techos, pisos y losa tampoco en F1.
-// F4d (P7): las paredes generadas del plano (objeto agregado «paredes_plano») también bloquean la cámara; Rayos X las atraviesa como al resto.
-const TIPOS_SOLIDOS_CAMARA = [...COLLISION_TYPES, 'paredes_plano'];
+const TIPOS_SOLIDOS_CAMARA = [...COLLISION_TYPES];
 let rayosXActivo = false; // solo de sesión: nunca se guarda ni se serializa
 
 function configurarCamaraLibre() {
@@ -1592,8 +1622,6 @@ function setupGizmos() {
 
 // selecciona o deselecciona un objeto, maneja el highlight y los gizmos
 function selectObject(node) {
-  // F4d: las paredes generadas del plano no se seleccionan (ni gizmo, ni teclas Q/E/R/F/T/G/X, ni borrado pieza a pieza): se gestionan desde el editor de plano.
-  if (node?.userData?.type === 'paredes_plano') { setTip(icono('ladrillo') + ' <b>Paredes del plano</b> · Se gestionan desde el editor de plano (Materializar / Desmaterializar).'); return; }
   apoyarAlCambiarSeleccion(node); // F2.4c (gancho 1/5): cancela animación y aviso de caída; limpia el deshacer si cambia la pieza
   if (selectedMesh && highlightLayer) {
     try {
@@ -1635,9 +1663,17 @@ function selectObject(node) {
 // detecta qué objeto tocó el usuario con el puntero
 function setupPicking() {
   if (vistaAlumnoId) return; // Deshabilitado en vista de maestro
+  window.addEventListener('keydown', e => { // Act. 12: Esc termina el modo «Quitar bloques» (la pared sigue seleccionada)
+    if (e.code === 'Escape' && quitarBloquesNodo) toggleQuitarBloques();
+  });
   scene.onPointerObservable.add(pointerInfo => {
     if (pointerInfo.type !== PointerEventTypes.POINTERPICK) return;
     const hit = pointerInfo.pickInfo;
+    // Act. 12: en modo «Quitar bloques», el clic sobre un bloque de la pared seleccionada lo quita (y no cambia la selección)
+    if (quitarBloquesNodo && hit.hit && hit.pickedMesh?.parent === quitarBloquesNodo && hit.pickedMesh.metadata?.clave) {
+      quitarBloque(hit.pickedMesh);
+      return;
+    }
     if (!hit.hit || !hit.pickedMesh) { selectObject(null); return; }
     const mesh = hit.pickedMesh;
     if (mesh.name === 'ground' || mesh.name.startsWith('ground_seg') || mesh.name.startsWith('grid') || mesh.name.startsWith('zone') || mesh.name.startsWith('arrow')) { selectObject(null); return; }
@@ -1657,6 +1693,66 @@ function setupPicking() {
       else closeColorPicker();
     } else { selectObject(null); }
   });
+}
+
+// ── Act. 12: quitar bloques sueltos de una pared hecha con «Construir» ──────────────────────────────────────────
+// Modo «Quitar bloques»: con una pared seleccionada, cada clic sobre uno de sus bloques lo quita. Los bloques quitados no
+// se destruyen: quedan desactivados (la pared conserva su hitbox y se pueden devolver) y su clave "fila:x0" se guarda en
+// userData.removidos, que guardado.js serializa y restaurarProgreso aplica al cargar.
+let quitarBloquesNodo = null; // pared en modo «Quitar bloques» (null = apagado)
+const esParedConstruida = n => !!n && ['wall_block', 'wall_madera', 'wall_lamina'].includes(n.userData?.type);
+const bloquesDePared = node => node.getChildMeshes(true).filter(m => m.metadata?.clave);
+
+function actualizarBotonQuitarBloques() {
+  if (quitarBloquesNodo && quitarBloquesNodo !== selectedMesh) quitarBloquesNodo = null; // cambió la selección: se apaga el modo
+  const btn = document.getElementById('btnQuitarBloques');
+  const dev = document.getElementById('btnDevolverBloques');
+  const hay = esParedConstruida(selectedMesh) && !vistaAlumnoId;
+  if (btn) {
+    const on = !!quitarBloquesNodo;
+    btn.style.display = hay ? 'inline-block' : 'none';
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.classList.toggle('active', on);
+    btn.innerHTML = '<i class="ic ic-ladrillo" aria-hidden="true"></i> ' + (on ? 'Listo' : 'Quitar bloques');
+  }
+  if (dev) dev.style.display = hay && selectedMesh.userData.removidos?.length ? 'inline-block' : 'none';
+}
+
+function toggleQuitarBloques() {
+  if (!esParedConstruida(selectedMesh)) return;
+  quitarBloquesNodo = quitarBloquesNodo === selectedMesh ? null : selectedMesh;
+  // Con el modo activo se quita el gizmo de flechas (queda justo sobre el centro de la pared y se tragaría los clics); al salir vuelve.
+  try { if (quitarBloquesNodo) gizmoMgr?.attachToMesh(null); else if (selectedMesh) gizmoMgr?.attachToNode(selectedMesh); } catch (e) { }
+  actualizarBotonQuitarBloques();
+  setTip(quitarBloquesNodo
+    ? icono('ladrillo') + ' <b>Quitar bloques:</b> haz clic en cada bloque de la pared que quieras quitar · pulsa <b>Listo</b> o <b>Esc</b> para terminar'
+    : 'Pared seleccionada · Q/E rotar · Arrastra flechas para mover');
+}
+
+function quitarBloque(mesh) {
+  const pared = quitarBloquesNodo;
+  const clave = mesh?.metadata?.clave;
+  if (!pared || !clave || !mesh.isEnabled()) return;
+  if (bloquesDePared(pared).filter(m => m.isEnabled()).length <= 1) {
+    setTip(icono('alerta') + ' Ese es el último bloque de la pared. Si ya no la quieres, usa <b>Eliminar</b>.');
+    return;
+  }
+  mesh.setEnabled(false);
+  mesh.isPickable = false;
+  pared.userData.removidos = [...(pared.userData.removidos || []), clave];
+  actualizarBotonQuitarBloques();
+  setTip(icono('ladrillo') + ' Bloque quitado (' + pared.userData.removidos.length + ' en esta pared) · sigue haciendo clic o pulsa <b>Listo</b>');
+  marcarSucio();
+}
+
+function devolverBloques() {
+  const pared = selectedMesh;
+  if (!esParedConstruida(pared) || !pared.userData.removidos?.length) return;
+  bloquesDePared(pared).forEach(m => { if (!m.isEnabled()) { m.setEnabled(true); m.isPickable = true; } });
+  delete pared.userData.removidos;
+  actualizarBotonQuitarBloques();
+  setTip(icono('ladrillo') + ' Bloques devueltos: la pared está completa otra vez');
+  marcarSucio();
 }
 
 // elimina el objeto seleccionado de la escena y de la lista
@@ -1697,6 +1793,7 @@ function deleteSelected() {
 // funciones auxiliares de la interfaz: lista de objetos, tooltip, etc.
 function updateObjListUI() {
   sincronizarColisionesCamara(); // F1: los muros y piezas sólidas nuevas bloquean la cámara
+  actualizarBotonQuitarBloques(); // Act. 12: «Quitar bloques» / «Devolver bloques» según la pared seleccionada
   const panel = document.getElementById('objlist');
   const items = document.getElementById('obj-items');
   const count = document.getElementById('obj-count');
@@ -1718,13 +1815,11 @@ function updateObjListUI() {
     const isSel = selectedMesh?.userData?.id === o.id;
     const isSlab = o.type === 'concreto_slab_20';
     const isLamp = o.type === 'lampara';
-    const isPared = o.type === 'paredes_plano';   // F4d: sin botón de clonar
     const isWallWithOpening = (o.type === 'wall_block' || o.type === 'wall_madera') &&
       (o.node?.userData?.wallMode === 'puerta' || o.node?.userData?.wallMode === 'ventana');
     // Concreto: botón especial para eliminar (re-habilita modal). Resto: botón clonar.
     // Lámpara (solo se permite una) y pared con hueco de puerta/ventana (la copia no reproduce el hueco) no se duplican: el botón se
     // muestra atenuado y su texto explica el motivo (antes no aparecía nada y parecía que unas piezas sí se duplicaban y otras no).
-    // Las paredes generadas desde el Plano (paredes_plano) se gestionan en el Plano y siguen sin botón (F4d).
     const motivoNoDuplicar = isLamp
       ? 'No se puede duplicar: solo se permite una lámpara. Puedes moverla con las flechas de colores.'
       : isWallWithOpening
@@ -1732,9 +1827,7 @@ function updateObjListUI() {
         : '';
     const actionBtn = isSlab
       ? `<span class="obj-clone-hint" style="color:rgba(255,100,100,.8)" title="Eliminar concreto" onclick="event.stopPropagation();deleteConcreto(${o.id})">${icono('basura')}</span>`
-      : isPared
-        ? ''
-        : motivoNoDuplicar
+      : motivoNoDuplicar
           ? `<span class="obj-clone-hint obj-clone-off" title="${motivoNoDuplicar}" onclick="event.stopPropagation();cloneObj(${o.id})">${icono('copiar')}</span>`
           : `<span class="obj-clone-hint" onclick="event.stopPropagation();cloneObj(${o.id})">${icono('copiar')}</span>`;
     return `<div class="obj-item ${isSel ? 'sel' : ''}" title="Clic para seleccionar" onclick="selectFromList(${o.id})">
@@ -1769,7 +1862,6 @@ function updateObjListUI() {
 
 function selectFromList(id) {
   const e = objList.find(o => o.id === id);
-  if (e && e.type === 'paredes_plano') { selectObject(e.node); return; }   // F4d: informa y no selecciona
   if (e) {
     selectObject(e.node);
     const base = e.type.replace('wall_', '').replace('floor_', '');
@@ -1785,7 +1877,6 @@ function selectFromList(id) {
 function cloneObj(id) {
   const src = objList.find(o => o.id === id);
   if (!src) return;
-  if (src.type === 'paredes_plano') return;   // F4d: las paredes generadas no se duplican
   // Solo se permite una lámpara (igual que en addObjIfAllowed): la regla estaba en el catálogo y en la lista, pero no aquí.
   if (src.type === 'lampara') {
     showLockedMessage('Solo se permite una lámpara en la construcción. Puedes moverla con las flechas de colores.');
@@ -1827,40 +1918,27 @@ function cloneObj(id) {
   const baseType = src.type;
 
   if (baseType.startsWith('wall_')) {
-    const matType = baseType === 'wall_block' ? 'block' : 'madera';
-    const bW = 1.0;
-    const bH = matType === 'block' ? 0.7 : 0.2;
-    const bD = matType === 'block' ? 0.5 : 0.2;
-    const srcChildren = src.node.getChildMeshes();
-    const yVals = [...new Set(srcChildren.map(m => Math.round(m.position.y * 100)))].sort((a, b) => a - b);
-    const xVals = [...new Set(srcChildren.map(m => Math.round(m.position.x * 100)))].sort((a, b) => a - b);
-    const rows = yVals.length;
-    const cols = xVals.length;
-    const startX = -(cols * bW / 2) + bW / 2;
-    for (let row = 0; row < rows; row++) {
-      for (let col = 0; col < cols; col++) {
-        // Buscar el mesh original en esa posición para copiar su color
-        const srcMesh = srcChildren.find(m =>
-          Math.round(m.position.x * 100) === xVals[col] &&
-          Math.round(m.position.y * 100) === yVals[row]
-        );
-        const mesh = MeshBuilder.CreateBox(
-          'wall_' + matType + '_' + newId + '_' + row + '_' + col,
-          { width: bW - 0.04, height: bH - (matType === 'block' ? 0.04 : 0.02), depth: bD }, scene
-        );
-        // Copiar material (color) del mesh original si fue pintado
-        if (srcMesh && srcMesh.material) {
-          const clonedMat = srcMesh.material.clone(srcMesh.material.name + '_clone_' + newId + '_' + row + '_' + col);
-          mesh.material = clonedMat;
-        } else {
-          mesh.material = matType === 'block' ? MAT.block : MAT.madera;
-        }
-        mesh.position.set(startX + col * bW, bH / 2 + row * bH, 0);
-        mesh.receiveShadows = true;
-        if (shadowGen) shadowGen.addShadowCaster(mesh, false);
-        mesh.parent = root;
-      }
-    }
+    const matType = baseType === 'wall_block' ? 'block' : (baseType === 'wall_madera' ? 'madera' : 'lamina');
+    const defMat = matType === 'block' ? MAT.block : (matType === 'madera' ? MAT.madera : MAT.lamina);
+    const bH = matType === 'block' ? 0.7 : (matType === 'madera' ? 0.2 : 0.5);
+    // La copia repite pieza por pieza la pared original (mismo aparejo, mismas piezas, mismo color): así no depende de
+    // cómo estén dispuestas (aparejo trabado, bloques quitados…).
+    src.node.getChildMeshes(true).filter(m => m.name.startsWith('wall_')).forEach(srcMesh => {
+      const ext = srcMesh.getBoundingInfo().boundingBox.extendSize;
+      const fila = Math.round((srcMesh.position.y - bH / 2) / bH);
+      const mesh = MeshBuilder.CreateBox(
+        'wall_' + matType + '_' + newId + '_' + fila + '_' + +(srcMesh.position.x.toFixed(3)),
+        { width: ext.x * 2, height: ext.y * 2, depth: ext.z * 2 }, scene
+      );
+      // Copiar material (color) del mesh original si fue pintado
+      mesh.material = srcMesh.material ? srcMesh.material.clone(srcMesh.material.name + '_clone_' + newId + '_' + fila + '_' + mesh.uniqueId) : defMat;
+      mesh.position.copyFrom(srcMesh.position);
+      mesh.receiveShadows = true;
+      if (shadowGen) shadowGen.addShadowCaster(mesh, false);
+      mesh.parent = root;
+      mesh.metadata = srcMesh.metadata ? { ...srcMesh.metadata } : null;
+      if (!srcMesh.isEnabled()) { mesh.setEnabled(false); mesh.isPickable = false; }   // Act. 12: la copia también lleva los bloques quitados
+    });
   } else if (baseType === 'concreto' || baseType === 'concreto_slab') {
     const srcChildren = src.node.getChildMeshes();
     srcChildren.forEach(srcMesh => {
@@ -1940,6 +2018,7 @@ function cloneObj(id) {
     const mDim = (src.label || '').match(/(\d+)×(\d+)/);
     cloneEntry.w = src.w || (mDim ? parseInt(mDim[1]) : 5);
     cloneEntry.d = src.d || (mDim ? parseInt(mDim[2]) : 4);
+    if (src.node.userData?.removidos?.length) root.userData.removidos = [...src.node.userData.removidos];
   }
   objList.push(cloneEntry);
   updateObjListUI();
@@ -2037,10 +2116,6 @@ function applyLighting() {
 // toda la lógica del modal de mezcla de concreto con inputs numéricos
 function openConcretoModal() {
   try { registrar('modal_abierto', { contexto: { modal: 'concreto' } }); } catch (e) { }
-  if (!matematicasValidadas && !modoLibreActivo) {
-    showLockedMessage(icono('alerta') + ' Debes completar primero el módulo de Matemáticas. Haz clic en «Calcular Área» para desbloquear esta función.');
-    return;
-  }
   // Verificar si ya existe la losa 20×20
   const slabExists = objList.some(o => o.type === 'concreto_slab_20');
   if (slabExists) {
@@ -3092,6 +3167,30 @@ function wbSetVentCount(n) {
   wbUpdate();
 }
 
+// Crea las piezas de una pared dentro de `root`. Lo usan buildWall y la restauración del guardado, para que las dos
+// dejen exactamente la misma disposición. Act. 15: el block va en aparejo trabado (ver disponerBloquesPared en calculos.js).
+function crearPiezasPared(root, id, matType, w, h, huecos, { prefijo, material, removidos } = {}) {
+  const bW = 1.0;
+  const bH = matType === 'block' ? 0.7 : (matType === 'madera' ? 0.2 : 0.5);
+  const bD = matType === 'block' ? 0.5 : (matType === 'madera' ? 0.2 : 0.25);
+  const bordeIzq = -(w * bW) / 2;
+  const matBase = matType === 'block' ? MAT.block : (matType === 'madera' ? MAT.madera : MAT.lamina);
+  const quitados = new Set(Array.isArray(removidos) ? removidos : []); // Act. 12: piezas que el alumno quitó ("fila:x0")
+  for (const pz of disponerBloquesPared(w, h, huecos, matType === 'block')) {
+    const mesh = MeshBuilder.CreateBox(
+      prefijo + id + '_' + pz.fila + '_' + pz.x0,
+      { width: (pz.x1 - pz.x0) * bW - 0.04, height: bH - (matType === 'block' ? 0.04 : 0.02), depth: bD }, scene
+    );
+    mesh.material = material || matBase;
+    mesh.position.set(bordeIzq + ((pz.x0 + pz.x1) / 2) * bW, (bH / 2) + pz.fila * bH, 0);
+    mesh.receiveShadows = true;
+    if (shadowGen) shadowGen.addShadowCaster(mesh, false);
+    mesh.parent = root;
+    mesh.metadata = { clave: pz.fila + ':' + pz.x0 };
+    if (quitados.has(mesh.metadata.clave)) { mesh.setEnabled(false); mesh.isPickable = false; }
+  }
+}
+
 function buildWall() {
   const w = parseInt(document.getElementById('wb-width').value);
   const h = parseInt(document.getElementById('wb-height').value);
@@ -3142,29 +3241,8 @@ function buildWall() {
     });
   }
 
-  // Construir bloques saltando huecos
-  for (let row = 0; row < h; row++) {
-    for (let col = 0; col < w; col++) {
-      if (huecos.has(`${col},${row}`)) continue; // hueco → no poner bloque
-      const px = startX + col * bW;
-      const py = (bH / 2) + row * bH;
-      let mesh;
-      if (type === 'block') {
-        mesh = MeshBuilder.CreateBox('wall_blk_' + id + '_' + row + '_' + col, { width: bW - 0.04, height: bH - 0.04, depth: bD }, scene);
-        mesh.material = MAT.block;
-      } else if (type === 'madera') {
-        mesh = MeshBuilder.CreateBox('wall_mad_' + id + '_' + row + '_' + col, { width: bW - 0.04, height: bH - 0.02, depth: bD }, scene);
-        mesh.material = MAT.madera;
-      } else {
-        mesh = MeshBuilder.CreateBox('wall_lam_' + id + '_' + row + '_' + col, { width: bW - 0.04, height: bH - 0.02, depth: bD }, scene);
-        mesh.material = MAT.lamina;
-      }
-      mesh.position.set(px, py, 0);
-      mesh.receiveShadows = true;
-      if (shadowGen) shadowGen.addShadowCaster(mesh, false);
-      mesh.parent = root;
-    }
-  }
+  // Construir las piezas saltando huecos (el block va en aparejo trabado; madera y lámina en pila)
+  crearPiezasPared(root, id, type, w, h, huecos, { prefijo: 'wall_' + (type === 'block' ? 'blk' : type === 'madera' ? 'mad' : 'lam') + '_' });
 
   // Colisión: la pared nueva no puede quedar dentro de otra pared o bloque ya colocado.
   // Nace en el origen; si está ocupado se busca el hueco libre más cercano. Se hace antes de
@@ -3174,11 +3252,15 @@ function buildWall() {
   for (let r = 1; r <= 20; r++) {
     for (let k = 0; k < 16; k++) huecosLibres.push([Math.cos(k * Math.PI / 8) * r, Math.sin(k * Math.PI / 8) * r]);
   }
+  let nivelSuperior = null; // Act. 17: altura a la que se apoyó la pared si en el suelo ya no había sitio
   if (!colocarSinSolapar(root, huecosLibres)) {
-    root.getChildMeshes().forEach(m => { if (shadowGen) shadowGen.removeShadowCaster(m); });
-    root.dispose();
-    showLockedMessage(icono('ladrillo') + ' No hay espacio libre para construir otra pared sin que se superponga con las existentes.');
-    return;
+    nivelSuperior = colocarSobreLoConstruido(root, huecosLibres);
+    if (nivelSuperior === null) {
+      root.getChildMeshes().forEach(m => { if (shadowGen) shadowGen.removeShadowCaster(m); });
+      root.dispose();
+      showLockedMessage(icono('ladrillo') + ' No hay espacio libre para construir otra pared sin que se superponga con las existentes.');
+      return;
+    }
   }
 
   // Colocar puertas/ventanas en los huecos automáticamente
@@ -3256,7 +3338,8 @@ function buildWall() {
   if (buildPhase < 4 && countWalls() >= 4) unlockAll();
 
   showSuccessMessage(icono('check-circulo') + ' ¡Pared construida!<br>' + dimMsg);
-  setTip(`<b>${emoji} ${label}</b> lista · Q/E rotar · R/F inclinar · Arrastra flechas para mover`);
+  setTip(`<b>${emoji} ${label}</b> lista · Q/E rotar · R/F inclinar · Arrastra flechas para mover` +
+    (nivelSuperior !== null ? ` · Se apoyó sobre lo ya construido, a ${nivelSuperior.toFixed(1)} m de altura (segundo piso).` : ''));
   try {
     registrar('pared_construida', {
       pos_x: root.position.x, pos_y: root.position.y, pos_z: root.position.z,
@@ -4557,16 +4640,32 @@ function setupBlockContextMenu() {
 
 function openMatematicasModal() {
   try { registrar('modal_abierto', { contexto: { modal: 'matematicas' } }); } catch (e) { }
+  // Cada vez que se abre parte en limpio: el lote pudo cambiar desde la última vez y con él las respuestas.
+  for (const id of ['mat-perimetro', 'mat-area', 'mat-volumen', 'mat-perimetro-unit', 'mat-area-unit', 'mat-volumen-unit']) {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  }
+  const err = document.getElementById('mat-error');
+  if (err) err.style.display = 'none';
   document.getElementById('matematicas-overlay').classList.add('open');
 }
 function closeMatematicasModal(e) {
-  if (e && e.target !== e.currentTarget && e.target.tagName !== 'BUTTON') return;
+  // Solo cierran el fondo (clic fuera de la ventana) y el botón ✕. Antes cualquier botón de dentro cerraba la ventana: con una respuesta
+  // incorrecta «Validar» mostraba el error y la cerraba al instante, así que el alumno no llegaba a verlo.
+  if (e && e.target !== e.currentTarget && !e.target.closest('#matematicas-header button')) return;
   try { registrar('modal_cerrado', { contexto: { modal: 'matematicas' } }); } catch (e) { }
   document.getElementById('matematicas-overlay').classList.remove('open');
 }
 
-// Valores correctos: zona 20x20, perímetro=80m (20+20+20+20), área=400m², volumen=6000m³ (altura 15m)
-const MAT_CORRECT = { perimetro: 80, area: 400, volumen: 6000 };
+// Valores correctos: dependen del lote del plano (el recuadro verde): perímetro = 2·(ancho + largo), área = ancho × largo y
+// volumen = área × 15 m de altura. Con el lote máximo de 20 × 20 m dan 80 m, 400 m² y 6000 m³ (los de siempre).
+const MAT_ALTURA = 15;
+function matCorrectas() {
+  const lote = (planoTrab && planoTrab.lote) || (planoGuardado && planoGuardado.lote) || { ancho: 20, largo: 20 };
+  const mil = n => Math.round(n * 1000) / 1000;
+  const area = mil(lote.ancho * lote.largo);
+  return { perimetro: mil(2 * (lote.ancho + lote.largo)), area, volumen: mil(area * MAT_ALTURA) };
+}
 const MAT_UNITS = { perimetro: 'm', area: 'm2', volumen: 'm3' };
 
 // Calcular Área y Crear Concreto: los campos son type=number, que por defecto admite «e», «+» y «-». Solo se dejan pasar dígitos y un
@@ -4588,6 +4687,7 @@ const MAT_UNITS = { perimetro: 'm', area: 'm2', volumen: 'm3' };
 })();
 
 function validarMatematicas() {
+  const MAT_CORRECT = matCorrectas();
   const perVal = parseFloat(document.getElementById('mat-perimetro').value);
   const areaVal = parseFloat(document.getElementById('mat-area').value);
   const volVal = parseFloat(document.getElementById('mat-volumen').value);
@@ -4634,22 +4734,10 @@ function validarMatematicas() {
   } catch (e) { }
   matematicasValidadas = true;
   document.getElementById('matematicas-overlay').classList.remove('open');
+  marcarSucio();   // el progreso (matematicasValidadas) se guarda con el resto; ya no desbloquea nada: Crear Concreto está disponible desde el principio
 
-  // Deshabilitar el botón para que no lo vuelva a abrir
-  const btnMat = document.getElementById('btnMatematicas');
-  if (btnMat) {
-    btnMat.style.opacity = '0.5';
-    btnMat.title = ' Ya completaste este módulo';
-  }
-
-  // Desbloquear Crear Concreto
-  unlockPhase1();
-
-  showSuccessMessage(
-    ' ¡Felicidades! Calculaste correctamente el Perímetro, Área y Volumen.<br>' +
-    ' <b>¡Ya completaste este objetivo!</b> Ahora crea el concreto con  Crear Concreto :)'
-  );
-  setTip(' ¡Matemáticas completadas! Ahora haz clic en  Crear Concreto.');
+  showSuccessMessage(' ¡Felicidades! Calculaste correctamente el Perímetro, Área y Volumen del lote.');
+  planoMostrarTip('¡Correcto! Perímetro, área y volumen del lote bien calculados.');
 }
 
 function showSuccessMessage(msg) {
@@ -5255,10 +5343,10 @@ function montonTierraMostrar(ver) {
   const pile = excavacionRootNode.getChildMeshes().find(m => m.name === 'exc_pile');
   if (pile) pile.setEnabled(ver);
 }
-// Avanzar de etapa = usar otra función (Calcular Área, Crear Concreto, Construir, Programar, Plano o una pieza del catálogo).
+// Avanzar de etapa = usar otra función (Crear Concreto, Construir, Programar, Plano o una pieza del catálogo).
 // Un botón bloqueado (disabled) no genera clic, así que un intento sobre una etapa bloqueada no cuenta como avanzar.
 document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('#btnMatematicas, #btnConcreto, #btnWall, #btnProgramar, #btnPlano, #cat-list .cat-item:not(#cat-excavacion)');
+  const b = e.target.closest && e.target.closest('#btnConcreto, #btnWall, #btnProgramar, #btnPlano, #cat-list .cat-item:not(#cat-excavacion)');
   if (b && !b.disabled && !b.classList.contains('cat-disabled')) montonTierraMostrar(false);
 });
 
@@ -5330,7 +5418,7 @@ function excInicializarSuelo() {
   poblarSelectorSuelo();
   const sel = document.getElementById('exc-suelo');
   const rng = document.getElementById('exc-retiro-range');
-  if (sel) sel.value = sanearTipoSuelo(excavacionData?.tipo_suelo);
+  if (sel) sel.value = sanearTipoSuelo(excavacionData?.tipo_suelo ?? planoGuardado?.suelo);   // 14 dic (act. 7): sin excavación guardada, parte del suelo elegido en el plano
   if (rng) rng.value = String(Math.round(sanearPorcentajeRetiro(excavacionData?.porcentaje_retiro) * 100));
 }
 
@@ -5407,9 +5495,35 @@ const PLANO_AYUDA = {
 const planoEl = id => document.getElementById(id);
 const planoAbierto = () => planoEl('plano-overlay')?.classList.contains('open') === true;
 const planoSoloLectura = () => !!vistaAlumnoId;
-const planoHuella = p => JSON.stringify({ l: p.lote, e: p.elementos, h: p.habitaciones });
+const planoHuella = p => JSON.stringify({ l: p.lote, e: p.elementos, h: p.habitaciones, s: p.suelo ?? null });   // 14 dic (act. 7): elegir suelo también es un cambio
 const planoHayCambios = () => !!planoTrab && planoHuella(planoTrab) !== planoBase0;
-const planoSerial = () => sanearPlano({ ...planoTrab, rejilla: prefRejilla, materializado: matSnapshot });   // F4d: lo materializado es el de matSnapshot (aditivo)
+// 14 dic (act. 7): el tipo de suelo se elige PRIMERO. «Efectivo» = el elegido; un plano que ya tiene dibujo y no traía suelo
+// (guardados anteriores) usa el de por defecto, para no bloquearlo; un plano vacío sin suelo no deja dibujar.
+const planoSueloEfectivo = () => !planoTrab ? null
+  : (planoTrab.suelo || ((planoTrab.elementos.length || planoTrab.habitaciones.length) ? SUELO_POR_DEFECTO : null));
+function planoPoblarSuelo() {                                          // misma lista que la excavación: 11 filas de A.1, 2 deshabilitadas por no tener factor
+  const sel = planoEl('plano-suelo');
+  if (!sel || sel.options.length > 0) return;
+  const ph = document.createElement('option');
+  ph.value = ''; ph.textContent = 'Elige el suelo…'; ph.disabled = true;
+  sel.appendChild(ph);
+  for (const [id, fila] of Object.entries(A1_FACTORES_SUELO.filas)) {
+    const f = fila.factor_banco_suelto.valor, op = document.createElement('option');
+    op.value = id;
+    if (f === null) { op.textContent = `${fila.nombre} — sin factor`; op.disabled = true; op.title = EXC_TEXTO_SIN_FACTOR; }
+    else { op.textContent = `${fila.nombre} — ×${f.toFixed(2)}`; op.title = `${fila.nombre}: 1 m³ en banco = ${f.toFixed(2)} m³ suelto`; }
+    sel.appendChild(op);
+  }
+}
+function planoAlCambiarSuelo() {
+  if (!planoTrab || planoSoloLectura()) return;
+  const v = planoEl('plano-suelo').value;
+  if (factorBancoSuelto(v) !== null) planoTrab.suelo = v;
+  planoSincronizarControles();
+  planoRefrescar();
+}
+const planoMatematicasAbierto = () => !!document.getElementById('matematicas-overlay')?.classList.contains('open');
+const planoSerial = () => sanearPlano({ ...planoTrab, rejilla: prefRejilla, materializado: null });   // 14 dic (act. 8): ya no se materializa; un `materializado` de un guardado antiguo se descarta
 const planoEscribiendo = t => !!t && (t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' ||
   (t.tagName === 'INPUT' && !['checkbox', 'radio', 'button'].includes(t.type)));
 
@@ -5428,7 +5542,37 @@ function planoMundo(e, ajustar) {
   const w = pantallaAMundo(planoVista, planoEscala(), d.w, d.h, e.clientX - d.left, e.clientY - d.top);
   const lim = v => Math.max(-PLANO_MAX_COORDENADA, Math.min(PLANO_MAX_COORDENADA, v));
   const paso = ajustar && prefRejilla.visible ? prefRejilla.paso : 0.001;
-  return { x: ajustarARejilla(lim(w.x), paso), z: ajustarARejilla(lim(w.z), paso) };
+  const p = { x: ajustarARejilla(lim(w.x), paso), z: ajustarARejilla(lim(w.z), paso) };
+  return ajustar ? planoLimitarALote(p) : p;                                // 14 dic (act. 5): lo que se crea queda dentro del lote
+}
+
+// 14 dic (act. 5): el lote está centrado en el origen (x en ±ancho/2, z en ±largo/2). Recorta un punto a esos límites.
+function planoLimitarALote(p) {
+  if (!planoTrab) return p;
+  const mx = planoTrab.lote.ancho / 2, mz = planoTrab.lote.largo / 2;
+  const acota = (v, m) => Math.round(Math.max(-m, Math.min(m, v)) * 1000) / 1000;
+  return { x: acota(p.x, mx), z: acota(p.z, mz) };
+}
+// Caja (m) de un elemento del plano o de una habitación: { minX, maxX, minZ, maxZ }.
+function planoCajaElemento(el) {
+  if (el.tipo === 'linea') return { minX: Math.min(el.x1, el.x2), maxX: Math.max(el.x1, el.x2), minZ: Math.min(el.z1, el.z2), maxZ: Math.max(el.z1, el.z2) };
+  if (el.tipo === 'rectangulo' || el.tipo === 'habitacion') return { minX: el.x, maxX: el.x + el.ancho, minZ: el.z, maxZ: el.z + el.largo };
+  return { minX: el.x, maxX: el.x, minZ: el.z, maxZ: el.z };
+}
+// Desplazamiento (dx, dz) recortado para que el elemento, movido, no salga del lote (si ya estaba fuera no lo empeora).
+function planoAcotarDesplazamiento(el, dx, dz) {
+  const c = planoCajaElemento(el), mx = planoTrab.lote.ancho / 2, mz = planoTrab.lote.largo / 2;
+  const acota = (d, min, max, m) => Math.max(Math.min(-m - min, 0), Math.min(Math.max(m - max, 0), d));
+  return { dx: acota(dx, c.minX, c.maxX, mx), dz: acota(dz, c.minZ, c.maxZ, mz) };
+}
+// Caja que contiene todo lo dibujado (elementos y habitaciones), o null si el plano está vacío.
+function planoCajaDibujo() {
+  const cajas = [...planoTrab.elementos, ...planoTrab.habitaciones].map(planoCajaElemento);
+  if (!cajas.length) return null;
+  return {
+    minX: Math.min(...cajas.map(c => c.minX)), maxX: Math.max(...cajas.map(c => c.maxX)),
+    minZ: Math.min(...cajas.map(c => c.minZ)), maxZ: Math.max(...cajas.map(c => c.maxZ)),
+  };
 }
 
 // ── F4b · habitaciones: dibujo ──
@@ -5634,17 +5778,25 @@ function planoElementoPrevio() {
 
 function planoActualizarUI() {
   const lectura = planoSoloLectura();
+  const sinHab = !planoTrab || planoTrab.habitaciones.length === 0;       // 14 dic (act. 6): sin habitación no hay puertas ni ventanas
+  if (sinHab && (planoHerr === 'puerta' || planoHerr === 'ventana')) { planoHerr = 'select'; planoInicio = null; planoVanoPrev = null; }
+  const sinSuelo = !planoSueloEfectivo();                                  // 14 dic (act. 7)
+  if (sinSuelo && planoHerr !== 'select') { planoHerr = 'select'; planoInicio = null; planoVanoPrev = null; }
   document.querySelectorAll('#plano-overlay [data-herr]').forEach(b => {
     const on = b.dataset.herr === planoHerr;
     b.classList.toggle('activa', on);
     b.setAttribute('aria-pressed', String(on));
-    b.disabled = lectura && b.dataset.herr !== 'select';
+    b.disabled = (lectura && b.dataset.herr !== 'select') || (sinHab && (b.dataset.herr === 'puerta' || b.dataset.herr === 'ventana'))
+      || (sinSuelo && b.dataset.herr !== 'select');                            // 14 dic (act. 7): sin suelo elegido no se dibuja
   });
   const svg = planoEl('plano-svg');
   svg.classList.toggle('herr-dibujo', planoHerr !== 'select');
   svg.dataset.herramienta = planoHerr;
   planoEl('plano-borrar').disabled = lectura || (planoSel === null && planoSelHab === null && planoSelVano === null);
-  planoEl('plano-plantilla').disabled = lectura;                           // F4b
+  planoEl('plano-plantilla').disabled = lectura || sinSuelo;               // F4b (+ act. 7: tras elegir el suelo)
+  planoEl('plano-suelo').disabled = lectura;
+  planoEl('plano-calcular').disabled = lectura;                           // 14 dic (act. 2): Calcular Área vive en el plano
+  planoEl('plano-lienzo').dataset.suelo = planoSueloEfectivo() || '';       // 14 dic (act. 9): el fondo del plano toma el color del suelo
   planoEl('plano-guardar').disabled = lectura;
   planoEl('plano-lote-ancho').disabled = lectura;
   planoEl('plano-lote-largo').disabled = lectura;
@@ -5658,10 +5810,13 @@ function planoActualizarUI() {
         : 'Rectángulo: haz clic en la esquina opuesta. Esc cancela.')
     : (lectura ? 'Vista de solo lectura. Zoom con la rueda; mueve el plano con el botón central o Espacio + arrastrar.' : PLANO_AYUDA[planoHerr]);
   planoPanelActualizar();                                                  // F4b / F4c
-  matActualizarUI();                                                       // F4d
+  replanteoActualizarUI();                                                 // F5
+  cimActualizarUI();                                                       // F6a
 }
 
 function planoSincronizarControles() {
+  planoPoblarSuelo();
+  planoEl('plano-suelo').value = planoSueloEfectivo() || '';
   planoEl('plano-lote-ancho').value = planoTrab.lote.ancho;
   planoEl('plano-lote-largo').value = planoTrab.lote.largo;
   planoEl('plano-rejilla-visible').checked = prefRejilla.visible;
@@ -5673,6 +5828,14 @@ function planoRefrescar() { planoActualizarUI(); planoRender(); }
 
 function planoElegirHerramienta(h) {
   if (planoSoloLectura() && h !== 'select') return;
+  if (h !== 'select' && !planoSueloEfectivo()) {                          // 14 dic (act. 7)
+    planoMostrarTip('Primero elige el tipo de suelo del terreno: es lo primero que se decide antes de dibujar la casa.');
+    return;
+  }
+  if ((h === 'puerta' || h === 'ventana') && !(planoTrab && planoTrab.habitaciones.length)) {   // 14 dic (act. 6)
+    planoMostrarTip('Primero crea una habitación: las puertas y ventanas se colocan en sus paredes.');
+    return;
+  }
   planoHerr = h;
   planoInicio = null;
   planoVanoPrev = null;                                                    // F4c: el fantasma del vano solo existe con Puerta / Ventana
@@ -5880,7 +6043,9 @@ function planoHabEditar(campo) {
     if (v) cambio = { nombre: v }; else planoMostrarTip('El nombre no puede quedar vacío.');
   } else {
     const t = el.value.trim(), n = Number(t);
-    if (t !== '' && Number.isFinite(n) && n >= HAB_LADO_MIN && n <= HAB_LADO_MAX) cambio = { [campo]: Math.round(n * 1000) / 1000 };
+    const cabe = campo === 'ancho' ? planoTrab.lote.ancho / 2 - h.x : planoTrab.lote.largo / 2 - h.z;   // 14 dic (act. 5): hasta el borde del lote
+    if (t !== '' && Number.isFinite(n) && n >= HAB_LADO_MIN && n <= HAB_LADO_MAX && n <= cabe + 1e-9) cambio = { [campo]: Math.round(n * 1000) / 1000 };
+    else if (t !== '' && Number.isFinite(n) && n >= HAB_LADO_MIN && n <= HAB_LADO_MAX) planoMostrarTip(`La habitación no cabe en el lote: el ${campo} máximo desde su posición es ${(Math.floor(cabe * 1000) / 1000).toString()} m.`);
     else planoMostrarTip(`El ${campo} debe estar entre ${HAB_LADO_MIN} y ${HAB_LADO_MAX} m.`);
   }
   if (cambio) planoTrab.habitaciones = planoTrab.habitaciones.map(x => (x.id === h.id ? { ...x, ...cambio } : x));
@@ -6029,6 +6194,7 @@ function planoPointerMove(e) {
     const libre = planoMundo(e, false), orig = planoArrastre.orig, anc = anclaElemento(orig);
     let dx = libre.x - planoArrastre.w0.x, dz = libre.z - planoArrastre.w0.z;
     if (prefRejilla.visible) { dx = ajustarARejilla(anc.x + dx, prefRejilla.paso) - anc.x; dz = ajustarARejilla(anc.z + dz, prefRejilla.paso) - anc.z; }
+    ({ dx, dz } = planoAcotarDesplazamiento(orig, dx, dz));                // 14 dic (act. 5): no se saca del lote
     const movido = moverElemento(orig, dx, dz);
     if (sanearPlano({ elementos: [movido] }).elementos.length === 1) {             // nunca sacar un elemento del rango válido
       planoTrab.elementos = planoTrab.elementos.map(x => (x.id === planoArrastre.id ? movido : x));
@@ -6041,6 +6207,7 @@ function planoPointerMove(e) {
       const libre = planoMundo(e, false);
       let dx = libre.x - a.w0.x, dz = libre.z - a.w0.z;
       if (prefRejilla.visible) { dx = ajustarARejilla(orig.x + dx, prefRejilla.paso) - orig.x; dz = ajustarARejilla(orig.z + dz, prefRejilla.paso) - orig.z; }
+      ({ dx, dz } = planoAcotarDesplazamiento(orig, dx, dz));              // 14 dic (act. 5): no se saca del lote
       nueva = moverElemento(orig, dx, dz);
     } else {
       nueva = redimensionarDesdeEsquina(orig, a.esquina, p.x, p.z);    // p ya viene ajustada a la rejilla si está visible
@@ -6093,7 +6260,6 @@ function openPlanoEditor() {
   planoSelVano = null; planoArrastreVano = null; planoVanoPrev = null; planoBorrarPend = null;   // F4c
   planoEl('plano-plantilla-conf').hidden = true;
   planoEl('plano-vano-conf').hidden = true;
-  matAlAbrirEditor();                                                       // F4d: aviso (una vez por sesión) si hay paredes materializadas
   planoVista = { zoom: 1, cx: 0, cz: 0 };
   planoEl('plano-confirma').hidden = true;
   planoEl('plano-tip').hidden = true;
@@ -6127,7 +6293,6 @@ function planoCerrarYa({ guardar = false } = {}) {
   planoSelVano = null; planoArrastreVano = null; planoVanoPrev = null; planoBorrarPend = null;   // F4c
   planoEl('plano-plantilla-conf').hidden = true;
   planoEl('plano-vano-conf').hidden = true;
-  matAlCerrarEditor();                                                      // F4d
   planoPanelActualizar();                                                   // oculta el panel (planoTrab ya es null)
   planoEl('btnPlano')?.focus({ preventScroll: true });
 }
@@ -6151,12 +6316,18 @@ function planoConfirmaSeguir() {
 
 function planoAlCambiarLote() {
   const a = Number(planoEl('plano-lote-ancho').value), l = Number(planoEl('plano-lote-largo').value);
-  const ok = v => Number.isFinite(v) && v >= PLANO_LOTE_MIN && v <= PLANO_LOTE_MAX;
+  const ok = v => Number.isFinite(v) && v >= PLANO_LOTE_MIN && v <= PLANO_LOTE_EDITABLE_MAX;
   if (ok(a) && ok(l) && planoEl('plano-lote-ancho').value.trim() !== '' && planoEl('plano-lote-largo').value.trim() !== '') {
-    planoTrab.lote = sanearPlano({ lote: { ancho: a, largo: l } }).lote;
-    planoVista = { zoom: 1, cx: 0, cz: 0 };
+    const c = planoCajaDibujo();                                             // 14 dic (act. 5): el lote no deja fuera lo ya dibujado
+    const eps = 1e-9;
+    if (c && (Math.max(-c.minX, c.maxX) * 2 > a + eps || Math.max(-c.minZ, c.maxZ) * 2 > l + eps)) {
+      planoMostrarTip(`El lote no puede ser menor que lo dibujado: necesita al menos ${(Math.ceil(Math.max(-c.minX, c.maxX) * 2000) / 1000)} × ${(Math.ceil(Math.max(-c.minZ, c.maxZ) * 2000) / 1000)} m. Mueve o borra lo que sobra.`);
+    } else {
+      planoTrab.lote = sanearPlano({ lote: { ancho: a, largo: l } }).lote;
+      planoVista = { zoom: 1, cx: 0, cz: 0 };
+    }
   } else {
-    planoMostrarTip(`El lote debe medir entre ${PLANO_LOTE_MIN} y ${PLANO_LOTE_MAX} m por lado.`);
+    planoMostrarTip(`El lote debe medir entre ${PLANO_LOTE_MIN} y ${PLANO_LOTE_EDITABLE_MAX} m por lado.`);
   }
   planoSincronizarControles();
   planoRefrescar();
@@ -6167,11 +6338,13 @@ function planoAlCambiarLote() {
 // no hace nada (R sigue rotando en 3D). Con el editor abierto ninguna tecla llega al 3D ni a F2.2/F2.4c/F2.4d; keyup no se toca.
 function planoCompuerta(e) {
   if (!planoAbierto()) return;
+  // 14 dic (act. 2): Calcular Área se abre sobre el plano; sus campos escriben con normalidad (y pasan por el filtro numérico)
+  if (e.target?.closest?.('#matematicas-modal')) return;
   e.stopImmediatePropagation();
   planoTecla(e);
 }
 function planoTecla(e) {
-  if (matPend) { if (e.code === 'Escape' && !e.repeat) matResolver(false); return; }   // F4d: diálogo de materializar / desmaterializar
+  if (planoMatematicasAbierto()) { if (e.code === 'Escape' && !e.repeat) closeMatematicasModal(); return; }   // Esc cierra solo Calcular Área
   if (planoBorrarPend) { if (e.code === 'Escape' && !e.repeat) planoBorrarResolver(false); return; }   // F4c: diálogo de borrar habitación con vanos
   if (planoPlantillaPend) { if (e.code === 'Escape' && !e.repeat) planoPlantillaResolver(null); return; }   // F4b: diálogo de plantilla
   if (planoConfirma) { if (e.code === 'Escape' && !e.repeat) planoConfirmaSeguir(); return; }
@@ -6231,6 +6404,8 @@ function configurarPlano() {
     prefRejilla = { ...prefRejilla, paso: PLANO_PASOS_REJILLA.includes(paso) ? paso : PLANO_PASO_DEFECTO };
     planoSincronizarControles(); planoRender();
   });
+  planoEl('plano-suelo').addEventListener('change', planoAlCambiarSuelo);
+  planoEl('plano-calcular').addEventListener('click', () => { if (!planoSoloLectura()) openMatematicasModal(); });
   planoEl('plano-lote-ancho').addEventListener('change', planoAlCambiarLote);
   planoEl('plano-lote-largo').addEventListener('change', planoAlCambiarLote);
   // F4b: panel de la habitación, plantillas y su diálogo (el botón «Habitación» ya queda enlazado por [data-herr])
@@ -6250,271 +6425,30 @@ function configurarPlano() {
   nota.id = 'plano-rejilla-nota'; nota.hidden = true; nota.className = 'plano-etq';
   nota.textContent = 'Rejilla demasiado densa para dibujarla (el imán sigue activo): acerca el zoom.';
   planoEl('plano-pie').insertBefore(nota, planoEl('plano-cursor'));
-  configurarMaterializacion();                                              // F4d
 }
 
-// ── F4d · MATERIALIZACIÓN DEL PLANO EN 3D ───────────────────────────────────
-// El botón «Materializar plano» del editor convierte las habitaciones (y sus vanos) en paredes 3D con huecos reales, SIN CSG: cada pared
-// es un conjunto de cajas sólidas alrededor de los huecos (generarParedConHuecos, calculos.js) fundidas en UNA malla por pared
-// (Mesh.MergeMeshes). Todas cuelgan de UN objeto agregado «paredes_plano» en objList. Los datos viven solo en progreso.plano.materializado
-// (snapshot compacto, aditivo; guardado.js no se toca: serializarObjeto no guarda userData, así que el objeto agregado NO va en
-// estado.objetos y se regenera desde el snapshot al cargar). El objeto agregado:
-//   · no cuenta para Programar (countWalls y validateHouse solo miran wall_*) y no es una pieza del catálogo;
-//   · no colisiona con las piezas ni es apoyo (no está en COLLISION_TYPES / TIPOS_APOYO_AVISO / TIPOS_SOPORTE_NACIMIENTO);
-//   · SÍ bloquea la cámara (TIPOS_SOLIDOS_CAMARA); Rayos X la deja pasar;
-//   · no se selecciona, mueve, gira, clona ni borra pieza a pieza (selectObject lo ignora): se gestiona desde el editor (Materializar /
-//     Desmaterializar). Sus mallas no son «pickables»: un clic sobre una pared generada atraviesa hasta lo que haya detrás.
-const PARED_PLANO_TIPO = 'paredes_plano';
-const PARED_PLANO_ETIQUETA = 'Paredes del plano';
-const PARED_PLANO_EMOJI = 'ladrillo';   // nombre del icono (Css/iconos.css)
-const PARED_PLANO_COLOR = '#B0B0B0';                                  // P4: gris claro neutro (materiales realistas: F12)
-const MAT_LIMITE_BYTES = 90 * 1024;                                    // P5: el servidor rechaza cuerpos de más de 100 KB (express.json()); se rechaza antes de llegar
-const MAT_OPCIONES = Object.freeze({ altura: PARED_ALTURA_DEFECTO, grosor: PARED_GROSOR_DEFECTO, alfeizar: PARED_ALFEIZAR_DEFECTO });   // P3: sin interfaz en F4d
-const MAT_TEXTO_REMAT = 'Ya hay paredes materializadas. ¿Rematerializar? (se borrarán las generadas)';
-const MAT_NOTA_REMAT = 'Si rematerializas, las paredes generadas se regenerarán. Las piezas 3D manuales no se tocan, pero las que estén dentro de paredes generadas pueden quedar flotando.';
-let matSnapshot = null;                                                // snapshot compacto de lo materializado (es lo que se guarda) o null
-let matObjeto = null;                                                  // entrada de objList del objeto agregado, o null
-let matResumen = null;                                                 // { paredes, rectangulos, vanos, recortados, sinHueco } de lo generado
-let matPend = null;                                                    // 'remat' | 'desmat' mientras el diálogo de confirmación está abierto
-let matAvisoVisto = false;                                             // el aviso de edición se muestra una sola vez por sesión (no se guarda)
-let matUltimaMs = null;                                                // duración de la última construcción de mallas 3D (medida para las pruebas)
-let matUltimaTotalMs = null;                                           // duración total del último «Materializar» (paredes + tamaño + mallas + guardado local), en ms
+// ── Tamaño del guardado (antes F4d) ─────────────────────────────────────────
+// 14 dic (act. 8): el plano ya NO materializa paredes, cubierta, pisos ni puertas/ventanas en 3D; lo único que el plano genera en 3D son las
+// zanjas de cimentación (F6a) y, aparte, las estacas del replanteo (F5). Se conserva solo esta comprobación de tamaño, que usan ambos.
+const MAT_LIMITE_BYTES = 90 * 1024;                                    // el servidor rechaza cuerpos de más de 100 KB (express.json()); se rechaza antes de llegar
 
-function matMaterial() {
-  if (!MAT.paredesPlano) {
-    const m = new PBRMaterial('paredes_plano', scene);
-    m.albedoColor = Color3.FromHexString(PARED_PLANO_COLOR);
-    m.roughness = 0.85; m.metallic = 0;
-    MAT.paredesPlano = m;
-  }
-  return MAT.paredesPlano;
-}
-
-// Construye el objeto agregado (sin añadirlo a objList). Una malla fundida por pared; si algo falla se libera todo lo creado y se relanza.
-function matConstruirObjeto(paredes) {
-  const id = objIdCounter++;
-  const root = new TransformNode('obj_' + id + '_' + PARED_PLANO_TIPO, scene);
-  root.userData = { id, type: PARED_PLANO_TIPO, label: PARED_PLANO_ETIQUETA, emoji: PARED_PLANO_EMOJI };
-  const material = matMaterial();
-  try {
-    for (const p of paredes) {
-      const horizontal = p.orientacion === 'h';
-      const cajas = generarParedConHuecos(p).map((r, j) => {
-        const caja = MeshBuilder.CreateBox(`pared_plano_${p.id}_caja_${j}`, {
-          width: horizontal ? r.u1 - r.u0 : p.grosor, height: r.y1 - r.y0, depth: horizontal ? p.grosor : r.u1 - r.u0,
-        }, scene);
-        caja.position.set(horizontal ? p.x1 + (r.u0 + r.u1) / 2 : p.x1, (r.y0 + r.y1) / 2, horizontal ? p.z1 : p.z1 + (r.u0 + r.u1) / 2);
-        return caja;
-      });
-      if (!cajas.length) continue;
-      const malla = cajas.length === 1 ? cajas[0] : Mesh.MergeMeshes(cajas, true, true);   // true, true: libera las cajas; índices de 32 bits
-      if (!malla) throw new Error('MergeMeshes no devolvió ninguna malla');
-      malla.name = `pared_plano_${p.id.slice(1)}`;                       // p3 → pared_plano_3
-      malla.metadata = { paredPlano: p.id, habitaciones: p.habitaciones.slice() };
-      malla.parent = root;
-      malla.material = material;
-      malla.isPickable = false;                                          // un clic sobre la pared atraviesa hasta lo que haya detrás
-      malla.receiveShadows = true;
-      malla.checkCollisions = true;                                      // cámara (sincronizarColisionesCamara lo mantiene)
-      if (shadowGen) shadowGen.addShadowCaster(malla, false);
-    }
-  } catch (err) {
-    root.getChildMeshes().forEach(m => { try { if (shadowGen) shadowGen.removeShadowCaster(m); } catch (_) { } m.dispose(); });
-    root.dispose();
-    throw err;
-  }
-  return { id, type: PARED_PLANO_TIPO, label: PARED_PLANO_ETIQUETA, emoji: PARED_PLANO_EMOJI, node: root };
-}
-
-function matBorrarObjeto() {
-  if (!matObjeto) return;
-  const o = matObjeto;
-  o.node.getChildMeshes().forEach(m => { try { if (shadowGen) shadowGen.removeShadowCaster(m); } catch (_) { } m.dispose(); });
-  o.node.dispose();
-  objList = objList.filter(x => x !== o);
-  matObjeto = null; matResumen = null;
-}
-
-// Mantiene planoGuardado alineado con matSnapshot (la copia que se guarda se construye siempre desde matSnapshot, pero así lo que ve el editor al abrir coincide).
-function matSincronizarGuardado() {
-  if (!planoGuardado) return;
-  const { materializado, ...resto } = planoGuardado;
-  planoGuardado = matSnapshot ? { ...resto, materializado: matSnapshot } : resto;
-}
-
-// Tamaño (bytes) del cuerpo del PUT que se enviaría con ese plano y ese snapshot: {proyecto_id, slot, estado, progreso}; el progreso viaja dos veces.
-function matBytesGuardado(plano, mat) {
-  const snap = snapshotActual({ plano, mat });
+// Tamaño (bytes) del cuerpo del PUT que se enviaría con ese plano: {proyecto_id, slot, estado, progreso}; el progreso viaja dos veces.
+function matBytesGuardado(plano) {
+  const snap = snapshotActual({ plano });
   return new TextEncoder().encode(JSON.stringify({ proyecto_id: 2147483647, slot: 1, estado: snap.estado, progreso: snap.progreso })).length;
-}
-
-// Carga: regenera las paredes desde el snapshot guardado. Una casa sin el campo no genera nada. Si el 3D falla se conserva el snapshot (no se pierde al guardar).
-function matRestaurar(entrada) {
-  const limpio = sanearMaterializado(entrada);
-  if (!limpio) return;
-  matSnapshot = limpio;
-  try {
-    const { habitaciones, opciones } = expandirMaterializado(limpio);
-    const paredes = generarParedes3D(habitaciones, opciones);
-    const t0 = performance.now();
-    matObjeto = matConstruirObjeto(paredes);
-    matUltimaMs = performance.now() - t0;
-    matResumen = resumirMaterializacion(habitaciones, paredes);
-    objList.push(matObjeto);
-    updateObjListUI();
-    aplicarTexturasExistentes();                                          // Presentación 20-nov · Bloque A
-  } catch (err) {
-    matObjeto = null; matResumen = null;
-    console.warn('No se pudieron regenerar las paredes del plano:', err);
-  }
-}
-
-const matTextoResumen = r => `${r.paredes} ${r.paredes === 1 ? 'pared generada' : 'paredes generadas'}, ${r.vanos} ${r.vanos === 1 ? 'vano' : 'vanos'}`;
-
-function matActualizarUI() {
-  const b = planoEl('plano-materializar');
-  if (!b) return;
-  const lectura = planoSoloLectura();
-  b.disabled = lectura;
-  planoEl('plano-desmaterializar').disabled = lectura || !matObjeto;
-  const est = planoEl('plano-mat-estado');
-  est.textContent = matObjeto && matResumen ? matTextoResumen(matResumen) + matExtras(matResumen) : '';
-  cubiertaActualizarUI();                                                 // Presentación 20-nov · Bloque B
-  replanteoActualizarUI();                                                // F5
-  cimActualizarUI();                                                      // F6a
-}
-
-function matExtras(r) {
-  const x = [];
-  if (r.recortados) x.push(`${r.recortados} ${r.recortados === 1 ? 'vano recortado' : 'vanos recortados'} por la pared`);
-  if (r.sinHueco) x.push(`${r.sinHueco} ${r.sinHueco === 1 ? 'vano fuera de las paredes (sin hueco)' : 'vanos fuera de las paredes (sin hueco)'}`);
-  return x.length ? ' · ' + x.join(' · ') : '';
-}
-
-function matAlAbrirEditor() {
-  matPend = null;
-  planoEl('plano-mat-conf').hidden = true;
-  const mostrar = !!matObjeto && !matAvisoVisto && !planoSoloLectura();
-  planoEl('plano-mat-aviso').hidden = !mostrar;
-  if (mostrar) matAvisoVisto = true;
-}
-
-function matAlCerrarEditor() {
-  matPend = null;
-  planoEl('plano-mat-conf').hidden = true;
-  planoEl('plano-mat-aviso').hidden = true;
-}
-
-function matPedir(modo) {
-  matPend = modo;
-  const rem = modo === 'remat';
-  planoEl('plano-mat-conf-txt').textContent = rem ? MAT_TEXTO_REMAT : `Se borrarán ${matResumen ? matResumen.paredes : 0} paredes generadas. Las piezas manuales no se tocan.`;
-  const nota = planoEl('plano-mat-conf-nota');
-  nota.textContent = rem ? MAT_NOTA_REMAT : '';
-  nota.hidden = !rem;
-  planoEl('plano-mat-conf-ok').textContent = rem ? 'Rematerializar' : 'Desmaterializar';
-  planoEl('plano-mat-conf').hidden = false;
-  planoEl('plano-mat-conf-cancelar').focus({ preventScroll: true });
-}
-
-function matResolver(confirmar) {
-  const modo = matPend;
-  matPend = null;
-  planoEl('plano-mat-conf').hidden = true;
-  planoEl('plano-overlay').focus({ preventScroll: true });
-  if (!confirmar || !planoTrab) return;
-  if (modo === 'remat') matEjecutar();
-  else if (modo === 'desmat') matDesmaterializar();
-}
-
-function materializarPlano() {
-  if (planoSoloLectura() || !planoTrab || matPend) return;
-  let habs;
-  try { habs = sanearHabitaciones(planoTrab.habitaciones); } catch (_) { habs = []; }
-  if (!habs.length) { planoMostrarTip('El plano no tiene habitaciones: dibuja al menos una para materializarlo. No se generó ninguna pared.'); return; }
-  if (matObjeto) { matPedir('remat'); return; }
-  matEjecutar();
-}
-
-function matEjecutar() {
-  let nuevo = null;
-  const tIni = performance.now();
-  try {
-    const habs = sanearHabitaciones(planoTrab.habitaciones);
-    if (!habs.length) { planoMostrarTip('El plano no tiene habitaciones: dibuja al menos una para materializarlo. No se generó ninguna pared.'); return; }
-    const paredes = generarParedes3D(habs, MAT_OPCIONES);
-    const resumen = resumirMaterializacion(habs, paredes);
-    const mat = compactarMaterializado(habs, MAT_OPCIONES);
-    const bytes = matBytesGuardado(sanearPlano({ ...planoTrab, rejilla: prefRejilla, materializado: mat }), mat);
-    if (bytes > MAT_LIMITE_BYTES) {
-      planoMostrarTip(`El plano con paredes ocuparía ${(bytes / 1024).toFixed(1)} KB al guardarse y el límite es ${MAT_LIMITE_BYTES / 1024} KB: no se materializó. Reduce habitaciones o vanos.`);
-      return;
-    }
-    const t0 = performance.now();
-    nuevo = matConstruirObjeto(paredes);                                // si falla, lo anterior queda como estaba
-    matUltimaMs = performance.now() - t0;
-    matBorrarObjeto();
-    matObjeto = nuevo; nuevo = null;
-    matSnapshot = mat; matResumen = resumen;
-    objList.push(matObjeto);
-    planoGuardarAhora();                                                // el plano y su materialización se guardan juntos (coherentes)
-    updateObjListUI();
-    matActualizarUI();
-    matUltimaTotalMs = performance.now() - tIni;
-    aplicarTexturasExistentes();                                        // Presentación 20-nov · Bloque A (fuera de la medición de F4d)
-    extrasPlanoAlMaterializar(habs);                                    // Presentación 20-nov: cubierta (si había) y pisos se ajustan a las paredes nuevas
-    const avisos = [];
-    if (resumen.rectangulos > PARED_RECT_AVISO) avisos.push(`Hay ${resumen.rectangulos} rectángulos de pared: el 3D puede ir más lento.`);
-    planoMostrarTip(matTextoResumen(resumen) + matExtras(resumen) + (avisos.length ? ' · ' + avisos.join(' ') : ''));
-  } catch (err) {
-    console.warn('No se pudo materializar el plano:', err);
-    if (nuevo) { nuevo.node.getChildMeshes().forEach(m => { try { if (shadowGen) shadowGen.removeShadowCaster(m); } catch (_) { } m.dispose(); }); nuevo.node.dispose(); }
-    planoMostrarTip('No se pudo materializar el plano. No se generó ninguna pared.');
-  }
-}
-
-function desmaterializarPlano() {
-  if (planoSoloLectura() || !planoTrab || matPend) return;
-  if (!matObjeto) { planoMostrarTip('No hay paredes materializadas.'); return; }
-  matPedir('desmat');
-}
-
-function matDesmaterializar() {
-  matBorrarObjeto();
-  matSnapshot = null;
-  extrasPlanoAlDesmaterializar();                                          // Presentación 20-nov: sin paredes no hay cubierta ni pisos
-  matSincronizarGuardado();
-  marcarSucio();
-  updateObjListUI();
-  matActualizarUI();
-  planoMostrarTip('Paredes generadas borradas. Las piezas manuales no se tocaron.');
-}
-
-function configurarMaterializacion() {
-  planoEl('plano-materializar').addEventListener('click', materializarPlano);
-  planoEl('plano-desmaterializar').addEventListener('click', desmaterializarPlano);
-  planoEl('plano-cubierta').addEventListener('click', cubiertaPulsada);          // Presentación 20-nov · Bloque B
-  planoEl('plano-mat-conf-ok').addEventListener('click', () => matResolver(true));
-  planoEl('plano-mat-conf-cancelar').addEventListener('click', () => matResolver(false));
-  planoEl('plano-mat-aviso-cerrar').addEventListener('click', () => { planoEl('plano-mat-aviso').hidden = true; });
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
 // PRESENTACIÓN 20-NOV · Bloque A · Texturas procedurales
-// Ladrillo en las paredes materializadas (F4d) y tierra en el suelo (F3). Solo cambia el aspecto: las texturas no se guardan
+// Tierra en el suelo (F3). Solo cambia el aspecto: las texturas no se guardan
 // (se regeneran al cargar) y no se tocan geometría, colisiones ni datos. Si algo falla, queda el material liso de antes.
 // ══════════════════════════════════════════════════════════════════════════════
-const TEX_METROS_PARED = 2;                                            // el ladrillo mide lo mismo en cualquier pared (2 m por repetición de la textura)
 const TEX_METROS_SUELO = 3;
-let texLadrillo = null, texTierra = null;
+let texTierra = null;
 
 function aplicarTexturasExistentes() {
   try {
     if (!scene) return;
-    if (matObjeto) {                                                   // paredes del plano → ladrillo
-      texLadrillo = texLadrillo || crearTexturaLadrillo(scene);
-      matObjeto.node.getChildMeshes().forEach(m => aplicarTextura(m, texLadrillo, { metrosPorTile: TEX_METROS_PARED }));
-    }
     if (MAT.ground) {                                                  // suelo (el original y los segmentos de la excavación F3) → tierra
       if (!texTierra) { texTierra = crearTexturaTierra(scene); MAT.ground.albedoColor = new Color3(1, 1, 1); }
       scene.meshes.filter(m => m.name === 'ground' || m.name.startsWith('ground_seg_'))
@@ -6523,288 +6457,6 @@ function aplicarTexturasExistentes() {
   } catch (err) {
     console.warn('No se pudieron aplicar las texturas:', err);
   }
-}
-
-// ══════════════════════════════════════════════════════════════════════════════
-// PRESENTACIÓN 20-NOV · Bloque B · Cubierta a dos aguas
-// Botón «Añadir cubierta» del editor del plano: techo de dos faldones (pendiente 27 %, A.9) sobre las habitaciones materializadas.
-// Es una superposición fuera de objList (no se selecciona, no colisiona, no entra en Programar ni en el panel de piezas); sus datos
-// viven en progreso.plano.cubierta (aditivo: la clave solo existe si hay cubierta) y se regenera al cargar la casa.
-// ══════════════════════════════════════════════════════════════════════════════
-let cubiertaDatos = null;                                              // { bbox: {minX, maxX, minZ, maxZ} } (lo que se guarda) o null
-let cubiertaObjeto = null;                                             // objeto agregado de cubierta_lite.js o null
-let texTecho = null;
-
-function cubiertaBorrar() {
-  if (!cubiertaObjeto) return;
-  const o = cubiertaObjeto;
-  cubiertaObjeto = null;
-  o.meshes.forEach(m => { try { if (shadowGen) shadowGen.removeShadowCaster(m); } catch (_) { } m.dispose(); });
-  o.nodo.dispose();
-}
-
-// (Re)construye la cubierta desde cubiertaDatos. Si falla, no queda nada a medias.
-function cubiertaConstruir() {
-  cubiertaBorrar();
-  if (!cubiertaDatos || !scene) return;
-  texTecho = texTecho || crearTexturaTecho(scene);
-  texLadrillo = texLadrillo || crearTexturaLadrillo(scene);
-  const altura = matSnapshot && Number.isFinite(matSnapshot.altura) ? matSnapshot.altura : PARED_ALTURA_DEFECTO;
-  cubiertaObjeto = crearCubierta(scene, cubiertaDatos.bbox, texTecho, { texturaFronton: texLadrillo, alturaPared: altura });
-  cubiertaObjeto.meshes.forEach(m => { if (shadowGen) shadowGen.addShadowCaster(m, false); });
-}
-
-function cubiertaActualizarUI() {
-  const b = planoEl('plano-cubierta');
-  if (!b) return;
-  b.disabled = planoSoloLectura();
-  b.innerHTML = icono('casa') + (cubiertaObjeto ? ' Quitar cubierta' : ' Añadir cubierta');
-}
-
-function cubiertaPulsada() {
-  if (planoSoloLectura() || !planoTrab || matPend) return;
-  if (cubiertaObjeto) {                                                // segunda pulsación: la quita
-    cubiertaBorrar(); cubiertaDatos = null;
-    marcarSucio(); cubiertaActualizarUI();
-    planoMostrarTip('Cubierta quitada.');
-    return;
-  }
-  let bbox = null;
-  try { if (matObjeto && matSnapshot) bbox = calcularBoundingBoxHabitaciones(expandirMaterializado(matSnapshot).habitaciones); } catch (_) { bbox = null; }
-  if (!bbox) { planoMostrarTip('No hay habitaciones. Materializa primero.'); return; }
-  cubiertaDatos = { bbox };
-  try {
-    cubiertaConstruir();
-  } catch (err) {
-    console.warn('No se pudo crear la cubierta:', err);
-    cubiertaBorrar(); cubiertaDatos = null;
-    planoMostrarTip('No se pudo crear la cubierta.');
-    return;
-  }
-  marcarSucio(); cubiertaActualizarUI();
-  planoMostrarTip(`Cubierta a dos aguas: pendiente ${Math.round(cubiertaObjeto.pendiente * 100)} % (A.9), cumbrera a ${cubiertaObjeto.alturaCumbrera.toFixed(2)} m.`);
-}
-
-// Valida lo guardado en progreso.plano.cubierta: devuelve { bbox } o null (nunca lanza).
-function cubiertaSanear(entrada) {
-  try {
-    const b = entrada && entrada.bbox;
-    if (!b || ![b.minX, b.maxX, b.minZ, b.maxZ].every(n => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= 100)) return null;
-    if (!(b.maxX > b.minX) || !(b.maxZ > b.minZ)) return null;
-    return { bbox: { minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ } };
-  } catch (_) { return null; }
-}
-
-// ══════════════════════════════════════════════════════════════════════════════
-// PRESENTACIÓN 20-NOV · Bloque D · Pisos por habitación
-// Al materializar, cada habitación recibe un piso (plano a 1 cm sobre el suelo) con la textura que le toca por su nombre:
-// baño/cocina → cerámica · sala/comedor/dormitorio/habitación → madera · otro → concreto. Superposición fuera de objList (sin
-// selección, sin colisión). No se guarda aparte: se regenera de lo materializado + los nombres del plano (sanearPlano no conoce claves nuevas).
-// ══════════════════════════════════════════════════════════════════════════════
-const PISO_Y = 0.01;
-const PISO_METROS = { madera: 2, ceramica: 3, concreto: 4 };            // metros del mundo por repetición de la textura (cerámica de 0.375 m, tablón de 0.25 m)
-let pisosObjeto = null;                                                // { nodo, meshes, tipos } o null
-let texPiso = {};                                                      // texturas creadas (se reutilizan)
-let matPiso = {};                                                      // materiales por tipo de piso
-
-function pisosBorrar() {
-  if (!pisosObjeto) return;
-  const o = pisosObjeto;
-  pisosObjeto = null;
-  o.meshes.forEach(m => m.dispose());
-  o.nodo.dispose();
-}
-
-function pisoMaterial(tipo) {
-  if (!matPiso[tipo]) {
-    const fabrica = { madera: crearTexturaMadera, ceramica: crearTexturaCeramica, concreto: crearTexturaConcreto }[tipo];
-    texPiso[tipo] = texPiso[tipo] || fabrica(scene);
-    const m = new PBRMaterial('piso_' + tipo, scene);
-    m.albedoColor = new Color3(1, 1, 1);
-    m.roughness = tipo === 'ceramica' ? 0.3 : tipo === 'madera' ? 0.6 : 0.92; m.metallic = 0;
-    m.albedoTexture = texPiso[tipo];
-    matPiso[tipo] = m;
-  }
-  return matPiso[tipo];
-}
-
-// habitaciones: [{ id, x, z, ancho, largo, nombre }]. Reemplaza los pisos que hubiera. Si algo falla no queda nada a medias.
-function pisosConstruir(habitaciones) {
-  pisosBorrar();
-  if (!scene || !Array.isArray(habitaciones) || !habitaciones.length) return;
-  const nodo = new TransformNode('pisos_plano', scene);
-  nodo.metadata = { generadoPorPlano: true, tipo: 'piso' };
-  nodo.userData = { generadoPorPlano: true, tipo: 'piso' };
-  const meshes = [], tipos = {};
-  try {
-    for (const h of habitaciones) {
-      const tipo = texturaPisoPorNombre(h.nombre);
-      const m = MeshBuilder.CreateGround(`piso_hab_${h.id}`, { width: h.ancho, height: h.largo, subdivisions: 1 }, scene);
-      m.parent = nodo;
-      m.position.set(h.x + h.ancho / 2, PISO_Y, h.z + h.largo / 2);
-      m.material = pisoMaterial(tipo);
-      m.isPickable = false; m.checkCollisions = false; m.receiveShadows = true;
-      m.metadata = { generadoPorPlano: true, tipo: 'piso', habitacion: h.id, textura: tipo };
-      m.computeWorldMatrix(true);
-      proyectarUVMundo(m, PISO_METROS[tipo]);
-      meshes.push(m);
-      tipos[h.id] = tipo;
-    }
-  } catch (err) {
-    meshes.forEach(m => m.dispose());
-    nodo.dispose();
-    throw err;
-  }
-  pisosObjeto = { nodo, meshes, tipos };
-}
-
-// ══════════════════════════════════════════════════════════════════════════════
-// PRESENTACIÓN 20-NOV · Bloque C · Puertas y ventanas en 3D (opcional)
-// Marco de 4 barras en cada hueco de F4d; la puerta lleva una hoja de 4 cm y la ventana un vidrio azul claro semitransparente.
-// Se posicionan con los mismos huecos que ya cortaron las paredes (generarParedes3D: lado, offset, ancho y alto del vano). Superposición
-// fuera de objList (sin selección, sin colisión), fundida en 3 mallas (marcos, hojas, vidrios); se regenera como los pisos.
-// ══════════════════════════════════════════════════════════════════════════════
-const VANO3D_BARRA = 0.06;                                             // m, ancho de cada barra del marco
-const VANO3D_HOJA = 0.04;                                              // m, grosor de la hoja de la puerta
-let vanos3DObjeto = null;                                              // { nodo, meshes, total } o null
-let matVano3D = null;
-
-function vanos3DBorrar() {
-  if (!vanos3DObjeto) return;
-  const o = vanos3DObjeto;
-  vanos3DObjeto = null;
-  o.meshes.forEach(m => m.dispose());
-  o.nodo.dispose();
-}
-
-function vano3DMateriales() {
-  if (!matVano3D) {
-    const pbr = (nombre, color, rough, metal = 0) => {
-      const m = new PBRMaterial(nombre, scene);
-      m.albedoColor = new Color3(...color); m.roughness = rough; m.metallic = metal; return m;
-    };
-    const vidrio = pbr('vano_vidrio', [0.62, 0.82, 0.97], 0.08);
-    vidrio.alpha = 0.3; vidrio.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHABLEND; vidrio.backFaceCulling = false;
-    matVano3D = { marco: pbr('vano_marco', [0.42, 0.26, 0.12], 0.65), hoja: pbr('vano_hoja', [0.33, 0.19, 0.08], 0.6), vidrio };
-  }
-  return matVano3D;
-}
-
-// paredes: lo que devuelve generarParedes3D (cada pared con sus huecos). Reemplaza lo que hubiera.
-function crearPuertasVentanas3D(paredes) {
-  vanos3DBorrar();
-  if (!scene || !Array.isArray(paredes)) return;
-  const grupos = { marco: [], hoja: [], vidrio: [] };
-  const vistos = new Set();
-  let total = 0, n = 0;
-  try {
-    for (const p of paredes) {
-      const horizontal = p.orientacion === 'h';
-      const d = p.grosor + 0.02;                                       // el marco sobresale 1 cm por cada cara de la pared
-      for (const h of p.huecos || []) {
-        const clave = [p.id, h.tipo, h.u0, h.u1, h.y0, h.y1].join('|');
-        if (vistos.has(clave)) continue;                               // la misma pared compartida puede traer el vano repetido
-        vistos.add(clave);
-        const ancho = h.u1 - h.u0, alto = h.y1 - h.y0;
-        if (!(ancho > 2 * VANO3D_BARRA + 0.02) || !(alto > 2 * VANO3D_BARRA)) continue;   // hueco demasiado pequeño para llevar marco
-        const uc = (h.u0 + h.u1) / 2, b = VANO3D_BARRA;
-        const caja = (grupo, a, y, h2, u, prof) => {                   // a: largo a lo largo de la pared; prof: grosor atravesando la pared
-          const m = MeshBuilder.CreateBox(`vano3d_${n++}`, { width: horizontal ? a : prof, height: h2, depth: horizontal ? prof : a }, scene);
-          m.position.set(horizontal ? p.x1 + u : p.x1, y, horizontal ? p.z1 : p.z1 + u);
-          grupos[grupo].push(m);
-        };
-        const umbral = h.tipo === 'puerta' ? 0.03 : b;                 // la puerta lleva un umbral bajo en vez de una barra inferior alta
-        caja('marco', b, h.y0 + alto / 2, alto, uc - ancho / 2 + b / 2, d);        // jamba izquierda
-        caja('marco', b, h.y0 + alto / 2, alto, uc + ancho / 2 - b / 2, d);        // jamba derecha
-        caja('marco', ancho - 2 * b, h.y1 - b / 2, b, uc, d);                       // dintel
-        caja('marco', ancho - 2 * b, h.y0 + umbral / 2, umbral, uc, d);             // umbral / antepecho
-        if (h.tipo === 'puerta') caja('hoja', ancho - 2 * b, h.y0 + umbral + (alto - umbral - b) / 2, alto - umbral - b, uc, VANO3D_HOJA);
-        else caja('vidrio', ancho - 2 * b, h.y0 + umbral + (alto - umbral - b) / 2, alto - umbral - b, uc, 0.01);
-        total++;
-      }
-    }
-    const nodo = new TransformNode('vanos_plano', scene);
-    nodo.metadata = { generadoPorPlano: true, tipo: 'vanos' };
-    nodo.userData = { generadoPorPlano: true, tipo: 'vanos' };
-    const mats = vano3DMateriales(), meshes = [];
-    try {
-      for (const g of ['marco', 'hoja', 'vidrio']) {
-        if (!grupos[g].length) continue;
-        const caja0 = grupos[g];
-        const m = caja0.length === 1 ? caja0[0] : Mesh.MergeMeshes(caja0, true, true);
-        if (!m) throw new Error('MergeMeshes no devolvió ninguna malla');
-        grupos[g] = [];
-        m.name = 'vanos_3d_' + g;
-        m.parent = nodo; m.material = mats[g];
-        m.isPickable = false; m.checkCollisions = false; m.receiveShadows = true;
-        m.metadata = { generadoPorPlano: true, tipo: 'vanos', grupo: g };
-        meshes.push(m);
-      }
-    } catch (err) {
-      meshes.forEach(m => m.dispose()); nodo.dispose(); throw err;
-    }
-    vanos3DObjeto = { nodo, meshes, total };
-  } catch (err) {
-    Object.values(grupos).flat().forEach(m => { try { m.dispose(); } catch (_) { } });
-    throw err;
-  }
-}
-
-function extrasPlanoLimpiar() {
-  cubiertaBorrar(); cubiertaDatos = null;
-  pisosBorrar();
-  vanos3DBorrar();
-}
-
-// Carga: regenera lo que el alumno añadió encima de las paredes. Sin paredes materializadas no se genera nada.
-function restaurarExtrasPlano(planoCrudo) {
-  try {
-    extrasPlanoLimpiar();
-    if (!matObjeto || !matSnapshot || !planoCrudo) return;
-    const c = cubiertaSanear(planoCrudo.cubierta);
-    if (c) { cubiertaDatos = c; cubiertaConstruir(); }
-  } catch (err) {
-    cubiertaBorrar(); cubiertaDatos = null;
-    console.warn('No se pudo regenerar la cubierta:', err);
-  }
-  try {                                                                // pisos: se derivan de lo materializado y de los nombres del plano (no se guardan aparte)
-    if (!matObjeto || !matSnapshot) return;
-    const nombres = new Map((planoGuardado ? planoGuardado.habitaciones : []).map(h => [h.id, h.nombre]));
-    pisosConstruir(expandirMaterializado(matSnapshot).habitaciones.map(h => ({ ...h, nombre: nombres.get(h.id) ?? h.nombre })));
-  } catch (err) {
-    pisosBorrar();
-    console.warn('No se pudieron regenerar los pisos:', err);
-  }
-  try {                                                                // puertas y ventanas 3D: mismos huecos que cortaron las paredes
-    if (!matObjeto || !matSnapshot) return;
-    const { habitaciones, opciones } = expandirMaterializado(matSnapshot);
-    crearPuertasVentanas3D(generarParedes3D(habitaciones, opciones));
-  } catch (err) {
-    vanos3DBorrar();
-    console.warn('No se pudieron regenerar las puertas y ventanas 3D:', err);
-  }
-}
-
-// Tras (re)materializar: la cubierta que ya hubiera se ajusta a las habitaciones nuevas.
-function extrasPlanoAlMaterializar(habs) {
-  try {
-    if (cubiertaDatos) {
-      const bbox = calcularBoundingBoxHabitaciones(habs);
-      if (bbox) { cubiertaDatos = { bbox }; cubiertaConstruir(); } else { cubiertaBorrar(); cubiertaDatos = null; }
-    }
-  } catch (err) {
-    cubiertaBorrar(); cubiertaDatos = null;
-    console.warn('No se pudo ajustar la cubierta:', err);
-  }
-  try { pisosConstruir(habs); } catch (err) { pisosBorrar(); console.warn('No se pudieron crear los pisos:', err); }
-  try { crearPuertasVentanas3D(generarParedes3D(habs, MAT_OPCIONES)); } catch (err) { vanos3DBorrar(); console.warn('No se pudieron crear las puertas y ventanas 3D:', err); }
-  if (cubiertaDatos) marcarSucio();                                    // el rectángulo de la cubierta pudo cambiar: se guarda con el siguiente autoguardado
-  cubiertaActualizarUI();
-}
-
-function extrasPlanoAlDesmaterializar() {
-  extrasPlanoLimpiar();
-  cubiertaActualizarUI();
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -6952,7 +6604,7 @@ function replantear() {
   if (!nuevas.length) { planoMostrarTip('El plano guardado no tiene habitaciones: dibuja y guarda al menos una para replantear.'); return; }
   try {
     repEstacas = nuevas; repOculto = false;
-    if (matBytesGuardado(planoGuardado, matSnapshot) > MAT_LIMITE_BYTES) throw new Error('límite de tamaño');
+    if (matBytesGuardado(planoGuardado) > MAT_LIMITE_BYTES) throw new Error('límite de tamaño');
     repConstruir3D();
   } catch (err) {
     repEstacas = previas; repOculto = oculto;
@@ -7270,7 +6922,7 @@ function cimExcavar() {
   const previa = cimZ, suspendida = cimSuspendido;
   try {
     cimZ = z; cimSuspendido = false;
-    if (matBytesGuardado(planoGuardado, matSnapshot) > MAT_LIMITE_BYTES) throw new Error('límite de tamaño');
+    if (matBytesGuardado(planoGuardado) > MAT_LIMITE_BYTES) throw new Error('límite de tamaño');
     cimRecomponer();
   } catch (err) {
     cimZ = previa; cimSuspendido = suspendida;
@@ -7339,7 +6991,7 @@ configurarCimentacion();
 // expone las funciones al scope global para que el HTML pueda llamarlas
 window.deleteConcreto = deleteConcreto;
 Object.assign(window, {
-  deleteSelected, toggleNight, openConcretoModal, closeConcretoModal,
+  deleteSelected, toggleQuitarBloques, devolverBloques, toggleNight, openConcretoModal, closeConcretoModal,
   openMatematicasModal, openMatematicasModalGuarded, closeMatematicasModal, validarMatematicas,
   openWallBuilder, closeWallBuilder, openProgramar, closeProgramar,
   toggleCatalog, addObjIfAllowed, selectFromList, cloneObj,
@@ -7358,7 +7010,7 @@ Object.assign(window, {
   openPlanoEditor, closePlanoEditor,
 });
 
-function snapshotActual(simulado = null) {   // F4d: `simulado` ({ plano, mat }) solo lo usa la salvaguarda de tamaño al materializar
+function snapshotActual(simulado = null) {   // `simulado` ({ plano }) solo lo usa la comprobación de tamaño antes de replantear o excavar zanjas
   const progreso = {
     buildPhase,
     concretoUnlocked,
@@ -7379,20 +7031,17 @@ function snapshotActual(simulado = null) {   // F4d: `simulado` ({ plano, mat })
   };
   // F4a (aditivo): solo existe si el alumno guardó un plano; las casas antiguas siguen sin la clave
   const planoBase = simulado ? simulado.plano : planoGuardado;
-  const matBase = simulado ? simulado.mat : matSnapshot;
   if (planoBase) {
     progreso.plano = { ...planoBase, rejilla: { ...prefRejilla } };
-    delete progreso.plano.materializado;                                   // F4d (aditivo): la clave solo existe si hay paredes materializadas
-    if (matBase) progreso.plano.materializado = matBase;
-    if (cubiertaDatos) progreso.plano.cubierta = { bbox: { ...cubiertaDatos.bbox } };   // Presentación 20-nov (aditivo): solo existe si el alumno añadió cubierta
+    delete progreso.plano.materializado;                                   // 14 dic (act. 8): ya no se materializa; si un guardado antiguo traía paredes, se descartan al guardar
+    delete progreso.plano.cubierta;
   }
   if (repEstacas.length) progreso.replanteo = serializarReplanteo(repEstacas, repOculto);   // F5 (aditivo): solo existe si el alumno replanteó
   // F6a (aditivo): solo existe si hay zanjas. Si las había guardadas (o restauradas) y se rellenaron, se envía null: el servidor fusiona el
   // progreso por claves de primer nivel y nunca borra una clave por omisión (igual que `excavacion`).
   if (cimZ) progreso.cimentacion = serializarCimentacion(cimZ);
   else if (cimHabiaGuardado) progreso.cimentacion = null;
-  // F4d: el objeto agregado «paredes_plano» no va en estado.objetos (serializarObjeto no guarda userData): se regenera desde progreso.plano.materializado
-  const estado = serializarEscena({ objList: objList.filter(o => o.type !== 'paredes_plano'), objIdCounter, progreso });
+  const estado = serializarEscena({ objList, objIdCounter, progreso });
   return { estado, progreso };
 }
 
@@ -7429,6 +7078,14 @@ if (new URLSearchParams(location.search).get('steamTest') === '1') {
       if (radius !== undefined) camera.radius = radius;
     },
     seleccionado: () => selectedMesh?.userData?.id ?? null,
+    // Act. 15/12 · bloques de una pared (solo lectura): nombre, posición local y ancho de cada pieza directa de la pared.
+    bloquesPared: id => {
+      const e = objList.find(o => o.id === id);
+      if (!e || !e.node) return null;
+      return e.node.getChildMeshes(true).filter(m => m.name.startsWith('wall_')).map(m => ({
+        name: m.name, x: m.position.x, y: m.position.y, ancho: m.getBoundingInfo().boundingBox.extendSize.x * 2, activo: m.isEnabled(),
+      }));
+    },
     // F2.2 · aviso de colocación (solo lectura): estado transitorio de la pieza seleccionada y lo que muestra la interfaz.
     avisoColocacion: () => {
       const el = id => document.getElementById(id);
@@ -7478,35 +7135,8 @@ if (new URLSearchParams(location.search).get('steamTest') === '1') {
         return (h.vanos || []).map(v => ({ hab: h.id, ...v, ...segmentoVano(h, v), fuera: est[v.id].fuera, solapa: est[v.id].solapa.slice() }));
       }) : null,
       borrarPendiente: planoBorrarPend,
+      suelo: planoTrab ? (planoTrab.suelo ?? null) : null,   // 14 dic (act. 7, aditivo): tipo de suelo elegido
     }),
-    // F4d (solo lectura): estado de la materialización, mallas generadas y línea de visión desde la cámara.
-    materializacion: () => ({
-      activo: !!matObjeto, pendiente: matPend, resumen: matResumen ? { ...matResumen } : null, ms: matUltimaMs, msTotal: matUltimaTotalMs,
-      snapshot: matSnapshot ? JSON.parse(JSON.stringify(matSnapshot)) : null,
-      objeto: matObjeto ? { id: matObjeto.id, type: matObjeto.type, label: matObjeto.label, nombre: matObjeto.node.name } : null,
-      texto: planoEl('plano-mat-estado')?.textContent ?? '',
-      aviso: { visible: !!planoEl('plano-mat-aviso') && !planoEl('plano-mat-aviso').hidden, texto: planoEl('plano-mat-aviso-txt')?.textContent ?? '' },
-      dialogo: { visible: !!planoEl('plano-mat-conf') && !planoEl('plano-mat-conf').hidden, texto: planoEl('plano-mat-conf-txt')?.textContent ?? '', nota: planoEl('plano-mat-conf-nota')?.hidden ? '' : planoEl('plano-mat-conf-nota')?.textContent ?? '', boton: planoEl('plano-mat-conf-ok')?.textContent ?? '' },
-      botones: { materializar: !planoEl('plano-materializar')?.disabled, desmaterializar: !planoEl('plano-desmaterializar')?.disabled },
-      material: MAT.paredesPlano ? MAT.paredesPlano.albedoColor.toHexString().toUpperCase() : null,
-      mallas: matObjeto ? matObjeto.node.getChildMeshes().map(m => {
-        m.computeWorldMatrix(true);
-        const bb = m.getBoundingInfo().boundingBox;
-        return {
-          name: m.name, pared: m.metadata?.paredPlano ?? null, habitaciones: m.metadata?.habitaciones ?? null, vertices: m.getTotalVertices(), indices: m.getTotalIndices(),
-          pickable: m.isPickable, colision: m.checkCollisions, material: m.material?.name ?? null,
-          min: { x: bb.minimumWorld.x, y: bb.minimumWorld.y, z: bb.minimumWorld.z }, max: { x: bb.maximumWorld.x, y: bb.maximumWorld.y, z: bb.maximumWorld.z },
-        };
-      }) : [],
-      solidosCamara: TIPOS_SOLIDOS_CAMARA.slice(),
-    }),
-    // Paredes generadas que cortan el segmento (desde → punto (x, y, z)); sin `desde`, desde la cámara: permite comprobar que desde arriba se ve el interior.
-    lineaVisual: (x, y, z, desde) => {
-      if (!matObjeto) return [];
-      const o = desde ? new Vector3(desde.x, desde.y, desde.z) : camera.position.clone(), d = new Vector3(x, y, z).subtract(o), dist = d.length();
-      const rayo = new Ray(o, d.normalize(), dist);
-      return matObjeto.node.getChildMeshes().filter(m => { m.computeWorldMatrix(true); return rayo.intersectsMesh(m, false).hit; }).map(m => m.name);
-    },
     planoAPantalla: (x, z) => {
       const p = planoAPantalla(x, z), d = planoDims();
       return { x: d.left + p.px, y: d.top + p.py };
@@ -7579,13 +7209,18 @@ if (window.__steamTest) {
   };
 }
 
+// 14 dic (act. 16): salir de la vista de solo lectura del alumno. Cierra la pestaña (la abrió el panel del maestro); si el navegador no
+// deja cerrarla (no la abrió un script), vuelve al panel del maestro.
+function salirVistaAlumno() {
+  try { window.close(); } catch (_) { /* se usa la salida de respaldo */ }
+  setTimeout(() => { if (!window.closed) window.location.href = 'maestro.html'; }, 250);
+}
+
 async function restaurarProgreso() {
   const data = await cargar();
   if (!data || !data.estado) return data;
 
   const { estado, progreso } = data;
-  matSnapshot = null; matObjeto = null; matResumen = null;                 // F4d: se recalculan desde progreso.plano.materializado (si existe)
-  extrasPlanoLimpiar();                                                    // Presentación 20-nov: cubierta (y pisos) se regeneran desde lo guardado
   replanteoLimpiar();                                                      // F5: las estacas se regeneran desde progreso.replanteo (si existe)
   cimLimpiar();                                                            // F6a: las zanjas se regeneran desde progreso.cimentacion (si existe)
 
@@ -7603,8 +7238,7 @@ async function restaurarProgreso() {
     if (progreso.plano && typeof progreso.plano === 'object' && !Array.isArray(progreso.plano)) { // F4a: tolerante a JSON corrupto
       planoGuardado = sanearPlano(progreso.plano);
       prefRejilla = { ...planoGuardado.rejilla };
-      if (planoGuardado.materializado) matRestaurar(planoGuardado.materializado);   // F4d: regenera las paredes (una casa sin ese campo no genera nada)
-      restaurarExtrasPlano(progreso.plano);                                       // Presentación 20-nov: se lee del progreso sin sanear (sanearPlano descarta lo que no conoce)
+      delete planoGuardado.materializado;                                          // 14 dic (act. 8): un guardado antiguo con paredes materializadas ya no las regenera
     }
     restaurarReplanteo(progreso.replanteo);                                   // F5: se lee del progreso (nivel superior)
 
@@ -7763,23 +7397,7 @@ async function restaurarProgreso() {
         customMat.albedoColor = new Color3(cr, cg, cb);
       }
 
-      for (let row = 0; row < h; row++) {
-        for (let col = 0; col < w; col++) {
-          if (huecos.has(`${col},${row}`)) continue;
-          const px = startX + col * bW;
-          const py = (bH / 2) + row * bH;
-          const defaultM = matType === 'block' ? MAT.block : (matType === 'madera' ? MAT.madera : MAT.lamina);
-          const mesh = MeshBuilder.CreateBox(
-            'wall_' + matType + '_' + o.id + '_' + row + '_' + col,
-            { width: bW - 0.04, height: bH - (matType === 'block' ? 0.04 : 0.02), depth: bD }, scene
-          );
-          mesh.material = customMat || defaultM;
-          mesh.position.set(px, py, 0);
-          mesh.receiveShadows = true;
-          if (shadowGen) shadowGen.addShadowCaster(mesh, false);
-          mesh.parent = root;
-        }
-      }
+      crearPiezasPared(root, o.id, matType, w, h, huecos, { prefijo: 'wall_' + matType + '_', material: customMat, removidos: o.removidos });
 
       const modeTag = mode === 'puerta' ? ' + Puerta' : mode === 'ventana' ? ` + ${ventCount} Ventana(s)` : '';
       const matName = LABELS[matType];
@@ -7787,6 +7405,7 @@ async function restaurarProgreso() {
       const emoji = EMOJIS[matType];
       root.userData = { id: o.id, type: o.type, label, emoji, wallMode: mode, w, h };
       if (o.color) root.userData.color = o.color;
+      if (Array.isArray(o.removidos) && o.removidos.length) root.userData.removidos = o.removidos.filter(k => typeof k === 'string');
       objList.push({ id: o.id, type: o.type, label, emoji, node: root, w, d: h });
 
       for (const emb of embeddedChildren) {
@@ -7949,6 +7568,11 @@ const init = () => {
       document.getElementById('topbar').style.opacity = '0.5';
       document.getElementById('btnBack').style.pointerEvents = 'auto'; // Permitir volver
       document.getElementById('btnBack').style.opacity = '1';
+      // 14 dic (act. 16): el maestro abre esta vista en una pestaña nueva (window.open), donde history.back() no hace nada: se ofrece una salida real
+      const btnSalir = document.getElementById('btnBack');
+      btnSalir.innerHTML = '✕ Salir de la vista del alumno';
+      btnSalir.title = 'Cerrar esta vista y volver al panel del maestro';
+      btnSalir.onclick = salirVistaAlumno;
       document.getElementById('catalog').style.display = 'none';
       document.getElementById('reset-fab-group').style.display = 'none';
       if (!data) {
@@ -8016,7 +7640,7 @@ const init = () => {
   window.addEventListener('resize', () => { engine.resize(); });
 
   scene.registerAfterRender(() => {
-    objList.forEach(o => { if (o.type !== 'paredes_plano') clampToZone(o.node); });   // F4d: las paredes del plano no se encajan en la zona de construcción
+    objList.forEach(o => clampToZone(o.node));
     if (selectedMesh) {
       document.getElementById('xinfo').textContent =
         `${selectedMesh.userData?.label || ''}` +

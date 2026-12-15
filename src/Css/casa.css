@@ -1636,12 +1636,11 @@ body.day-mode::after {
   background: rgba(255, 60, 60, .12);
 }
 
-/* modal de matemáticas */
+/* modal de matemáticas (14 dic, act. 1: ventana compacta; se abre desde el plano, por encima de él) */
 #matematicas-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, .70);
-  backdrop-filter: blur(6px);
+  background: rgba(0, 0, 0, .45);
   z-index: 100;
   display: none;
   align-items: center;
@@ -1653,57 +1652,62 @@ body.day-mode::after {
 }
 
 #matematicas-modal {
-  background: rgba(5, 12, 35, .97);
+  background: rgba(5, 12, 35, .98);
   border: 1px solid rgba(80, 200, 255, .35);
-  border-radius: 18px;
-  width: min(780px, 96vw);
-  max-height: 90vh;
+  border-radius: 14px;
+  width: min(440px, 94vw);
+  max-height: 86vh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  box-shadow: 0 20px 80px rgba(0, 0, 0, .8), 0 0 40px rgba(50, 180, 255, .12);
+  box-shadow: 0 14px 50px rgba(0, 0, 0, .7), 0 0 30px rgba(50, 180, 255, .10);
 }
 
 #matematicas-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 20px;
+  padding: 8px 14px;
   border-bottom: 1px solid rgba(80, 200, 255, .20);
   color: rgba(150, 220, 255, .95);
-  font-size: 14px;
-  letter-spacing: .07em;
+  font-size: 13px;
+  letter-spacing: .06em;
   font-weight: 700;
 }
 
 #matematicas-body {
   display: flex;
+  flex-direction: column;
   flex: 1;
-  overflow: hidden;
+  overflow-y: auto;
 }
 
 #mat-instrucciones {
-  width: 240px;
-  flex-shrink: 0;
-  padding: 18px 16px;
-  overflow-y: auto;
-  border-right: 1px solid rgba(80, 200, 255, .15);
+  padding: 10px 14px;
+  font-size: 12px;
+  border-bottom: 1px solid rgba(80, 200, 255, .15);
   background: rgba(5, 15, 35, .5);
 }
 
+#mat-instrucciones .ci-note {
+  margin-bottom: 6px;
+}
+
+#mat-instrucciones .ci-rule {
+  margin: 3px 0;
+}
+
 #mat-panel {
-  flex: 1;
-  padding: 20px 22px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  overflow-y: auto;
+  gap: 10px;
 }
 
 .mat-field {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 4px;
 }
 
 .mat-label {
@@ -1723,10 +1727,10 @@ body.day-mode::after {
   flex: 1;
   background: rgba(8, 20, 60, .7);
   border: 1px solid rgba(80, 160, 255, .35);
-  border-radius: 10px;
-  padding: 11px 14px;
+  border-radius: 8px;
+  padding: 6px 10px;
   color: rgba(200, 230, 255, .95);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   font-family: inherit;
   outline: none;
@@ -1745,8 +1749,8 @@ body.day-mode::after {
 .mat-select {
   background: rgba(8, 20, 60, .9);
   border: 1px solid rgba(80, 160, 255, .35);
-  border-radius: 10px;
-  padding: 11px 10px;
+  border-radius: 8px;
+  padding: 6px 8px;
   color: rgba(170, 210, 255, .9);
   font-size: 13px;
   font-family: inherit;
@@ -1758,8 +1762,8 @@ body.day-mode::after {
 .mat-error {
   background: rgba(200, 40, 40, .15);
   border: 1px solid rgba(255, 80, 80, .35);
-  border-radius: 10px;
-  padding: 12px 16px;
+  border-radius: 8px;
+  padding: 8px 12px;
   color: rgba(255, 150, 150, .9);
   font-size: 12px;
   line-height: 1.6;
@@ -3262,6 +3266,51 @@ body:has(#measure-panel) #aviso-colocacion {
     radial-gradient(circle at 50% 50%, rgba(20, 45, 100, .35), rgba(5, 13, 36, 1) 75%);
 }
 
+/* 14 dic (act. 9): el fondo del plano toma el color del tipo de suelo elegido (data-suelo lo pone casa.js; sin suelo, el fondo de siempre) */
+#plano-lienzo[data-suelo="tierra_vegetal"] {
+  background: radial-gradient(circle at 50% 50%, #6b5238, #3f2f1e 85%);
+}
+
+#plano-lienzo[data-suelo="tierra_franca"] {
+  background: radial-gradient(circle at 50% 50%, #9a7a4d, #5e4a2e 85%);
+}
+
+#plano-lienzo[data-suelo="tierra_margosa_arcilla_medianamente_compacta"] {
+  background: radial-gradient(circle at 50% 50%, #b9784a, #6e3f22 85%);
+}
+
+#plano-lienzo[data-suelo="tierra_margosa_arcilla_compacta"] {
+  background: radial-gradient(circle at 50% 50%, #a8603a, #5c3019 85%);
+}
+
+#plano-lienzo[data-suelo="terrenos_sueltos_sin_cohesion"] {
+  background: radial-gradient(circle at 50% 50%, #d8c28a, #8f7b4d 85%);
+}
+
+#plano-lienzo[data-suelo="terrenos_fijos_pequena_cohesion"] {
+  background: radial-gradient(circle at 50% 50%, #b79f6e, #6f5d3a 85%);
+}
+
+#plano-lienzo[data-suelo="terrenos_compactos_fuerte_cohesion"] {
+  background: radial-gradient(circle at 50% 50%, #988a6c, #54492f 85%);
+}
+
+#plano-lienzo[data-suelo="roca_desmontada_barrenos"] {
+  background: radial-gradient(circle at 50% 50%, #8c8c8c, #4a4a4a 85%);
+}
+
+#plano-lienzo[data-suelo="roca_blanda_arranque_maquina"] {
+  background: radial-gradient(circle at 50% 50%, #b3b0a6, #67645c 85%);
+}
+
+#plano-lienzo[data-suelo="afirmado_bases_vias"] {
+  background: radial-gradient(circle at 50% 50%, #bdb7a5, #6f6a58 85%);
+}
+
+#plano-lienzo[data-suelo="material_sucio_rio_subbases"] {
+  background: radial-gradient(circle at 50% 50%, #9a9576, #5a563f 85%);
+}
+
 #plano-svg {
   position: absolute;
   inset: 0;
@@ -3350,8 +3399,9 @@ body:has(#measure-panel) #aviso-colocacion {
 
 /* elementos del SVG */
 .plano-lote {
-  fill: rgba(60, 130, 230, .07);
-  stroke: rgba(120, 190, 255, .85);
+  /* 14 dic (act. 9): el lote —las medidas del plano— es la única zona construible y se ve en verde sobre el suelo */
+  fill: rgba(70, 190, 90, .32);
+  stroke: rgba(120, 255, 150, .95);
   stroke-width: 1.5;
 }
 
