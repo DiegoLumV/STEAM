@@ -202,7 +202,7 @@ test('U3 · la validación de Calcular Área sigue aceptando 80 / 400 / 6000', a
   }
   await page.locator('#btn-validar-mat').click();
   await expect(page.locator('#mat-error')).toBeHidden();
-  await expect(page.locator('#btnConcreto')).toBeEnabled();    // «Crear Concreto» se desbloquea al validar bien
+  await expect(page.locator('#btnConcreto')).toBeEnabled();    // «Crear Concreto» ya no depende de esta validación (14 dic, act. 2): está disponible siempre
   expect(errores(reg)).toEqual([]);
 });
 

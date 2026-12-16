@@ -58,6 +58,8 @@ async function abrirEditor(page) {
   await page.click('#btnPlano');
   await expect(overlay(page)).toHaveClass(/open/);
   await expect.poll(async () => (await plano(page)).abierto).toBe(true);
+  // 14 dic (act. 7): sin suelo elegido no se dibuja; estas pruebas parten de un plano con el suelo ya elegido
+  if ((await page.locator('#plano-suelo').inputValue()) === '') await page.selectOption('#plano-suelo', 'tierra_vegetal');
 }
 async function clic(page, x, z) {
   const p = await pantalla(page, x, z);
@@ -315,9 +317,11 @@ test('H8 · el panel cambia ancho y largo: la esquina mínima no se mueve y el �
   await fijar(page, '#plano-hab-largo', '0.1');
   h = (await habitaciones(page))[0];
   expect([h.ancho, h.largo, h.area, h.perimetro]).toEqual([5.5, 0.1, 0.55, 11.2]);
-  await fijar(page, '#plano-hab-largo', '100');
+  await fijar(page, '#plano-hab-largo', '7');                              // dentro del lote de 10 × 10 (z −2 … 5)
   h = (await habitaciones(page))[0];
-  expect(h.largo).toBe(100);
+  expect(h.largo).toBe(7);
+  await fijar(page, '#plano-hab-largo', '100');                             // 14 dic (act. 5): una habitación ya no puede salirse del lote → se ignora y queda el valor anterior
+  expect((await habitaciones(page))[0].largo).toBe(7);
   await fijar(page, '#plano-hab-ancho', '2.345');                          // se redondea a milésimas
   expect((await habitaciones(page))[0].ancho).toBe(2.345);
   await expect(page.locator('#plano-svg [data-cota="h1-ancho"]')).toHaveText('2.3 m');
@@ -389,12 +393,12 @@ test('H11 · al mover una habitación fuera del solape el aviso desaparece, y ta
   await crear(page, [0, 0], [3, 2]);
   expect(Object.keys((await plano(page)).solapes).sort()).toEqual(['h1', 'h2']);
   await page.keyboard.press('v');
-  await arrastrar(page, [2, 1.5], [6, 1.5]);                               // h2 +4 en x: x 4…7
-  expect((await habitaciones(page)).find(h => h.id === 'h2').x).toBe(4);
+  await arrastrar(page, [2, 1.5], [4, 1.5]);                               // h2 +2 en x: x 2…5 (el lote de 10 × 10 llega a x = 5: act. 5, 14 dic)
+  expect((await habitaciones(page)).find(h => h.id === 'h2').x).toBe(2);
   expect((await plano(page)).solapes).toEqual({});
   await expect(page.locator('#plano-svg [data-solape]')).toHaveCount(0);
   expect(await estiloHab(page, 'h1', '.hab-forma', 'stroke')).not.toBe('rgb(255, 194, 71)');
-  await arrastrar(page, [4, 0], [-1, 0]);                                  // handle suroeste de h2 hacia h1: vuelven a solaparse
+  await arrastrar(page, [2, 0], [-1, 0]);                                  // handle suroeste de h2 hacia h1: vuelven a solaparse
   expect(Object.keys((await plano(page)).solapes).sort()).toEqual(['h1', 'h2']);
   await clic(page, -2, -1.5);                                              // cuerpo de h1 (fuera de h2): se selecciona h1
   expect((await plano(page)).seleccionHab).toBe('h1');

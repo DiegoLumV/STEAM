@@ -49,10 +49,13 @@ async function abrirConPiezas(page, objetos, extra) {
   await cuadros(page, 2);
   return reg;
 }
-async function abrirEditor(page) {
+async function abrirEditor(page, { suelo = true } = {}) {
   await page.click('#btnPlano');
   await expect(overlay(page)).toHaveClass(/open/);
   await expect.poll(async () => (await plano(page)).abierto).toBe(true);
+  // 14 dic (act. 7): sin suelo elegido no se dibuja; estas pruebas parten de un plano con el suelo ya elegido.
+  // Elegir el suelo cuenta como cambio (el editor pide confirmar al cerrar), así que las pruebas que solo abren y cierran usan { suelo: false }.
+  if (suelo && (await page.locator('#plano-suelo').inputValue()) === '') await page.selectOption('#plano-suelo', 'tierra_vegetal');
 }
 async function clic(page, x, z) {
   const p = await pantalla(page, x, z);
@@ -94,7 +97,7 @@ test('P1 C4 · el botón «Plano» está siempre visible y habilitado; abre y ci
   await expect(page.locator('#plano-confirma')).toBeHidden();
   await page.click('#plano-cerrar');
   await expect(overlay(page)).toBeHidden();                              // C5: sin cambios no pide confirmación
-  await abrirEditor(page);
+  await abrirEditor(page, { suelo: false });
   await page.keyboard.press('Escape');
   await expect(overlay(page)).toBeHidden();
   expect(reg.errores).toEqual([]);
@@ -489,7 +492,7 @@ test('P15 C4 · una casa sin progreso.plano abre el editor vacío (10×10) y no 
   const reg = await abrir(page, { estado: casaVieja.estado, progreso: casaVieja.progreso });
   const antes = await page.evaluate(() => window.__steamTest.snapshot());
   expect('plano' in antes.progreso).toBe(false);
-  await abrirEditor(page);
+  await abrirEditor(page, { suelo: false });
   const p = await plano(page);
   expect(p.trabajo.lote).toEqual({ ancho: 10, largo: 10 });
   expect(p.trabajo.elementos).toEqual([]);
@@ -498,7 +501,7 @@ test('P15 C4 · una casa sin progreso.plano abre el editor vacío (10×10) y no 
   expect('plano' in medio.progreso).toBe(false);
   expect(medio.estado.objetos).toEqual(antes.estado.objetos);
   expect(medio.estado.terreno).toEqual(antes.estado.terreno);
-  await abrirEditor(page);
+  await abrirEditor(page, { suelo: false });
   await page.click('#plano-guardar');
   const despues = await page.evaluate(() => window.__steamTest.snapshot());
   expect(despues.progreso.plano.elementos).toEqual([]);
@@ -510,7 +513,7 @@ test('P15 C4 · una casa sin progreso.plano abre el editor vacío (10×10) y no 
 test('P16 · con el editor abierto la cámara 3D no se mueve: flechas, C, rueda, arrastres y botón central no llegan al 3D', async ({ page }) => {
   const reg = await abrirConPiezas(page, [bloque(1, 0, 0, 0)]);
   const cam0 = await camara(page);
-  await abrirEditor(page);
+  await abrirEditor(page, { suelo: false });
   const c = await pantalla(page, 0, 0);
   await page.mouse.move(c.x, c.y);
   for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) {
@@ -566,7 +569,7 @@ test('P18 C1 · con el editor cerrado: Shift+A desapoya, A apoya, Ctrl+Z deshace
   await expect.poll(() => page.evaluate(() => window.__steamTest.seleccionado()), { timeout: 60_000 }).toBe(1);
   await expect.poll(async () => (await page.evaluate(() => window.__steamTest.avisoColocacion())).estado?.estado ?? null, { timeout: 120_000, intervals: [300] }).toBe('apoyada');
   const base = () => limites(page, 1).then(l => l.min.y);
-  await abrirEditor(page);                                                  // abrir y cerrar el editor antes de probar los atajos
+  await abrirEditor(page, { suelo: false });                                                  // abrir y cerrar el editor antes de probar los atajos
   await page.keyboard.press('Escape');
   await expect(overlay(page)).toBeHidden();
   await page.keyboard.press('Shift+A');                                     // F2.4d

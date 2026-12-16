@@ -132,15 +132,14 @@ const PASOS = [
     reto: { texto: 'Pruébalo: arrastra o usa la rueda dentro del recuadro.', hecho: '¡Muy bien! Ya sabes mover la cámara.', escuchar: retoCamara },
   },
   {
-    etiqueta: 'Tu ruta', titulo: 'Construye en 5 etapas', ilus: 'etapas',
-    zona: () => unir(['btnMatematicas', 'btnExcavacion', 'btnConcreto', 'btnWall', 'btnProgramar'].map(x => rectDe(id(x)))),
+    etiqueta: 'Tu ruta', titulo: 'Construye en 4 etapas', ilus: 'etapas',
+    zona: () => unir(['btnExcavacion', 'btnConcreto', 'btnWall', 'btnProgramar'].map(x => rectDe(id(x)))),
     html: `<ul class="tut-lista">
-      <li><span class="tut-num">1</span><span><b>Calcular Área:</b> perímetro, área y volumen. Desbloquea el concreto.</span></li>
-      <li><span class="tut-num opc">2</span><span><b>Excavación</b> (opcional): prepara el terreno.</span></li>
-      <li><span class="tut-num">3</span><span><b>Crear Concreto:</b> mezcla la losa que sirve de base.</span></li>
-      <li><span class="tut-num">4</span><span><b>Construir:</b> con <b>4 paredes</b> se desbloquea Programar.</span></li>
-      <li><span class="tut-num">5</span><span><b>Programar:</b> enciende y apaga las luces con bloques.</span></li>
-    </ul><p style="margin-top:8px">Cada etapa terminada se marca con <b style="color:#34c77b"><i class="ic ic-check-circulo" aria-label="una palomita"></i></b>.</p>`,
+      <li><span class="tut-num opc">1</span><span><b>Excavación</b> (opcional): prepara el terreno.</span></li>
+      <li><span class="tut-num">2</span><span><b>Crear Concreto:</b> mezcla la losa que sirve de base.</span></li>
+      <li><span class="tut-num">3</span><span><b>Construir:</b> con <b>4 paredes</b> se desbloquea Programar.</span></li>
+      <li><span class="tut-num">4</span><span><b>Programar:</b> enciende y apaga las luces con bloques.</span></li>
+    </ul><p style="margin-top:8px">Antes, en el <b>Plano</b>, elige el suelo y dibuja la casa; ahí mismo está <b>Calcular área</b> (opcional). Cada etapa terminada se marca con <b style="color:#34c77b"><i class="ic ic-check-circulo" aria-label="una palomita"></i></b>.</p>`,
   },
   {
     // separacion: deja espacio para la ficha del material (sim-interfaz.js, 260 px a la derecha del panel)

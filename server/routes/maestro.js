@@ -149,7 +149,7 @@ router.post('/alumnos', async (req, res) => {
     await client.query('BEGIN');
 
     // Verificar que el curso pertenece al maestro
-    const cursoQ = await client.query('SELECT id, profesor_id FROM rutas_aprendizaje WHERE id = $1', [ruta_id]);
+    const cursoQ = await client.query('SELECT id, profesor_id, titulo FROM rutas_aprendizaje WHERE id = $1', [ruta_id]);
     if (!cursoQ.rows.length) {
       await client.query('ROLLBACK');
       return res.status(404).json({ error: 'Curso no encontrado' });
@@ -188,6 +188,16 @@ router.post('/alumnos', async (req, res) => {
     );
 
     await client.query('COMMIT');
+
+    // Aviso para el alumno (act. 10, 14 dic): queda en registro_actividad (tabla que ya existe, sin cambios de BD) y lo muestra la campana
+    // de su panel. Un curso se vincula con su proyecto por el nombre (igual que SQL_PROYECTO del alumno); sin coincidencia, proyecto_id = null.
+    // registrarActividad nunca lanza: si el aviso fallara, la inscripción ya hecha no se ve afectada.
+    let proyectoId = null;
+    try {
+      const pq = await query('SELECT id FROM proyectos WHERE nombre = $1', [cursoQ.rows[0].titulo]);
+      proyectoId = pq.rows[0]?.id ?? null;
+    } catch (e) { console.error('No se pudo buscar el proyecto del curso:', e.message); }
+    await registrarActividad(alumno_id, 'agregado_a_curso', { ruta_id, curso: cursoQ.rows[0].titulo, proyecto_id: proyectoId, por: req.user.id });
 
     res.status(201).json({ message: 'Alumno asignado al curso correctamente', alumno: alumnoQ.rows[0] });
     registrarActividad(req.user.id, 'alumno_asignado_por_maestro', { alumno_id, ruta_id });

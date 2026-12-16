@@ -21,11 +21,12 @@ const hab = (id, x, z, ancho, largo, nombre = `Habitación ${id.slice(1)}`) => (
 const planoCon = (extra = {}) => ({
   v: 1, lote: { ancho: 10, largo: 10 }, rejilla: { visible: false, paso: 0.5 }, elementos: [], contador: 1, ...extra,
 });
+// Act. 5 (14 dic): una habitación ya no puede salirse del lote; R10 ensancha la Cocina hasta x = 6 m, así que usa un lote de 12 m.
+const LOTE_12 = { lote: { ancho: 12, largo: 10 } };
 const H1 = hab('h1', -3, -2, 4, 3, 'Sala');            // 4 m (este-oeste) × 3 m (norte-sur)
 const H2 = hab('h2', 1, -2, 4, 3, 'Cocina');           // comparte con Sala el lado x = 1
 
 const plano = page => page.evaluate(() => window.__steamTest.plano());
-const mat = page => page.evaluate(() => window.__steamTest.materializacion());
 const snap = page => page.evaluate(() => window.__steamTest.snapshot());
 const escena = page => page.evaluate(() => window.__steamTest.resumenEscena());
 const rep = page => page.evaluate(() => window.__steamTest.replanteo());
@@ -48,7 +49,7 @@ async function abrir(page, opciones = {}) {
 }
 async function abrirCasa(page, objetos, extra, aguardadas) {
   const reg = await abrir(page, casa(objetos, extra));
-  const esperadas = aguardadas ?? objetos.length + (extra?.plano?.materializado ? 1 : 0);
+  const esperadas = aguardadas ?? objetos.length;                    // 14 dic (act. 8): el plano ya no materializa paredes
   await page.waitForFunction(n => window.__steamTest.resumenEscena().objetos.length === n, esperadas, { timeout: 120_000 });
   await page.evaluate(() => window.__steamTest.fijarCamara({ target: { x: 0, y: 0.5, z: 0 }, alpha: -Math.PI / 2, beta: 1.15, radius: 11 }));
   await cuadros(page, 2);
@@ -275,7 +276,7 @@ test('R9 · C2: «Ocultar replanteo» esconde estacas y ejes sin borrarlos, el t
 
 // ── R10 · C4 · desactualizado y volver a replantear ──────────────────────────
 test('R10 · C4: al cambiar y guardar el plano el estado pasa a «Replanteo desactualizado. Vuelve a replantear.» (sin tabla); al volver a replantear se conserva la desviación de las esquinas que siguen', async ({ page }) => {
-  const reg = await conPlano(page, [H1, H2]);
+  const reg = await conPlano(page, [H1, H2], {}, LOTE_12);
   await replantear(page);
   await fijar(page, dev('A2', 'dx'), '7');
   await expect.poll(async () => (await rep(page)).estacas.find(e => e.id === 'A2').dx).toBe(7);
@@ -385,21 +386,13 @@ test('R13 · vista de solo lectura (?alumno=): se ve el replanteo y la tabla, pe
   expect(errores(reg).filter(x => !/alumno|meta|sync|Failed to fetch/i.test(x))).toEqual([]);
 });
 
-// ── R14 · coexistencia con lo materializado ──────────────────────────────────
-test('R14 · con paredes materializadas: las estacas no son piezas (siguen siendo 1 objeto), no se seleccionan con un clic en 3D y no tocan las mallas de las paredes', async ({ page }) => {
-  const mat0 = { v: 1, altura: 2.8, grosor: 0.15, alfeizar: 1, habitaciones: [['h1', -3, -2, 4, 3, []]] };
-  const reg = await abrirCasa(page, [], { plano: planoCon({ habitaciones: [H1], materializado: mat0 }) });
+// ── R14 · las estacas no son piezas ──────────────────────────────────
+test('R14 · las estacas no son piezas (no entran en objList) y no se seleccionan con un clic en 3D', async ({ page }) => {
+  const reg = await abrirCasa(page, [], { plano: planoCon({ habitaciones: [H1] }) });
   await abrirEditor(page);
-  const antes = await mat(page);
-  expect(antes.activo).toBe(true);
   await replantear(page);
   await cerrarEditor(page);
-  const despues = await mat(page);
-  expect(despues.activo).toBe(true);
-  expect(despues.objeto.id).toBe(antes.objeto.id);
-  expect(despues.mallas.map(m => m.name)).toEqual(antes.mallas.map(m => m.name));
-  expect(despues.mallas.some(m => /^(estaca_|eje_)/.test(m.name))).toBe(false);
-  expect((await escena(page)).objetos.length).toBe(1);                         // solo «paredes_plano»
+  expect((await escena(page)).objetos.length).toBe(0);                         // las estacas no son piezas
   const r = await rep(page);
   expect(r.enObjList).toBe(false);
   const px = await page.evaluate(() => window.__steamTest.aPantalla(-3, 0.65, -2));      // sobre la cabeza de la estaca A1

@@ -1173,6 +1173,19 @@ body {
 html[data-tema="oscuro"] .notif-borrar-todo,
 html[data-tema="oscuro"] .notification-borrar:hover { color: #f0a892; }
 
+/* Aviso con acceso (act. 10): «Entrar al proyecto →» bajo el texto de la notificación */
+.notification-link {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #234e40;
+  text-decoration: none;
+  border-bottom: 1px solid currentColor;
+}
+.notification-link:hover,
+.notification-link:focus-visible { color: #163a2e; }
+
 /* RESPONSIVE */
 .sidebar-backdrop {
   display: none;

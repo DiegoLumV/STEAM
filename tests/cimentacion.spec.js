@@ -22,13 +22,14 @@ const hab = (id, x, z, ancho, largo, nombre = `Habitación ${id.slice(1)}`) => (
 const planoCon = (extra = {}) => ({
   v: 1, lote: { ancho: 10, largo: 10 }, rejilla: { visible: false, paso: 0.5 }, elementos: [], contador: 1, ...extra,
 });
+// Act. 5 (14 dic): una habitación ya no puede salirse del lote, así que las pruebas que la ensanchan hasta x = 6 m usan un lote de 12 m.
+const LOTE_12 = { lote: { ancho: 12, largo: 10 } };
 const H1 = hab('h1', -3, -2, 4, 3, 'Sala');            // 4 m (este-oeste) × 3 m (norte-sur)
 const H2 = hab('h2', 1, -2, 4, 3, 'Cocina');           // comparte con Sala el lado x = 1
 const DENTRO = 3.28125;                                  // m² de zanja (ancho 250 mm, Sala + Cocina) que caen dentro de la fosa FOSA
 const FOSA = { largo: 4, ancho: 6, profundidad: 0.3, volumen: 7.2, activa: true, tipo_suelo: 'tierra_vegetal', porcentaje_retiro: 1 };   // x −3…3, z −2…2
 
 const plano = page => page.evaluate(() => window.__steamTest.plano());
-const mat = page => page.evaluate(() => window.__steamTest.materializacion());
 const snap = page => page.evaluate(() => window.__steamTest.snapshot());
 const escena = page => page.evaluate(() => window.__steamTest.resumenEscena());
 const rep = page => page.evaluate(() => window.__steamTest.replanteo());
@@ -52,7 +53,7 @@ async function abrir(page, opciones = {}) {
 }
 async function abrirCasa(page, objetos, extra, aguardadas) {
   const reg = await abrir(page, casa(objetos, extra));
-  const esperadas = aguardadas ?? objetos.length + (extra?.plano?.materializado ? 1 : 0);
+  const esperadas = aguardadas ?? objetos.length;                    // 14 dic (act. 8): el plano ya no materializa paredes
   await page.waitForFunction(n => window.__steamTest.resumenEscena().objetos.length === n, esperadas, { timeout: 120_000 });
   await page.evaluate(() => window.__steamTest.fijarCamara({ target: { x: 0, y: 0.5, z: 0 }, alpha: -Math.PI / 2, beta: 1.15, radius: 11 }));
   await cuadros(page, 2);
@@ -144,11 +145,9 @@ test('Z1 · sin zanjas: «Sin zanjas», botón «Excavar zanjas», «Rellenar» 
   expect(errores(reg)).toEqual([]);
 });
 
-// ── Z2 · Materializar → Excavar zanjas → huecos reales ─────────────────────────────────────────────
-test('Z2 · materializar y excavar zanjas: 7 zanjas, 3,341 m³ en banco; el terreno tiene HUECOS reales (676 − 6,1875 m²), el fondo está a −0,54 m y un rayo cae dentro de la zanja', async ({ page }) => {
+// ── Z2 · Excavar zanjas → huecos reales (14 dic, act. 8: ya no se materializa antes) ─────────────────────────────────────────────
+test('Z2 · excavar zanjas: 7 zanjas, 3,341 m³ en banco; el terreno tiene HUECOS reales (676 − 6,1875 m²), el fondo está a −0,54 m y un rayo cae dentro de la zanja', async ({ page }) => {
   const reg = await conPlano(page, [H1, H2]);
-  await page.click('#plano-materializar');
-  await expect.poll(async () => (await mat(page)).activo, { timeout: 90_000, intervals: [300] }).toBe(true);
   await excavar(page);
   const c = await cim(page);
   expect(c).toMatchObject({ activo: true, estado: 'vigente', habitaciones: 2, nodo: true, enObjList: false, suspendido: false });
@@ -182,7 +181,6 @@ test('Z2 · materializar y excavar zanjas: 7 zanjas, 3,341 m³ en banco; el terr
   expect(await valor(page, 'volumen')).toBe(3.341);
   expect(await valor(page, 'suelto')).toBe(3.675);
   await expect(celda(page, 'seccion')).toHaveText('0,25 × 0,54 m');
-  expect((await mat(page)).activo).toBe(true);                                                    // las paredes materializadas siguen ahí
   expect(errores(reg)).toEqual([]);
 });
 
@@ -315,7 +313,7 @@ test('Z5 · un progreso.cimentacion corrupto se descarta sin romper la casa: sin
 
 // ── Z6 · estado «desactualizada» ─────────────────────────────────────────────────────────────────────
 test('Z6 · al cambiar y guardar el plano el estado pasa a «Zanjas desactualizadas. Vuelve a excavar.» (las zanjas viejas siguen a la vista); al volver a excavar queda vigente con el plano nuevo', async ({ page }) => {
-  const reg = await conPlano(page, [H1, H2]);
+  const reg = await conPlano(page, [H1, H2], {}, LOTE_12);
   await excavar(page);
   expect((await cim(page)).estado).toBe('vigente');
   const p = await pantalla(page, 3, -0.5);                                                         // centro de la Cocina
@@ -375,19 +373,12 @@ test('Z7 · vista de solo lectura (?alumno=): se ven las zanjas y el panel, pero
 });
 
 // ── Z8 · fuera de objList, sin selección ─────────────────────────────────────────────────────────────
-test('Z8 · las zanjas no son piezas: no entran en objList, no se seleccionan con un clic en 3D, no colisionan y no tocan las paredes materializadas', async ({ page }) => {
-  const mat0 = { v: 1, altura: 2.8, grosor: 0.15, alfeizar: 1, habitaciones: [['h1', -3, -2, 4, 3, []]] };
-  const reg = await abrirCasa(page, [], { plano: planoCon({ habitaciones: [H1], materializado: mat0 }) });
+test('Z8 · las zanjas no son piezas: no entran en objList, no se seleccionan con un clic en 3D y no colisionan', async ({ page }) => {
+  const reg = await abrirCasa(page, [], { plano: planoCon({ habitaciones: [H1] }) });
   await abrirEditor(page);
-  const antes = await mat(page);
-  expect(antes.activo).toBe(true);
   await excavar(page);
   await cerrarEditor(page);
-  const despues = await mat(page);
-  expect(despues.objeto.id).toBe(antes.objeto.id);
-  expect(despues.mallas.map(m => m.name)).toEqual(antes.mallas.map(m => m.name));
-  expect(despues.mallas.some(m => /zanja|ground_seg/.test(m.name))).toBe(false);
-  expect((await escena(page)).objetos.length).toBe(1);                                            // solo «paredes_plano»
+  expect((await escena(page)).objetos.length).toBe(0);                                            // las zanjas no son piezas
   const c = await cim(page);
   expect(c.enObjList).toBe(false);
   expect(c.mallas.every(m => !m.pickable && !m.colision)).toBe(true);
@@ -426,7 +417,7 @@ test('Z9 · la cámara no se mueve al excavar zanjas y la selección de piezas y
 
 // ── Z10 · convivencia con F5 ─────────────────────────────────────────────────────────────────────────
 test('Z10 · el replanteo (F5) sigue funcionando con zanjas; el aviso «sin replanteo» desaparece al replantear y vuelve como «replanteo desactualizado» al cambiar el plano', async ({ page }) => {
-  const reg = await conPlano(page, [H1, H2]);
+  const reg = await conPlano(page, [H1, H2], {}, LOTE_12);
   await abrirPanel(page);
   expect(await avisosPanel(page)).toEqual(['sin_replanteo']);                                      // sugerencia, no bloqueo
   await excavar(page);

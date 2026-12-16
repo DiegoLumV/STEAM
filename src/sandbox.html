@@ -93,12 +93,15 @@
     </div>
     <div class="spacer"></div>
     <button class="btn danger" id="btnDel" onclick="deleteSelected()" style="display:none"><i class="ic ic-x" aria-hidden="true"></i> Eliminar</button>
+    <button class="btn" id="btnQuitarBloques" onclick="toggleQuitarBloques()" aria-pressed="false" style="display:none"
+      title="Quita bloques sueltos de la pared seleccionada: haz clic en cada uno"><i class="ic ic-ladrillo" aria-hidden="true"></i> Quitar bloques</button>
+    <button class="btn" id="btnDevolverBloques" onclick="devolverBloques()" style="display:none"
+      title="Vuelve a poner todos los bloques que quitaste de la pared seleccionada"><i class="ic ic-flecha-arriba" aria-hidden="true"></i> Devolver bloques</button>
     <div class="sep"></div>
-    <button class="btn" onclick="openMatematicasModalGuarded()" id="btnMatematicas"><i class="ic ic-escuadra" aria-hidden="true"></i> Calcular Área</button>
     <button class="btn" onclick="openExcavacionModal()" id="btnExcavacion"
       title="Etapa 1: Excavación y preparación del terreno"><i class="ic ic-pala" aria-hidden="true"></i> Excavación</button>
-    <button class="btn" onclick="openConcretoModal()" id="btnConcreto" disabled style="opacity:0.45"
-      title="Completa primero Calcular Área"><i class="ic ic-concreto" aria-hidden="true"></i> Crear Concreto</button>
+    <button class="btn" onclick="openConcretoModal()" id="btnConcreto"
+      title="Crear el concreto 20×20 (la losa de base)"><i class="ic ic-concreto" aria-hidden="true"></i> Crear Concreto</button>
     <button class="btn" onclick="openWallBuilder()" id="btnWall" disabled style="opacity:0.45"
       title="Crea el concreto primero"><i class="ic ic-ladrillo" aria-hidden="true"></i> Construir</button>
     <button class="btn" onclick="openProgramar()" id="btnProgramar" disabled style="opacity:0.45"
@@ -191,7 +194,7 @@
   </div>
 
   <div id="tip">
-    Empieza calculando el área con el botón <i class="ic ic-escuadra" aria-hidden="true"></i> Calcular Área para desbloquear los siguientes pasos<br>
+    Empieza en el <i class="ic ic-mapa" aria-hidden="true"></i> Plano: elige el tipo de suelo y dibuja tu casa<br>
     <span style="opacity:.5">Scroll = zoom · Mantén ← → ↑ ↓ para girar · Shift = más rápido · C = centrar en objeto ·
       Q/E = rotar objeto seleccionado</span>
   </div>
@@ -733,7 +736,7 @@
     </div>
   </div>
 
-  <!-- Modal de Matemáticas -->
+  <!-- Calcular Área: ahora se abre desde el Plano (botón #plano-calcular) y es una ventana compacta; ya no es una etapa obligatoria -->
   <div id="matematicas-overlay" onclick="closeMatematicasModal(event)">
     <div id="matematicas-modal">
       <div id="matematicas-header">
@@ -741,34 +744,18 @@
         <button class="btn" onclick="closeMatematicasModal()" aria-label="Cerrar"><i class="ic ic-x" aria-hidden="true"></i></button>
       </div>
       <div id="matematicas-body">
-        <!-- Instrucciones izquierda -->
         <div id="mat-instrucciones">
-          <div class="ci-title"><i class="ic ic-regla" aria-hidden="true"></i> Instrucciones</div>
-          <div class="ci-note" style="margin-bottom:14px">
-            Cada cuadro individual del plano representa <b>1 metro</b> en la vida real.
-          </div>
-          <div class="ci-subtitle">Tu tarea</div>
-          <div class="ci-rule"><span class="ci-num">1</span><span>Calcula el <b>Perímetro</b> del recuadro verde del
-              plano</span></div>
-          <div class="ci-rule"><span class="ci-num">2</span><span>Calcula el <b>Área</b> del recuadro verde del
-              plano</span></div>
-          <div class="ci-rule"><span class="ci-num">3</span><span>Calcula el <b>Volumen</b> del prisma rectangular (la
-              casa tendrá <b>15 m</b> de altura)</span></div>
-          <div class="ci-note" style="margin-top:10px">
-            <i class="ic ic-pin" aria-hidden="true"></i> <b>Fórmulas:</b><br>
-            Perímetro = suma de todos los lados<br>
-            Área = largo × ancho<br>
-            Volumen = Área × altura
-          </div>
+          <div class="ci-note">Cada cuadro del plano es <b>1 m</b>. Calcula, para el <b>recuadro verde</b> (el lote) del plano, con una casa de <b>15 m</b> de altura:</div>
+          <div class="ci-rule"><span class="ci-num">1</span><span><b>Perímetro</b> = suma de todos los lados</span></div>
+          <div class="ci-rule"><span class="ci-num">2</span><span><b>Área</b> = largo × ancho</span></div>
+          <div class="ci-rule"><span class="ci-num">3</span><span><b>Volumen</b> = Área × altura</span></div>
         </div>
-        <!-- Panel derecho con inputs -->
         <div id="mat-panel">
-          <div class="ci-title"><i class="ic ic-lapiz" aria-hidden="true"></i> Ingresa tus respuestas</div>
           <div class="mat-field">
-            <label class="mat-label">Perímetro total</label>
+            <label class="mat-label" for="mat-perimetro">Perímetro total</label>
             <div class="mat-input-row">
               <input type="number" id="mat-perimetro" placeholder="0" min="0" class="mat-input">
-              <select id="mat-perimetro-unit" class="mat-select">
+              <select id="mat-perimetro-unit" class="mat-select" aria-label="Unidad del perímetro">
                 <option value="" selected disabled></option>
                 <option value="m">m</option>
                 <option value="m2">m²</option>
@@ -777,10 +764,10 @@
             </div>
           </div>
           <div class="mat-field">
-            <label class="mat-label">Área total</label>
+            <label class="mat-label" for="mat-area">Área total</label>
             <div class="mat-input-row">
               <input type="number" id="mat-area" placeholder="0" min="0" class="mat-input">
-              <select id="mat-area-unit" class="mat-select">
+              <select id="mat-area-unit" class="mat-select" aria-label="Unidad del área">
                 <option value="" selected disabled></option>
                 <option value="m">m</option>
                 <option value="m2">m²</option>
@@ -789,10 +776,10 @@
             </div>
           </div>
           <div class="mat-field">
-            <label class="mat-label">Volumen del prisma rectangular</label>
+            <label class="mat-label" for="mat-volumen">Volumen del prisma rectangular</label>
             <div class="mat-input-row">
               <input type="number" id="mat-volumen" placeholder="0" min="0" class="mat-input">
-              <select id="mat-volumen-unit" class="mat-select">
+              <select id="mat-volumen-unit" class="mat-select" aria-label="Unidad del volumen">
                 <option value="" selected disabled></option>
                 <option value="m">m</option>
                 <option value="m2">m²</option>
@@ -801,8 +788,7 @@
             </div>
           </div>
           <div id="mat-error" class="mat-error" style="display:none"></div>
-          <button class="btn wb-build-btn" id="btn-validar-mat" onclick="validarMatematicas()"><i class="ic ic-check-circulo" aria-hidden="true"></i> Validar
-            respuestas</button>
+          <button class="btn wb-build-btn" id="btn-validar-mat" onclick="validarMatematicas()"><i class="ic ic-check-circulo" aria-hidden="true"></i> Validar respuestas</button>
         </div>
       </div>
     </div>
@@ -812,6 +798,10 @@
   <div id="plano-overlay" role="dialog" aria-modal="true" aria-label="Editor de plano" tabindex="-1">
     <div id="plano-barra">
       <span id="plano-titulo"><i class="ic ic-mapa" aria-hidden="true"></i> Editor de plano</span>
+      <div class="plano-grupo" role="group" aria-label="Suelo">
+        <span class="plano-etq">1 · Suelo</span>
+        <select id="plano-suelo" aria-label="Tipo de suelo del terreno" title="Elige primero el tipo de suelo del terreno: el plano lo muestra de fondo"></select>
+      </div>
       <div class="plano-grupo" role="group" aria-label="Herramientas">
         <button type="button" class="plano-btn" data-herr="select" title="Seleccionar y mover (V)"><svg class="plano-ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l6 17 2.5-7.5L21 10z"/></svg>Seleccionar <kbd>V</kbd></button>
         <button type="button" class="plano-btn" data-herr="punto" title="Punto (P)"><svg class="plano-ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>Punto <kbd>P</kbd></button>
@@ -835,13 +825,6 @@
       <div class="plano-grupo" role="group" aria-label="Vanos">
         <button type="button" class="plano-btn" data-herr="puerta" title="Puerta (D): clic sobre una pared de la habitación seleccionada"><svg class="plano-ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h4M17 20h4M7 20V6"/><path d="M7 6a14 14 0 0 1 14 14" stroke-dasharray="2.5 2.5"/></svg>Puerta <kbd>D</kbd></button>
         <button type="button" class="plano-btn" data-herr="ventana" title="Ventana (N): clic sobre una pared de la habitación seleccionada"><svg class="plano-ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18v6H3zM3 12h18"/></svg>Ventana <kbd>N</kbd></button>
-      </div>
-      <!-- F4d · Materializar el plano en 3D: paredes con huecos para los vanos (una pared compartida entre habitaciones adyacentes es una sola) -->
-      <div class="plano-grupo" role="group" aria-label="Paredes en 3D">
-        <button type="button" class="plano-btn primary" id="plano-materializar" title="Genera en 3D las paredes del plano, con hueco para cada puerta y ventana"><i class="ic ic-ladrillo" aria-hidden="true"></i> Materializar plano</button>
-        <button type="button" class="plano-btn danger" id="plano-desmaterializar" title="Borra las paredes generadas (las piezas manuales no se tocan)" disabled><svg class="plano-ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V9l7-5 7 5v12"/><path d="M9.5 12.5l5 5M14.5 12.5l-5 5"/></svg>Desmaterializar</button>
-        <button type="button" class="plano-btn" id="plano-cubierta" title="Cubierta a dos aguas (pendiente 27 %, A.9) sobre las habitaciones materializadas"><i class="ic ic-casa" aria-hidden="true"></i> Añadir cubierta</button>
-        <span id="plano-mat-estado" class="plano-etq" role="status" aria-live="polite"></span>
       </div>
       <!-- F5 · Replanteo: estacas en las esquinas de las habitaciones guardadas, ejes numerados y verificación de medidas -->
       <div class="plano-grupo" role="group" aria-label="Replanteo">
@@ -867,24 +850,22 @@
       </div>
       <div class="plano-grupo" role="group" aria-label="Lote">
         <span class="plano-etq"><svg class="plano-ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="1" stroke-dasharray="4 2.5"/><path d="M8 16l3-4 2 2 3-5"/></svg>Lote</span>
-        <input type="number" id="plano-lote-ancho" min="1" max="100" step="0.5" aria-label="Ancho del lote (m)">
+        <input type="number" id="plano-lote-ancho" min="1" max="20" step="0.5" aria-label="Ancho del lote (m)">
         <span class="plano-etq">×</span>
-        <input type="number" id="plano-lote-largo" min="1" max="100" step="0.5" aria-label="Largo del lote (m)">
+        <input type="number" id="plano-lote-largo" min="1" max="20" step="0.5" aria-label="Largo del lote (m)">
         <span class="plano-etq">m</span>
+      </div>
+      <div class="plano-grupo" role="group" aria-label="Calcular área">
+        <button type="button" class="plano-btn" id="plano-calcular" title="Calcula el perímetro, el área y el volumen del lote (recuadro verde)"><i class="ic ic-escuadra" aria-hidden="true"></i> Calcular área</button>
       </div>
       <div class="plano-grupo" role="group" aria-label="Vista">
         <svg class="plano-ico plano-ico-suelto" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6M11 8v6"/></svg><span class="plano-etq" id="plano-zoom-val">1.00×</span>
-        <button type="button" class="plano-btn" id="plano-encuadrar" title="Encuadrar el lote (zoom 1×)"><svg class="plano-ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>Encuadrar</button>
+        <button type="button" class="plano-btn" id="plano-encuadrar" title="Ajustar la vista al lote (zoom 1×)"><svg class="plano-ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>Ajustar vista</button>
       </div>
       <span class="plano-espacio"></span>
       <span id="plano-dirty" class="plano-etq" aria-live="polite"></span>
       <button type="button" class="plano-btn primary" id="plano-guardar" title="Guardar el plano"><svg class="plano-ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg>Guardar</button>
       <button type="button" class="plano-btn" id="plano-cerrar" title="Cerrar (Esc)"><i class="ic ic-x" aria-hidden="true"></i> Cerrar <kbd>Esc</kbd></button>
-    </div>
-    <!-- F4d · Aviso (una vez por sesión) al abrir el editor con paredes materializadas -->
-    <div id="plano-mat-aviso" role="status" hidden>
-      <span id="plano-mat-aviso-txt">El plano tiene paredes materializadas en 3D. Si editas el plano, el 3D se recalculará al rematerializar.</span>
-      <button type="button" class="plano-btn" id="plano-mat-aviso-cerrar">Entendido</button>
     </div>
     <div id="plano-lienzo"><svg id="plano-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plano del lote"></svg>
       <!-- Leyenda del plano (solo visual, se pliega con un clic). Estilos: Css/casa-escolar.css -->
@@ -998,17 +979,6 @@
           <button type="button" class="plano-btn danger" id="plano-plantilla-reemplazar">Reemplazar</button>
           <button type="button" class="plano-btn primary" id="plano-plantilla-anadir">Añadir</button>
           <button type="button" class="plano-btn" id="plano-plantilla-cancelar">Cancelar</button>
-        </div>
-      </div>
-    </div>
-    <!-- F4d · Rematerializar / Desmaterializar: confirmación (borra las paredes generadas; las piezas manuales no se tocan) -->
-    <div id="plano-mat-conf" class="plano-dialogo" role="alertdialog" aria-labelledby="plano-mat-conf-txt" hidden>
-      <div class="plano-dialogo-caja">
-        <p id="plano-mat-conf-txt" class="plano-dialogo-txt"></p>
-        <p id="plano-mat-conf-nota" class="plano-dialogo-nota" hidden></p>
-        <div class="plano-confirma-botones">
-          <button type="button" class="plano-btn danger" id="plano-mat-conf-ok">Rematerializar</button>
-          <button type="button" class="plano-btn" id="plano-mat-conf-cancelar">Cancelar</button>
         </div>
       </div>
     </div>

@@ -102,6 +102,41 @@ export function calcularPiezasMuro(w, h, modo, cantVentanas) {
   return Math.max(0, w * h - huecos);
 }
 
+// Disposición de las piezas de una pared (Act. 15: aparejo trabado).
+// w columnas × h filas; `huecos` es un Set de "col,fila" (fila 0 = abajo) con las celdas libres de puertas/ventanas.
+// Devuelve [{ fila, x0, x1 }] con x0/x1 en metros desde el borde izquierdo de la pared (la pieza entera mide 1 m).
+// trabado=false (madera, lámina): una pieza por celda, como siempre.
+// trabado=true (block): las filas pares son enteras; las impares se desplazan media pieza (media pieza en cada extremo)
+// para que las juntas verticales de filas consecutivas no coincidan. Una pieza que roza un hueco se corta contra él.
+// La longitud cubierta por fila es la misma que sin trabar, así que las piezas de calcularPiezasMuro (en bloques) no cambian.
+export function disponerBloquesPared(w, h, huecos, trabado) {
+  const piezas = [];
+  const ancho = Math.max(0, Math.floor(w)), alto = Math.max(0, Math.floor(h));
+  for (let fila = 0; fila < alto; fila++) {
+    const libres = []; // intervalos [a, b] de las celdas sin hueco, ya fusionados
+    for (let col = 0; col < ancho; col++) {
+      if (huecos && huecos.has(`${col},${fila}`)) continue;
+      const ult = libres[libres.length - 1];
+      if (ult && ult[1] === col) ult[1] = col + 1; else libres.push([col, col + 1]);
+    }
+    const base = [];
+    if (trabado && fila % 2 === 1 && ancho >= 1) {
+      base.push([0, 0.5]);
+      for (let c = 0; c < ancho - 1; c++) base.push([c + 0.5, c + 1.5]);
+      base.push([ancho - 0.5, ancho]);
+    } else {
+      for (let c = 0; c < ancho; c++) base.push([c, c + 1]);
+    }
+    for (const [a, b] of base) {
+      for (const [la, lb] of libres) {
+        const x0 = Math.max(a, la), x1 = Math.min(b, lb);
+        if (x1 > x0) piezas.push({ fila, x0, x1 });
+      }
+    }
+  }
+  return piezas;
+}
+
 // Dimensiones totales del muro en metros (las piezas miden 1.0 m de ancho)
 export function calcularDimensionesMuro(w, h, material) {
   const bW = 1.0;
@@ -232,7 +267,8 @@ export function calcularDimensionCubierta(minimo, maximo) {
 export const PLANO_VERSION = 1;
 export const PLANO_LOTE_DEFECTO = Object.freeze({ ancho: 10, largo: 10 });
 export const PLANO_LOTE_MIN = 1;
-export const PLANO_LOTE_MAX = 100;
+export const PLANO_LOTE_MAX = 100;                  // tope al CARGAR un plano guardado (no se pierden los planos antiguos)
+export const PLANO_LOTE_EDITABLE_MAX = 20;          // 14 dic (act. 3): tope al EDITAR el lote desde el editor (20 × 20 m)
 export const PLANO_MAX_ELEMENTOS = 500;
 export const PLANO_MAX_COORDENADA = 1000;           // |coordenada| máxima aceptada al cargar
 export const PLANO_ZOOM_MIN = 0.5;
@@ -426,6 +462,7 @@ export function sanearPlano(entrada) {
     plano.habitaciones = sanearHabitaciones(entrada.habitaciones);   // F4b: ausente o corrupto → []
     const mat = sanearMaterializado(entrada.materializado);          // F4d (aditivo): solo existe si hay paredes materializadas
     if (mat) plano.materializado = mat;
+    if (typeof entrada.suelo === 'string' && factorBancoSuelto(entrada.suelo) !== null) plano.suelo = entrada.suelo; // 14 dic (act. 7, aditivo): tipo de suelo elegido en el plano
   } catch (_) {
     return planoVacio();
   }

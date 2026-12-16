@@ -191,7 +191,7 @@ test('clic izquierdo sobre una pieza la selecciona y el arrastre del gizmo no mu
 
 test('con un modal abierto, arrastrar y usar la rueda no mueven la cámara', async ({ page }) => {
   await abrirSimulador(page);
-  await page.locator('#btnMatematicas').click();
+  await page.evaluate(() => window.openMatematicasModal());                      // 14 dic (act. 2): ya no hay botón en la barra; se abre desde el plano
   await expect(page.locator('#matematicas-overlay')).toHaveClass(/open/);
   const antes = await cam(page);
   const c = await centroCanvas(page);

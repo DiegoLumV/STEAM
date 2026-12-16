@@ -1,6 +1,6 @@
 // Tiempo en teoría y en simulador (navegador):
 //   · learn.html abre una sesión de teoría, avisa cada 30 s SOLO con la pestaña visible y avisa el cierre con sendBeacon
-//   · el MAESTRO ve el tiempo (teoría, simulación y total, por separado) en el modal de calificación del alumno
+//   · (14 dic, act. 13) el MAESTRO ya NO ve el tiempo en el modal de calificación del alumno; el ADMIN sí lo ve en su modal
 //   · el ADMIN lo ve en el modal de detalle del usuario
 //   · las tablas principales NO tienen columnas de tiempo y el alumno nunca ve ni pide su tiempo
 // Los clics de las tablas usan dispatchEvent: el panel de soporte cerrado (.sp-panel, opacity 0 pero display:flex) cubre la mitad derecha de la página y se traga los clics reales.
@@ -174,7 +174,7 @@ async function abrirModalMaestro(page, id = 11, opciones) {
   return ctx;
 }
 
-test('T4 · el maestro abre el modal de un alumno y ve teoría, simulación y total POR SEPARADO', async ({ page }) => {
+test('T4 · el maestro abre el modal de un alumno: ve sus datos y la calificación, pero YA NO el bloque de tiempo (14 dic, act. 13)', async ({ page }) => {
   const ctx = await abrirModalMaestro(page, 11);
   const modal = page.locator('#modalAlumno');
   await expect(modal).toHaveClass(/visible/);
@@ -182,11 +182,11 @@ test('T4 · el maestro abre el modal de un alumno y ve teoría, simulación y to
   await expect(modal.locator('#alCurso')).toContainText('Construcción de casa habitación');
   await expect(modal.locator('#alAvance')).toContainText('%');
   await expect(modal.locator('#alEntrega')).toContainText('Entregado');
-  await expect(modal).toContainText('Tiempo del alumno');
-  await expect(modal.locator('.tm-item[data-campo="teoria"] .tm-valor')).toHaveText('2h 15min');
-  await expect(modal.locator('.tm-item[data-campo="simulador"] .tm-valor')).toHaveText('1h 0min');
-  await expect(modal.locator('.tm-item[data-campo="total"] .tm-valor')).toHaveText('3h 15min');
-  expect(ctx.tiempoPedidos).toEqual([11]);
+  await expect(modal.locator('#alNota')).toBeEnabled();                       // la calificación sigue ahí
+  await expect(modal).not.toContainText('Tiempo del alumno');
+  await expect(modal.locator('#alTiempo')).toHaveCount(0);
+  await expect(modal.locator('.tm-seccion, .tm-item')).toHaveCount(0);
+  expect(ctx.tiempoPedidos).toEqual([]);                                       // ni siquiera se pide el tiempo al servidor
   await captura(page, 'tiempo_modal_maestro');
 });
 
@@ -206,7 +206,7 @@ test('T4b · Cancelar cierra el modal sin guardar; Guardar manda la nota y cierr
   await expect(modal).not.toHaveClass(/visible/);
 });
 
-test('T4c · una nota fuera de 0-100 o vacía no se envía; un alumno sin entrega no se puede calificar pero sí ver su tiempo', async ({ page }) => {
+test('T4c · una nota fuera de 0-100 o vacía no se envía; un alumno sin entrega no se puede calificar', async ({ page }) => {
   const ctx = await abrirModalMaestro(page, 11);
   const modal = page.locator('#modalAlumno');
   await modal.locator('#alNota').fill('150');
@@ -221,15 +221,7 @@ test('T4c · una nota fuera de 0-100 o vacía no se envía; un alumno sin entreg
   await expect(modal.locator('#alNombre')).toHaveText('Luis Pérez');
   await expect(modal.locator('#alNota')).toBeDisabled();
   await expect(modal.locator('#btnGuardarAlumno')).toBeDisabled();
-  await expect(modal.locator('.tm-item[data-campo="total"] .tm-valor')).toHaveText('3h 15min');
-  expect(ctx.tiempoPedidos).toEqual([11, 12]);
-});
-
-test('T4d · si el servidor niega el tiempo (403) el modal lo dice y la calificación sigue disponible', async ({ page }) => {
-  await abrirModalMaestro(page, 11, { tiempoStatus: 403 });
-  const modal = page.locator('#modalAlumno');
-  await expect(modal.locator('#alTiempo')).toContainText('No tienes permiso');
-  await expect(modal.locator('#alNota')).toBeEnabled();
+  expect(ctx.tiempoPedidos).toEqual([]);
 });
 
 /* ═════════════ ADMIN · modal de detalle del usuario ═════════════ */

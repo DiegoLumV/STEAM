@@ -1,6 +1,5 @@
 import { Chart, registerables } from 'chart.js';
 import { leerToken } from './sesion.js';
-import { pintarTiempoAlumno } from './tiempo-alumno.js';
 import { crearAvisosOcultos } from './notif-ocultas.js';
 Chart.register(...registerables);
 
@@ -587,8 +586,8 @@ document.getElementById('filterStudentCourse')?.addEventListener('change', aplic
 document.getElementById('filterStudentEntrega')?.addEventListener('change', aplicarFiltrosAlumnos);
 
 /* ── MODAL: DETALLE Y CALIFICACIÓN DEL ALUMNO ──
-   Se abre con «Calificar» / «Detalle» en la fila del alumno: nombre, proyecto, avance, entrega, su TIEMPO (teoría, simulación
-   y total, por separado; GET /api/tiempo/alumno/:id) y la nota (PUT /api/maestro/calificaciones/:id, igual que la tabla). */
+   Se abre con «Calificar» / «Detalle» en la fila del alumno: nombre, proyecto, avance, entrega y la nota (PUT /api/maestro/calificaciones/:id,
+   igual que la tabla). 14 dic (act. 13): el bloque de tiempo (teoría / simulación / total) ya no se muestra aquí; solo lo ve el admin. */
 const modalAlumno = document.getElementById('modalAlumno');
 const formCalifAlumno = document.getElementById('formCalifAlumno');
 let alumnoAbierto = null;
@@ -612,7 +611,6 @@ function abrirModalAlumno(alumnoId, cursoId) {
   enModal('alAyuda').textContent = a.entregado_en ? '' : 'Aún no entrega la casa: podrás calificarlo cuando la entregue.';
   enModal('alError').style.display = 'none';
   modalAlumno.classList.add('visible');
-  pintarTiempoAlumno(enModal('alTiempo'), a.id);
   setTimeout(() => (a.entregado_en ? nota : enModal('btnCancelarAlumno')).focus(), 50);
 }
 

@@ -95,7 +95,28 @@ const ACCION = {
   reinicio_casa: 'Reinicio de la casa',
   pregunta_creada: 'Pregunta publicada',
   registro_google: 'Cuenta vinculada con Google',
+  agregado_a_curso: 'Tu maestro te agregó a un curso',
 };
+
+// Texto de un evento de actividad. «agregado_a_curso» (act. 10, 14 dic) dice a qué proyecto o curso lo agregó el maestro;
+// el servidor entrega solo { curso, proyecto_id, ruta_id }. El resto de los eventos usa su etiqueta fija.
+function textoAccion(e) {
+  if (e.tipo_accion === 'agregado_a_curso' && typeof e.detalle?.curso === 'string' && e.detalle.curso) {
+    return `Tu maestro te agregó ${accesoProyectoId(e) ? 'al proyecto' : 'al curso'} «${e.detalle.curso}»`;
+  }
+  return ACCION[e.tipo_accion] || e.tipo_accion;
+}
+// id del proyecto al que da acceso el aviso, o null (solo enteros positivos: nada raro llega a un enlace)
+function accesoProyectoId(e) {
+  if (e.tipo_accion !== 'agregado_a_curso') return null;
+  const id = e.detalle?.proyecto_id;
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+// Botón del aviso para entrar al proyecto (el mismo destino que «Entrar» en las tarjetas de proyecto)
+function enlaceAviso(e) {
+  const id = accesoProyectoId(e);
+  return id ? `<a class="notification-link" href="learn.html?proyecto=${encodeURIComponent(id)}">Entrar al proyecto →</a>` : '';
+}
 
 /* ── NAVEGACIÓN ENTRE TABS ── */
 window.switchTab = function (tabId) {
@@ -478,7 +499,7 @@ document.getElementById('btnReintentarDash')?.addEventListener('click', () => in
    o null en el panel general (ahí no hay avance de un proyecto: se muestran las metas sin conteo).
    Estilos en Css/alumno-animaciones.css (sección "Pendientes"); la inclinación, en scripts/alumno-animaciones.js. */
 const METAS = {
-  paredes:  { titulo: 'Muros y Paredes',   texto: 'Construye al menos 5 paredes de concreto o madera en tu escena 3D', icono: 'ladrillo' },
+  paredes:  { titulo: 'Muros y Paredes',   texto: 'Construye al menos 5 paredes de block, madera o lámina en tu escena 3D', icono: 'ladrillo' },
   puertas:  { titulo: 'Puertas de Acceso', texto: 'Instala 2 puertas conectadas a la estructura', icono: 'puerta' },
   ventanas: { titulo: 'Ventanas',          texto: 'Coloca 3 ventanas para ventilación e iluminación natural', icono: 'ventana' },
 };
@@ -876,7 +897,7 @@ function renderActividadAlumno(eventos) {
       tbody.innerHTML = eventos.map(e => `
         <tr>
           <td class="cell-date">${fecha(e.creado_en)}</td>
-          <td class="cell-name"><strong>${esc(ACCION[e.tipo_accion] || e.tipo_accion)}</strong></td>
+          <td class="cell-name"><strong>${esc(textoAccion(e))}</strong></td>
           <td style="font-size:12px;color:var(--text-light);">Acción registrada en la plataforma</td>
         </tr>
       `).join('');
@@ -904,8 +925,9 @@ function pintarCampana() {
     <div class="notification-item">
       <span class="notification-dot"></span>
       <div class="notification-text">
-        <strong>${esc(ACCION[e.tipo_accion] || e.tipo_accion)}</strong>
+        <strong>${esc(textoAccion(e))}</strong>
         <div class="notification-time">${fecha(e.creado_en)}</div>
+        ${enlaceAviso(e)}
       </div>
       <button type="button" class="notification-borrar" data-clave="${esc(`${e.tipo_accion}|${e.creado_en}`)}" title="Quitar este aviso" aria-label="Quitar este aviso">×</button>
     </div>
