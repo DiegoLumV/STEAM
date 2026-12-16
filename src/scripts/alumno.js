@@ -1,6 +1,7 @@
 import { Chart, registerables } from 'chart.js';
 import { icono } from './iconos.js';
 import { leerToken } from './sesion.js';
+import { crearAvisosOcultos } from './notif-ocultas.js';
 Chart.register(...registerables);
 
 const token = localStorage.getItem('token');
@@ -36,10 +37,29 @@ if (topbarAvatar) topbarAvatar.textContent = userInitials;
 const topbarUserName = document.getElementById('topbarUserName');
 if (topbarUserName) topbarUserName.textContent = STEAMSeguridad.nombreVisible(payload?.nombre_completo, 'Alumno');
 
-const sidebarUserLearn = document.getElementById('sidebar-user-learn');
-if (sidebarUserLearn) {
-  sidebarUserLearn.innerHTML = `<strong style="color:var(--text-dark);display:block">${escaparHtml(nombreAlumno)}</strong>Alumno STEAM`;
+/* Rol + maestro en la tarjeta del usuario (barra lateral) y en el encabezado de Ajustes.
+   Los maestros salen de GET /api/alumno/maestros (los dueños de los cursos donde está inscrito); ver cargarMaestroDelRol. */
+let maestrosDelRol = null;                     // null = aún no se sabe; [] = sin maestro
+function maestroDelRolHTML() {
+  if (maestrosDelRol === null) return '';
+  const nombres = maestrosDelRol.map(m => STEAMSeguridad.nombreVisible(m.nombre_completo, 'Docente'));
+  const texto = !nombres.length ? 'Sin maestro asignado'
+    : nombres.length === 1 ? nombres[0] : `${nombres[0]} y ${nombres.length - 1} más`;
+  const titulo = nombres.length ? `Tu${nombres.length > 1 ? 's maestros' : ' maestro'}: ${nombres.join(', ')}` : 'Aún no estás en el curso de ningún docente';
+  return `<span class="rol-maestro${nombres.length ? '' : ' vacio'}" title="${escaparHtml(titulo)}">`
+    + `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>`
+    + `<span><span class="rol-maestro-etq">${nombres.length > 1 ? 'Maestros' : 'Maestro'}:</span> ${escaparHtml(texto)}</span></span>`;
 }
+function pintarTarjetaUsuario(nombre) {
+  const lateral = document.getElementById('sidebar-user-learn');
+  if (lateral) lateral.innerHTML = `<strong style="color:var(--text-dark);display:block">${escaparHtml(nombre)}</strong><span class="user-role-label">Alumno STEAM</span>${maestroDelRolHTML()}`;
+  const yo = document.querySelector('#tab-ajustes .aj-yo-texto');
+  if (yo) {
+    yo.querySelector('.rol-maestro')?.remove();
+    yo.insertAdjacentHTML('beforeend', maestroDelRolHTML());
+  }
+}
+pintarTarjetaUsuario(nombreAlumno);
 
 const saludo = document.getElementById('saludo');
 if (saludo) {
@@ -180,6 +200,46 @@ function ponerInsignia(id, texto, estado, titulo = '') {
   el.className = `status-pill status-${estado}`;
   el.title = titulo;
 }
+
+/* ── Foro bloqueado sin entrega ──
+   cuestionario.html devuelve al alumno a este panel si no ha entregado, y parecía que la tarjeta «no hacía nada».
+   Ahora, si el panel ya sabe que no hay entrega, la tarjeta no navega y explica por qué. Es solo aviso:
+   la regla real sigue en cuestionario.html y en el servidor. Se muestra como toast; estilos en Css/alumno-foro-aviso.css. */
+let foroBloqueado = null;   // null = se puede entrar (o aún no se sabe); texto = motivo
+let foroToastTimer = null;
+function mostrarAvisoForo(motivo) {
+  let toast = document.getElementById('foroToast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'foroToast';
+    toast.className = 'foro-toast';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    toast.innerHTML = `
+      <span class="foro-toast-ico" aria-hidden="true">${icono('alerta')}</span>
+      <div class="foro-toast-texto">
+        <strong>No puedes entrar porque no has entregado</strong>
+        <span id="foroToastMotivo"></span>
+      </div>
+      <button type="button" class="foro-toast-cerrar" aria-label="Cerrar aviso">×</button>`;
+    toast.querySelector('.foro-toast-cerrar').addEventListener('click', () => {
+      clearTimeout(foroToastTimer);
+      toast.classList.remove('visible');
+    });
+    document.body.appendChild(toast);
+  }
+  toast.querySelector('#foroToastMotivo').textContent = motivo;
+  toast.classList.remove('visible');
+  void toast.offsetWidth;                       // reinicia la animación si se pulsa varias veces seguidas
+  toast.classList.add('visible');
+  clearTimeout(foroToastTimer);
+  foroToastTimer = setTimeout(() => toast.classList.remove('visible'), 5000);
+}
+document.getElementById('cardCuestionario')?.addEventListener('click', (e) => {
+  if (!foroBloqueado) return;
+  e.preventDefault();
+  mostrarAvisoForo(foroBloqueado);
+});
 
 // Explica por qué no cargó el panel. get() lanza Error(código HTTP); fetch lanza TypeError si no hay conexión.
 function motivoError(err) {
@@ -355,6 +415,11 @@ async function inicializarDashboard() {
 
     // Etiquetas de las tarjetas (en este modo antes no se actualizaban y se quedaban en «Cargando…»)
     const { total, completados } = d.resumen;
+    foroBloqueado = !total
+      ? 'Aún no estás inscrito en ningún proyecto. Cuando tengas uno y entregues tu casa, podrás participar en el foro.'
+      : !completados
+        ? 'El foro se desbloquea cuando entregas tu casa en el Examen Final en 3D.'
+        : null;
     if (!total) {
       ['badgeEntrega', 'badgeCuestionario'].forEach(id => ponerInsignia(id, 'Sin proyectos', 'pendiente', 'Aún no estás inscrito en ningún proyecto'));
     } else {
@@ -552,6 +617,8 @@ function renderProyectosAlumno(proyectos) {
   if (!container) return;
 
   if (!proyectos.length) {
+    const resumenVacio = document.getElementById('mpResumen');
+    if (resumenVacio) resumenVacio.hidden = true;
     // Terreno animado con grúa (plantilla #tplProyectosVacio en alumno.html); si faltara, el aviso sencillo de antes
     const plantilla = document.getElementById('tplProyectosVacio');
     if (plantilla) {
@@ -569,42 +636,100 @@ function renderProyectosAlumno(proyectos) {
     return;
   }
 
-  container.innerHTML = proyectos.map((p, idx) => {
-    const themes = ['theme-green', 'theme-blue', 'theme-orange', 'theme-purple'];
-    const theme = themes[idx % themes.length];
-    const pct = p.objetivos_total ? Math.round((p.objetivos_completos / p.objetivos_total) * 100) : (p.examen === 'entregado' ? 100 : 25);
+  // Resumen del encabezado
+  const entregados = proyectos.filter(p => p.examen === 'entregado').length;
+  const resumen = document.getElementById('mpResumen');
+  if (resumen) {
+    resumen.hidden = false;
+    resumen.innerHTML = `
+      <span class="mp-chip"><b>${proyectos.length}</b> ${proyectos.length === 1 ? 'proyecto' : 'proyectos'}</span>
+      <span class="mp-chip verde"><b>${entregados}</b> ${entregados === 1 ? 'entregado' : 'entregados'}</span>`;
+  }
 
+  const corta = f => new Date(f).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
+  container.innerHTML = proyectos.map((p, idx) => {
+    const colores = ['verde', 'azul', 'naranja', 'morado'];
+    const color = colores[idx % colores.length];
+    const total = p.objetivos_total || 0;
+    const hechas = p.objetivos_completos || 0;
+    const pct = total ? Math.round((hechas / total) * 100) : (p.examen === 'entregado' ? 100 : 0);
+    const estado = p.examen === 'entregado' ? 'entregado' : p.examen === 'en_progreso' ? 'progreso' : 'inicio';
+    const icoEstado = { entregado: 'M5 12l5 5 9-10', progreso: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0', inicio: 'M8 5v14l11-7z' }[estado];
+    const segmentos = total && total <= 12
+      ? `<div class="mp-segmentos" style="--n:${total}">${Array.from({ length: total }, (_, i) => `<i class="${i < hechas ? 'hecho' : ''}" style="--d:${i}"></i>`).join('')}</div>`
+      : `<div class="mp-barra"><i style="width:${pct}%"></i></div>`;
     return `
-      <div class="course-card-item">
-        <div class="course-card-banner ${theme}">
-          <div class="course-banner-top">
-            <span class="course-category-tag">Proyecto STEAM</span>
-            <span class="course-status-badge ${p.examen === 'entregado' ? 'completado' : ''}">${escaparHtml(EXAMEN[p.examen] || 'En curso')}</span>
-          </div>
-          <h3 class="course-card-title">${esc(p.nombre)}</h3>
+      <article class="course-card-item mp-card mp-${color} ${estado}" data-proyecto="${esc(p.id)}" style="--i:${idx}">
+        <div class="mp-portada">
+          <svg class="mp-ilustracion" viewBox="0 0 320 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+            <circle class="mp-sol" cx="96" cy="44" r="15"/>
+            <path class="mp-nube" d="M176 50h44a12 12 0 0 0-12-14 16 16 0 0 0-30 4 10 10 0 0 0-2 10z"/>
+            <path class="mp-cerro" d="M0 150V112c50-26 96-30 150-12s110 10 170-14v64z"/>
+            <g class="mp-casa">
+              <rect x="128" y="86" width="64" height="44" rx="3"/>
+              <path class="mp-casa-techo" d="M120 90 160 60l40 30z"/>
+              <rect class="mp-casa-hueco" x="152" y="104" width="16" height="26" rx="2"/>
+              <rect class="mp-casa-hueco" x="136" y="96" width="11" height="11" rx="2"/>
+              <rect class="mp-casa-hueco" x="173" y="96" width="11" height="11" rx="2"/>
+            </g>
+            <g class="mp-grua"><path d="M238 130V58h4v72zM222 58h52v4h-52z"/><path class="mp-gancho" d="M266 62v18"/></g>
+          </svg>
+          <span class="mp-num">${String(idx + 1).padStart(2, '0')}</span>
+          <span class="mp-estado course-status-badge">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icoEstado}"/></svg>
+            ${escaparHtml(EXAMEN[p.examen] || 'En curso')}
+          </span>
         </div>
-        <div class="course-card-body">
-          <p class="course-desc">${esc(p.descripcion || 'Diseña una vivienda y da vida a tus ideas en un entorno 3D sustentable.')}</p>
-          <div class="course-progress-block">
-            <div class="course-progress-label">
-              <span>Progreso de construcción</span>
-              <span>${pct}%</span>
+        <div class="mp-cuerpo">
+          <h3 class="course-card-title mp-titulo">${esc(p.nombre)}</h3>
+          <p class="course-desc mp-desc">${esc(p.descripcion || 'Diseña una vivienda y da vida a tus ideas en un entorno 3D sustentable.')}</p>
+          <div class="mp-avance">
+            <div class="mp-avance-cab course-progress-label">
+              <span>${total ? `Metas: <b>${hechas} de ${total}</b>` : 'Progreso de construcción'}</span>
+              <span class="mp-pct">${pct}%</span>
             </div>
-            <div class="course-progress-bar">
-              <div class="course-progress-fill" style="width:${pct}%;"></div>
-            </div>
+            ${segmentos}
           </div>
-          <div class="course-card-footer">
-            <span class="course-meta-text">${p.ultimo_guardado ? `Guardado: ${new Date(p.ultimo_guardado).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}` : 'Sin guardar'}</span>
-            <div style="display:flex;gap:8px;">
-              <a href="alumno.html?proyecto=${encodeURIComponent(p.id)}" class="btn-card-action">Ver mi progreso →</a>
-              <a href="learn.html?proyecto=${encodeURIComponent(p.id)}" class="btn-classroom-primary" style="padding:4px 10px;font-size:11px;">Entrar</a>
-            </div>
+          <div class="mp-fechas">
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/></svg>${p.ultimo_guardado ? `Guardado ${corta(p.ultimo_guardado)}` : 'Sin guardar'}</span>
+            ${p.entregado_en ? `<span class="entregado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>Entregado ${corta(p.entregado_en)}</span>` : ''}
+          </div>
+          <div class="mp-pie">
+            <a href="alumno.html?proyecto=${encodeURIComponent(p.id)}" class="mp-btn">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>
+              Ver mi progreso
+            </a>
+            <a href="learn.html?proyecto=${encodeURIComponent(p.id)}" class="mp-btn primario">
+              Entrar
+              <svg class="mp-flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
           </div>
         </div>
-      </div>
+      </article>
     `;
   }).join('');
+  ponerPortadasProyectos(proyectos);
+}
+
+/* Portadas: si el administrador subió imagen al proyecto (GET /api/proyectos trae imagen_v), sustituye la ilustración. */
+async function ponerPortadasProyectos(proyectos) {
+  try {
+    const { proyectos: activos = [] } = await get('/api/proyectos');
+    const version = new Map(activos.filter(a => a.imagen_v).map(a => [String(a.id), a.imagen_v]));
+    for (const p of proyectos) {
+      const v = version.get(String(p.id));
+      const portada = v && document.querySelector(`#alumnoProyectosCards .mp-card[data-proyecto="${CSS.escape(String(p.id))}"] .mp-portada`);
+      if (!portada) continue;
+      const img = new Image();
+      img.className = 'mp-img';
+      img.alt = '';
+      img.loading = 'lazy';
+      img.onload = () => portada.classList.add('con-imagen');
+      img.onerror = () => img.remove();
+      img.src = `/api/proyectos/${encodeURIComponent(p.id)}/imagen?v=${encodeURIComponent(v)}`;
+      portada.prepend(img);
+    }
+  } catch (_) { /* sin portadas: se queda la ilustración */ }
 }
 
 function renderCalificacionesTabla(calificaciones, error = null) {
@@ -615,11 +740,13 @@ function renderCalificacionesTabla(calificaciones, error = null) {
   const vacio = !error && !calificaciones.length;
   const tabla = document.getElementById('calificacionesTabla');
   const ilustracion = document.getElementById('califVacio');
+  const resumen = document.getElementById('califResumen');
   if (tabla) tabla.hidden = vacio;
   if (ilustracion) ilustracion.hidden = !vacio;
+  if (resumen) resumen.hidden = !!error || vacio;
 
   if (error) {
-    tbody.innerHTML = `<tr><td colspan="4" class="table-empty" style="color:#b91c1c">${icono('alerta')} No se pudieron cargar tus calificaciones. ${motivoError(error).largo}</td></tr>`;
+    tbody.innerHTML = `<div class="table-empty" style="color:#b91c1c">${icono('alerta')} No se pudieron cargar tus calificaciones. ${motivoError(error).largo}</div>`;
     return;
   }
   if (vacio) {
@@ -627,18 +754,61 @@ function renderCalificacionesTabla(calificaciones, error = null) {
     return;
   }
 
-  tbody.innerHTML = calificaciones.map(c => `
-    <tr>
-      <td class="cell-name">${esc(c.practica)}</td>
-      <td><span class="curso-pill">${esc(c.ruta)}</span></td>
-      <td>${fecha(c.fecha_realizacion)}</td>
-      <td>
-        ${c.calificacion_final != null
-          ? `<strong style="color:#16a34a;font-size:14px;">${parseFloat(c.calificacion_final)}/100</strong>`
-          : '<span class="status-pill status-pendiente">Pendiente de revisión</span>'}
-      </td>
-    </tr>
-  `).join('');
+  // Resumen: promedio en anillo + cuántas están calificadas y cuántas en revisión
+  const notas = calificaciones.filter(c => c.calificacion_final != null).map(c => parseFloat(c.calificacion_final));
+  const enRevision = calificaciones.length - notas.length;
+  const promedio = notas.length ? Math.round(notas.reduce((a, b) => a + b, 0) / notas.length) : null;
+  if (resumen) {
+    resumen.innerHTML = `
+      <div class="cf-anillo ${promedio == null ? 'vacio' : nivelNota(promedio).clase}" style="--p:${promedio ?? 0}">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><circle class="cf-anillo-fondo" cx="18" cy="18" r="15.9" pathLength="100"/><circle class="cf-anillo-avance" cx="18" cy="18" r="15.9" pathLength="100" stroke-dasharray="${promedio ?? 0} 100"/></svg>
+        <span class="cf-anillo-cifra">${promedio ?? '—'}</span>
+      </div>
+      <div class="cf-resumen-texto">
+        <strong>${promedio == null ? 'Aún sin promedio' : 'Promedio general'}</strong>
+        <span>${notas.length} calificada${notas.length === 1 ? '' : 's'} · ${enRevision} en revisión</span>
+      </div>`;
+  }
+
+  tbody.innerHTML = calificaciones.map((c, i) => {
+    const d = c.fecha_realizacion ? new Date(c.fecha_realizacion) : null;
+    const dia = d ? d.getDate() : '—';
+    const mes = d ? d.toLocaleString('es-MX', { month: 'short' }).replace('.', '') : '';
+    const hora = d ? d.toLocaleString('es-MX', { timeStyle: 'short' }) : '';
+    const tieneNota = c.calificacion_final != null;
+    const nota = tieneNota ? parseFloat(c.calificacion_final) : null;
+    const nivel = tieneNota ? nivelNota(nota) : null;
+    return `
+    <article class="cf-item ${tieneNota ? nivel.clase : 'revision'}" style="--i:${i}">
+      <div class="cf-fecha" title="${esc(fecha(c.fecha_realizacion))}">
+        <strong>${dia}</strong><span>${esc(mes)}</span>
+      </div>
+      <div class="cf-info">
+        <h3 class="cf-practica">${esc(c.practica)}</h3>
+        <div class="cf-meta">
+          <span class="cf-curso">${icono('casa')} ${esc(c.ruta)}</span>
+          ${hora ? `<span class="cf-hora">Entregado ${d.getFullYear() !== new Date().getFullYear() ? `${d.getFullYear()}, ` : ''}${esc(hora)}</span>` : ''}
+        </div>
+      </div>
+      ${tieneNota
+        ? `<div class="cf-nota" style="--p:${nota}">
+             <div class="cf-nota-cifra"><strong>${nota}</strong><span>/100</span></div>
+             <div class="cf-nota-barra"><i></i></div>
+             <span class="cf-nota-etiqueta">${nivel.texto}</span>
+           </div>`
+        : `<div class="cf-revision">
+             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path class="cf-aguja" d="M12 7v5l3 2"/></svg>
+             <span>En revisión</span>
+           </div>`}
+    </article>`;
+  }).join('');
+}
+
+// Nivel de una nota (solo para colorear; no cambia cómo se califica)
+function nivelNota(n) {
+  if (n >= 90) return { clase: 'excelente', texto: 'Excelente' };
+  if (n >= 70) return { clase: 'aprobado', texto: 'Aprobado' };
+  return { clase: 'mejorar', texto: 'Por mejorar' };
 }
 
 /* Boleta del historial vacío (alumno.html, #califEscena):
@@ -713,24 +883,48 @@ function renderActividadAlumno(eventos) {
     }
   }
 
-  marcarCampana(eventos.length);
-  if (notifList) {
-    notifList.dataset.listo = '1';
-    if (!eventos.length) {
-      notifVacia(notifList);
-    } else {
-      notifList.innerHTML = eventos.slice(0, 5).map(e => `
-        <div class="notification-item">
-          <span class="notification-dot"></span>
-          <div class="notification-text">
-            <strong>${esc(ACCION[e.tipo_accion] || e.tipo_accion)}</strong>
-            <div class="notification-time">${fecha(e.creado_en)}</div>
-          </div>
-        </div>
-      `).join('');
-    }
-  }
+  eventosCampana = eventos;
+  pintarCampana();
 }
+
+/* Campana: los avisos se pueden borrar (× en cada uno y «Borrar todo»). Solo se ocultan en este navegador;
+   la tabla de actividad y el registro del administrador no cambian (scripts/notif-ocultas.js). */
+let eventosCampana = [];
+const avisosOcultos = crearAvisosOcultos(`notif_ocultas_alumno_${payload?.id ?? 'anon'}`, e => `${e.tipo_accion}|${e.creado_en}`);
+function pintarCampana() {
+  const notifList = document.getElementById('notifList');
+  const visibles = avisosOcultos.visibles(eventosCampana);
+  marcarCampana(visibles.length);
+  const todo = document.getElementById('btnClearNotif');
+  if (todo) todo.hidden = !visibles.length;
+  if (!notifList) return;
+  notifList.dataset.listo = '1';
+  if (!visibles.length) { notifVacia(notifList); return; }
+  notifList.innerHTML = visibles.slice(0, 5).map(e => `
+    <div class="notification-item">
+      <span class="notification-dot"></span>
+      <div class="notification-text">
+        <strong>${esc(ACCION[e.tipo_accion] || e.tipo_accion)}</strong>
+        <div class="notification-time">${fecha(e.creado_en)}</div>
+      </div>
+      <button type="button" class="notification-borrar" data-clave="${esc(`${e.tipo_accion}|${e.creado_en}`)}" title="Quitar este aviso" aria-label="Quitar este aviso">×</button>
+    </div>
+  `).join('');
+}
+// stopPropagation: al volver a pintar, el botón pulsado sale del DOM y el clic «de fuera» cerraría el popover
+document.getElementById('notifList')?.addEventListener('click', e => {
+  const boton = e.target.closest('.notification-borrar');
+  if (!boton) return;
+  e.stopPropagation();
+  const item = boton.closest('.notification-item');
+  item?.classList.add('saliendo');
+  setTimeout(() => { avisosOcultos.ocultar(boton.dataset.clave); pintarCampana(); }, item ? 180 : 0);
+});
+document.getElementById('btnClearNotif')?.addEventListener('click', e => {
+  e.stopPropagation();
+  avisosOcultos.ocultarTodos(eventosCampana);
+  pintarCampana();
+});
 
 /* ── MI PERFIL: cabecera con avatar y tarjetas de datos interactivas ──
    Estilos y animaciones en Css/alumno-animaciones.css (sección "Mi perfil"); la inclinación de las
@@ -744,6 +938,7 @@ const ICONO_PERFIL = {
   registro: '<path class="pf-anillas" d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/><path class="pf-dias" d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>',
   edad: '<path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"/><path d="M2 21h20"/><path d="M7 8v3M12 8v3M17 8v3"/><path class="pf-llama" d="M7 4h.01"/><path class="pf-llama" d="M12 4h.01"/><path class="pf-llama" d="M17 4h.01"/>',
   genero: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
+  docente: '<rect x="3" y="3" width="18" height="12" rx="2"/><path d="M7 21l3-6M17 21l-3-6"/><path d="M7 8h6M7 11h4"/>',
   privacidadSi: `${ESCUDO}<path class="pf-marca" d="m9 12 2 2 4-4"/>`,
   privacidadNo: `${ESCUDO}<path class="pf-marca" d="m14.5 9.5-5 5M9.5 9.5l5 5"/>`,
 };
@@ -811,6 +1006,10 @@ function perfilHTML(u) {
       </div>
     </div>
     <div class="pf-datos">${datos.map(datoPerfil).join('')}</div>
+    <section class="pf-docentes" id="pfDocentes" aria-labelledby="pfDocentesTitulo">
+      <h4 class="pf-docentes-titulo" id="pfDocentesTitulo">${svgPerfil('docente')}Mis docentes</h4>
+      <div class="pf-docentes-lista" aria-live="polite"><div class="pf-docente-cargando" aria-hidden="true"></div></div>
+    </section>
     <div style="margin-top:14px;"><button type="button" class="btn-classroom-ghost" onclick="window.switchTab('tab-ajustes')">Editar mis datos en Ajustes</button></div>`;
 }
 
@@ -845,6 +1044,53 @@ function prepararPerfil(container) {
   });
 }
 
+/* «Mis docentes»: los dueños de los cursos donde está inscrito (GET /api/alumno/maestros). Si falla, solo este bloque lo dice. */
+const FOTO_SEGURA = /^(https:\/\/|data:image\/(?:jpeg|png|webp);base64,)/i;
+function docentesHTML(maestros) {
+  if (!maestros.length) {
+    return `<p class="pf-docentes-vacio">Aún no estás en el curso de ningún docente. Cuando tu maestro te inscriba, aparecerá aquí.</p>`;
+  }
+  return maestros.map((m, i) => {
+    const foto = FOTO_SEGURA.test(m.foto_perfil || '') ? `<img src="${esc(m.foto_perfil)}" alt="" referrerpolicy="no-referrer">` : '';
+    const cursos = (Array.isArray(m.cursos) ? m.cursos : []).filter(Boolean);
+    return `
+      <article class="pf-docente" style="--i:${i}">
+        <span class="pf-docente-avatar" aria-hidden="true"><span>${esc(inicialesDe(m.nombre_completo))}</span>${foto}</span>
+        <div class="pf-docente-texto">
+          <span class="pf-etiqueta">Docente</span>
+          <strong class="pf-valor">${esc(m.nombre_completo || 'Docente')}</strong>
+          <span class="pf-docente-correo">
+            <a href="mailto:${esc(m.email)}">${esc(m.email)}</a>
+            <button type="button" class="pf-copiar" data-copiar="${esc(m.email)}" aria-label="Copiar correo de ${esc(m.nombre_completo || 'tu docente')}">${icono('copiar')}<span aria-live="polite">Copiar</span></button>
+          </span>
+          ${cursos.length ? `<span class="pf-docente-cursos">${cursos.map(c => `<span class="pf-docente-curso">${esc(c)}</span>`).join('')}</span>` : ''}
+        </div>
+      </article>`;
+  }).join('');
+}
+async function cargarMaestroDelRol() {
+  try {
+    const d = await get('/api/alumno/maestros');
+    maestrosDelRol = Array.isArray(d.maestros) ? d.maestros : [];
+  } catch (_) {
+    return;                                    // sin red: la tarjeta se queda solo con el rol
+  }
+  const nombre = document.querySelector('#sidebar-user-learn strong')?.textContent || nombreAlumno;
+  pintarTarjetaUsuario(nombre);
+}
+
+async function cargarDocentes(container) {
+  const lista = container.querySelector('.pf-docentes-lista');
+  if (!lista) return;
+  try {
+    const d = await get('/api/alumno/maestros');
+    lista.innerHTML = docentesHTML(Array.isArray(d.maestros) ? d.maestros : []);
+    lista.querySelectorAll('.pf-docente-avatar img').forEach(img => img.addEventListener('error', () => img.remove()));
+  } catch (e) {
+    lista.innerHTML = `<p class="pf-docentes-vacio error">No se pudieron cargar tus docentes. ${esc(motivoError(e).corto || '')}</p>`;
+  }
+}
+
 async function cargarPerfilAlumno() {
   const container = document.getElementById('alumnoProfileDetails');
   if (!container) return;
@@ -855,6 +1101,7 @@ async function cargarPerfilAlumno() {
     if (!res.user) throw new Error('sin usuario');
     container.innerHTML = perfilHTML(res.user);
     container.querySelector('.pf-avatar img')?.addEventListener('error', (e) => e.currentTarget.remove());
+    cargarDocentes(container);
   } catch (e) {
     container.innerHTML = `
       <div class="pf-error" role="alert">
@@ -881,7 +1128,9 @@ function ajMensaje(el, texto, tipo) {
 
 function rellenarAjustes(u) {
   aj('ajNombre').value = u.nombre_completo || '';
-  aj('ajCorreo').textContent = u.email || '—';
+  aj('ajCorreo').value = u.email || '';
+  correoGuardado = u.email || '';
+  pintarBotonCorreo();
   aj('ajEdad').value = u.edad ?? '';
   aj('ajGenero').value = u.genero || '';
   const selCarrera = aj('ajCarrera');
@@ -892,7 +1141,96 @@ function rellenarAjustes(u) {
   else if (carrera) { selCarrera.value = 'otra'; otra.style.display = 'block'; otra.value = carrera; }
   else { selCarrera.value = ''; otra.style.display = 'none'; otra.value = ''; }
   aj('ajConsentimiento').checked = u.autoriza_compartir_datos === true;
+  pintarYoAjustes(u.nombre_completo);
+  // La foto guardada la usa el creador de avatar (scripts/alumno-avatar.js)
+  window.__fotoPerfilAlumno = u.foto_perfil || null;
+  window.dispatchEvent(new CustomEvent('steam:ajustes-usuario', { detail: { foto: u.foto_perfil || null } }));
 }
+
+// Tarjeta «quién soy» del encabezado de Ajustes (solo presentación)
+function pintarYoAjustes(nombre) {
+  const visible = STEAMSeguridad.nombreVisible(nombre || '', 'Alumno');
+  const iniciales = visible.split(/\s+/).map(n => n[0]).slice(0, 2).join('').toUpperCase() || 'A';
+  if (aj('ajYoNombre')) aj('ajYoNombre').textContent = visible;
+  const yo = aj('ajYoIniciales');
+  if (yo) { yo.dataset.iniciales = iniciales; if (!yo.querySelector('img')) yo.textContent = iniciales; }
+}
+
+/* Correo: se cambia con su propio botón (PUT /api/auth/email), igual que hacía el modal «Ajustes de cuenta». */
+let correoGuardado = '';
+let cambiandoCorreo = false;
+const RE_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+function pintarBotonCorreo() {
+  const boton = aj('btnCambiarCorreo');
+  const valor = (aj('ajCorreo')?.value || '').trim().toLowerCase();
+  if (boton) boton.disabled = cambiandoCorreo || !valor || valor === correoGuardado.toLowerCase();
+}
+function avisoCorreo(texto, tipo) {
+  const el = aj('ajCorreoMsg');
+  if (!el) return;
+  el.textContent = texto;
+  el.className = 'aj-pista' + (tipo ? ' ' + tipo : '');
+}
+aj('ajCorreo')?.addEventListener('input', () => { pintarBotonCorreo(); avisoCorreo('Es el correo con el que inicias sesión. Se cambia con su propio botón.'); });
+aj('ajCorreo')?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); aj('btnCambiarCorreo')?.click(); } });
+aj('btnCambiarCorreo')?.addEventListener('click', async () => {
+  if (cambiandoCorreo) return;
+  const nuevo = aj('ajCorreo').value.trim();
+  if (!nuevo || nuevo.length > 254 || !RE_CORREO.test(nuevo)) return avisoCorreo('El correo no tiene un formato válido.', 'error');
+  if (nuevo.toLowerCase() === correoGuardado.toLowerCase()) return avisoCorreo('Ese ya es tu correo actual.', 'error');
+  cambiandoCorreo = true;
+  pintarBotonCorreo();
+  avisoCorreo('Guardando…');
+  try {
+    const { ok, datos } = await enviarAjuste('/api/auth/email', { nuevo_email: nuevo });
+    if (!ok) return avisoCorreo(datos.error || 'No se pudo cambiar el correo.', 'error');
+    if (datos.token) { localStorage.setItem('token', datos.token); headers.Authorization = `Bearer ${datos.token}`; }
+    try {
+      const guardado = JSON.parse(localStorage.getItem('user') || 'null');
+      if (guardado && typeof guardado === 'object' && datos.user) { guardado.email = datos.user.email; localStorage.setItem('user', JSON.stringify(guardado)); }
+    } catch (_) { /* el usuario guardado no era JSON: se deja como está */ }
+    correoGuardado = datos.user?.email ?? nuevo.toLowerCase();
+    aj('ajCorreo').value = correoGuardado;
+    avisoCorreo('Correo actualizado. Úsalo la próxima vez que inicies sesión.', 'ok');
+    cargarPerfilAlumno();
+  } catch (_) {
+    avisoCorreo(MENSAJE_SIN_RED, 'error');
+  } finally {
+    cambiandoCorreo = false;
+    pintarBotonCorreo();
+  }
+});
+
+/* Ayudas visuales de la contraseña (no cambian la validación del envío):
+   ojo para mostrar/ocultar, barra de fuerza y palomita cuando las dos nuevas coinciden. */
+document.querySelectorAll('#tab-ajustes .aj-ojo').forEach(boton => {
+  boton.addEventListener('click', () => {
+    const campo = aj(boton.dataset.ojo);
+    if (!campo) return;
+    const ver = campo.type === 'password';
+    campo.type = ver ? 'text' : 'password';
+    boton.classList.toggle('visible', ver);
+    boton.setAttribute('aria-label', ver ? 'Ocultar contraseña' : 'Mostrar contraseña');
+  });
+});
+function pintarAyudaClave() {
+  const nueva = aj('ajPassNueva')?.value || '';
+  const confirmar = aj('ajPassConfirmar')?.value || '';
+  const fuerza = aj('ajFuerza');
+  if (fuerza) {
+    let nivel = 0;
+    if (nueva.length) {
+      nivel = 1;
+      if (nueva.length >= 8) nivel++;
+      if (/[A-Z]/.test(nueva) && /[a-z]/.test(nueva) && /\d/.test(nueva)) nivel++;
+      if (nueva.length >= 12 && /[^A-Za-z0-9]/.test(nueva)) nivel++;
+    }
+    fuerza.dataset.nivel = String(nivel);
+    fuerza.querySelector('span').textContent = ['', 'Muy corta', 'Aceptable', 'Buena', 'Muy segura'][nivel];
+  }
+  aj('ajCoincide')?.classList.toggle('si', !!confirmar && confirmar === nueva);
+}
+for (const id of ['ajPassNueva', 'ajPassConfirmar']) aj(id)?.addEventListener('input', pintarAyudaClave);
 
 // Tras guardar el nombre: sidebar, barra superior, saludo e iniciales se ponen al día sin recargar.
 function pintarNombreNuevo(nombre) {
@@ -901,8 +1239,7 @@ function pintarNombreNuevo(nombre) {
   for (const id of ['sidebarAvatar', 'topbarAvatar']) { const el = aj(id); if (el) el.textContent = iniciales; }
   const barra = aj('topbarUserName');
   if (barra) barra.textContent = STEAMSeguridad.nombreVisible(nombre, 'Alumno');
-  const lateral = aj('sidebar-user-learn');
-  if (lateral) lateral.innerHTML = `<strong style="color:var(--text-dark);display:block">${escaparHtml(visible)}</strong>Alumno STEAM`;
+  pintarTarjetaUsuario(visible);
   const hola = aj('saludo');
   if (hola) hola.textContent = `¡Hola, ${visible.split(/\s+/)[0]}!`;
 }
@@ -1008,6 +1345,7 @@ if (formClave) {
       const { ok, datos } = await enviarAjuste('/api/auth/password', { password_actual: actual, password_nuevo: nueva });
       if (!ok) return ajMensaje(msg, datos.error || 'No se pudo cambiar la contraseña.', 'error');
       for (const id of ['ajPassActual', 'ajPassNueva', 'ajPassConfirmar']) aj(id).value = '';
+      pintarAyudaClave();
       ajMensaje(msg, 'Contraseña actualizada.', 'ok');
     } catch (err) {
       ajMensaje(msg, 'No se pudo cambiar la contraseña. Revisa tu conexión e inténtalo de nuevo.', 'error');
@@ -1018,6 +1356,7 @@ if (formClave) {
   });
 }
 
+cargarMaestroDelRol();    // «Maestro: …» bajo el rol, en la barra lateral y en Ajustes
 cargarPerfilAlumno();     // «Mi perfil» y «Ajustes» se cargan aparte del dashboard: si el dashboard falla, siguen disponibles
 window.addEventListener('steam:foto-actualizada', () => cargarPerfilAlumno());   // la foto cambió desde el modal de Ajustes de cuenta (scripts/ajustes.js)
 cargarAjustes();

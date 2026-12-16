@@ -122,10 +122,11 @@ Navegador ──► Vite :3000 (root = src/, 9 páginas HTML, módulos ES)
 
 | Archivo | Rol |
 |---|---|
-| `index.js` | Express, CORS, `/api/health`, `/api/config` (solo `googleClientId`), monta rutas, aplica migraciones y escucha. |
+| `index.js` | Express, CORS, `/api/health`, `/api/config` (`googleClientId` —vacío si Google está desactivado— + ajustes públicos), middleware de mantenimiento, monta rutas, aplica migraciones y escucha. |
+| `ajustesSistema.js` | Ajustes de la plataforma (tabla `ajustes_sistema`, caché 5 s): `leerAjustes`, `validarCambios`, `guardarAjustes`, `ajustesPublicos`, `middlewareMantenimiento` (en mantenimiento solo pasan admin y `/api/health`, `/api/config`, `/api/auth/login`, `/api/auth/google`; el resto 503). |
 | `db.js` | `pg.Pool` + `query(text, params)`. |
 | `middleware/auth.js` | `verifyToken` (JWT → `req.user`), `requireRole(...roles)` (consulta el rol **en la BD** por `rol_id`), `requireAdmin`. |
-| `migraciones.js` | Arreglo `MIGRACIONES` (ids 002–015), todo idempotente; corre en cada arranque. **Agregar migración = añadir objeto al final (requiere aprobación).** |
+| `migraciones.js` | Arreglo `MIGRACIONES` (ids 002–017), todo idempotente; corre en cada arranque. **Agregar migración = añadir objeto al final (requiere aprobación).** |
 | `actividad.js` | `registrarActividad(usuarioId, tipo, detalle)` → `registro_actividad` (nunca lanza). |
 | `routes/*.js` | `auth`, `admin`, `maestro`, `alumno`, `guardado`, `cuestionario` (entrega + preguntas), `telemetria`, `evaluacion`, `progreso`, `proyectos`, `presencia` (quién está en línea, **en memoria**, sin BD: se vacía al reiniciar y se rellena en 15 s), `soporte` (reportes y chat con el admin; avisos en tiempo real y «escribiendo…» en memoria; adjuntos en `server/uploads/soporte/`). |
 | `seed.js`, `steam_seed.js`, `migrar.js`, `migrar_una.js`, `migrar_014_produccion.js` | Scripts de instalación/mantenimiento. |
@@ -162,16 +163,20 @@ Todas bajo `/api`. «Token» = `verifyToken`. Rol «(BD)» = `requireRole`, veri
 
 | Método y ruta | Acceso | Qué hace |
 |---|---|---|
-| `GET /health`, `GET /config` | público | Salud de BD; Client ID público de Google. |
+| `GET /health`, `GET /config` | público | Salud de BD; Client ID público de Google + `registroAbierto`, `googleHabilitado`, `mantenimiento`, `mensajeMantenimiento`, `aviso {texto,tipo}\|null`, `institucion` (lo leen `aviso-general.js` en los paneles y `portada-ajustes.js` en `index.html`). |
 | `POST /auth/register` | público | Crea **alumno**; JWT 24 h **sin `rol_nombre`** (ver §15). |
 | `POST /auth/login` | público | JWT 24 h con `{id, nombre_completo, email, rol_id, rol_nombre}`; registra actividad `login`. |
 | `POST /auth/google` | público | Code flow + People API (fecha de nacimiento, género, foto). Si el usuario no existe devuelve `registroToken` (15 min). |
 | `POST /auth/google/completar-registro` | público + registroToken | Exige carrera y consentimiento; crea el usuario. |
 | `GET /auth/me` | token | Perfil desde la BD (incluye `rol_nombre` real). |
-| `GET /admin/users`, `GET /admin/stats`, `DELETE /admin/users/:id`, `PUT /admin/users/:id/role`, `GET /admin/actividad`, `GET/POST/PUT /admin/proyectos[/:id]` | admin (BD) | Administración. |
+| `GET /admin/users`, `GET /admin/stats`, `DELETE /admin/users/:id`, `PUT /admin/users/:id/role`, `POST /admin/users/:id/password-temporal` (genera y devuelve una vez una contraseña temporal; no la propia), `GET /admin/actividad`, `GET/POST/PUT /admin/proyectos[/:id]` | admin (BD) | Administración. |
+| `GET /admin/sistema` | admin (BD) | Datos de la plataforma: conteos, tamaño de la BD y tablas más grandes, versión de PostgreSQL, Node, memoria y tiempo encendido. |
+| `GET /admin/ajustes`, `PUT /admin/ajustes` | admin (BD) | Lee / cambia `registro_abierto`, `google_habilitado`, `mantenimiento`, `mensaje_mantenimiento`, `aviso_general`, `aviso_tipo` (info/aviso/urgente), `institucion` (valida tipos y largos; registra `ajustes_sistema`). Con registro cerrado `/auth/register` y el alta con Google dan 403 (el admin sí puede crear); con Google desactivado `/auth/google*` da 403. |
+| `GET /admin/exportar/:tipo` | admin (BD) | CSV (BOM + protección de fórmulas) de `usuarios`, `calificaciones`, `entregas` o `actividad`; registra `exportacion`. Sin hashes ni fotos. |
 | `GET /maestro/cursos`, `GET /maestro/cursos/:id/alumnos`, `GET /maestro/alumnos-disponibles`, `POST /maestro/alumnos`, `GET /maestro/alumnos`, `DELETE /maestro/cursos/:ruta_id/alumnos/:alumno_id`, `PUT /maestro/calificaciones/:alumno_id` | maestro o admin (BD); maestro filtrado a sus cursos | Gestión docente. |
 | `GET /alumno/calificaciones` | token | Solo las propias. |
 | `GET /alumno/dashboard`, `GET /alumno/proyectos/:id/dashboard` | token + alumno (JWT) | Dashboard con objetivos calculados en el servidor. |
+| `GET /alumno/maestros` | token + alumno (JWT) | Docentes del alumno (dueños de los cursos donde está inscrito): nombre, correo, foto y cursos. Se ve en «Mi perfil». |
 | `PUT /guardado` | token | Upsert del snapshot (transacción + advisory lock). |
 | `GET /guardado?proyecto_id&slot[&alumno_id]` | token; `alumno_id` solo si maestro/admin (JWT) | Lee (y migra v1→v2 en memoria). 404 = sin guardado. |
 | `GET /guardado/meta` | igual | Solo `actualizado_en` (sondeo de la vista docente). |
@@ -225,6 +230,8 @@ Rutas reservadas sin implementar (comentadas al final de `maestro.js`): activida
 | 013 | `_hist.progreso` (fase 2, estado v2). |
 | 014 | `evaluaciones_habilidad.alumno_id`, `actividad_id`, `fecha` (rellena desde la sesión). |
 | 015 | Soporte técnico (aprobado 1-dic-2026): `soporte_tickets` (categoría, descripción, estado pendiente/revisado/resuelto, prioridad, dispositivo, fechas) y `soporte_mensajes` (autor usuario/admin/sistema, texto, adjunto, leído). |
+| 016 | `sesiones_teoria` (tiempo en la parte teórica por usuario). |
+| 017 | `ajustes_sistema` (aprobado 14-dic-2026): `clave` PK, `valor` JSONB, `actualizado_en`, `actualizado_por` → usuarios. Si falta una clave se usa el valor por defecto de `server/ajustesSistema.js`. |
 
 **Mapa conceptual:** `rutas_aprendizaje` = **cursos** (dueño `profesor_id`) · `avance_rutas` = **inscripción** alumno↔curso **y** progreso de módulos (`detalle_avance.completed`) · `practicas` «Examen Final…» = ancla de la calificación · `calificaciones` = nota del maestro (NULL = pendiente) · `proyecto_guardados` = la casa · `registro_actividad` = bitácora para dashboards.
 

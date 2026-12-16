@@ -433,6 +433,19 @@ export const MIGRACIONES = [
       )`,
       `CREATE INDEX IF NOT EXISTS idx_sesiones_teoria_usuario ON sesiones_teoria (usuario_id)`,
     ]
+  },
+  {
+    // Ajustes de la plataforma que cambia el admin en Configuración (server/ajustesSistema.js).
+    // Nace VACÍA: mientras no se guarde nada, todo funciona igual que antes (valores por defecto en el código).
+    id: '017_ajustes_sistema',
+    sql: [
+      `CREATE TABLE IF NOT EXISTS ajustes_sistema (
+        clave            VARCHAR(50) PRIMARY KEY,
+        valor            JSONB NOT NULL,
+        actualizado_en   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        actualizado_por  INTEGER REFERENCES usuarios(id) ON DELETE SET NULL
+      )`,
+    ]
   }
 ];
 

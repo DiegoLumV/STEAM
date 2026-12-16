@@ -727,6 +727,54 @@ body:has(#tab-perfil.active) .topbar-user-chip.atajo-perfil { border-color: #234
 .pf-valor { display: block; font-size: 14px; font-weight: 600; color: var(--text-dark, #203e35); overflow-wrap: anywhere; transition: color .3s ease; }
 .pf-dato:hover .pf-valor { color: var(--acento-texto); }
 .pf-valor.vacio { font-weight: 500; font-style: italic; color: var(--text-light, #8a9d93); }
+
+/* «Mis docentes» (scripts/alumno.js: docentesHTML · GET /api/alumno/maestros) */
+.pf-docentes { margin-top: 22px; }
+.pf-docentes-titulo {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 12px;
+  font: 600 11px 'DM Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--text-light, #8a9d93);
+}
+.pf-docentes-titulo svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pf-docentes-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.pf-docente {
+  --acento: #2f7d6b;
+  display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 14px; padding: 18px;
+  background: var(--t-superficie, #fff); border: 1px solid rgba(var(--t-tinte-rgb, 35, 78, 64), .1); border-radius: 16px;
+  transition: transform .2s ease-out, box-shadow .3s ease, border-color .3s ease;
+  animation: pf-entra .5s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--i, 0) * 70ms);
+}
+.pf-docente:hover {
+  transform: translateY(-3px); border-color: color-mix(in srgb, var(--acento) 35%, transparent);
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--acento) 15%, transparent);
+}
+.pf-docente-avatar {
+  position: relative; width: 52px; height: 52px; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+  background: linear-gradient(135deg, #3f8f7b, #234e40); color: #fff; font-weight: 700; font-size: 17px;
+  box-shadow: 0 0 0 3px var(--t-superficie, #fff), 0 0 0 5px color-mix(in srgb, var(--acento) 30%, transparent);
+}
+.pf-docente-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pf-docente-texto { min-width: 0; }
+.pf-docente-correo { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 2px; font-size: 12.5px; }
+.pf-docente-correo a { color: var(--text-mid, #4a5f56); text-decoration: none; overflow-wrap: anywhere; }
+.pf-docente-correo a:hover { color: var(--acento); text-decoration: underline; }
+.pf-docente-cursos { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.pf-docente-curso {
+  padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  color: var(--acento); background: color-mix(in srgb, var(--acento) 11%, transparent);
+}
+.pf-docentes-vacio {
+  grid-column: 1 / -1; margin: 0; padding: 16px 18px; border-radius: 14px; font-size: 13px;
+  color: var(--text-mid, #4a5f56); border: 1.5px dashed rgba(var(--t-tinte-rgb, 35, 78, 64), .2);
+}
+.pf-docentes-vacio.error { color: #b24b32; border-color: rgba(178, 75, 50, .35); }
+.pf-docente-cargando {
+  height: 88px; border-radius: 16px;
+  background: linear-gradient(90deg, rgba(var(--t-tinte-rgb, 35, 78, 64), .05), rgba(var(--t-tinte-rgb, 35, 78, 64), .11), rgba(var(--t-tinte-rgb, 35, 78, 64), .05));
+  background-size: 200% 100%; animation: pf-docente-brillo 1.3s linear infinite;
+}
+@keyframes pf-docente-brillo { to { background-position: -200% 0; } }
+html[data-tema="oscuro"] .pf-docente { --acento: #7cc7b2; }
+@media (prefers-reduced-motion: reduce) { .pf-docente, .pf-docente-cargando { animation: none; transition: none; } }
 .pf-sub { display: block; margin-top: 2px; font-size: 11.5px; color: var(--text-muted, #53665e); }
 
 /* Animación propia de cada ícono */
@@ -1091,3 +1139,20 @@ body:has(#tab-perfil.active) .topbar-user-chip.atajo-perfil { border-color: #234
   .pf-portada::after { animation: none; }
   .nv-escena:is(:hover, .repica) .nv-ondas path { opacity: 1; }   /* ondas quietas en lugar de animadas */
 }
+
+/* ═════════════ MAESTRO BAJO EL ROL (barra lateral y encabezado de Ajustes) ═════════════
+   alumno.js → maestroDelRolHTML. Una línea con birrete; si no cabe, puntos suspensivos y el nombre completo en el title. */
+.rol-maestro {
+  display: flex; align-items: center; gap: 4px; min-width: 0; margin-top: 2px;
+  font-size: 10.5px; color: var(--t-marca, #234e40); animation: nv-sube .4s ease backwards;
+}
+.rol-maestro > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rol-maestro-etq { color: var(--t-texto-3, #8a9d93); }
+.rol-maestro svg { width: 12px; height: 12px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform-origin: center bottom; }
+.user-profile-card:hover .rol-maestro svg, .aj-yo:hover .rol-maestro svg { animation: rol-birrete .6s ease; }
+.rol-maestro.vacio { color: var(--t-texto-3, #8a9d93); font-style: italic; }
+.aj-yo-texto .rol-maestro { font-size: 11.5px; max-width: 240px; }
+.aj-yo-texto .rol-maestro svg { width: 13px; height: 13px; }
+@keyframes rol-birrete { 30% { transform: rotate(-14deg) translateY(-1px); } 60% { transform: rotate(8deg); } }
+html[data-tema="oscuro"] .rol-maestro { color: #7cc7b2; }
+@media (prefers-reduced-motion: reduce) { .rol-maestro, .rol-maestro svg { animation: none !important; } }

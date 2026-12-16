@@ -194,23 +194,39 @@
    *   · exigirTexto: palabra que hay que escribir tal cual (p. ej. «CONFIRMAR») para habilitar el botón de confirmar.
    *   · titulo y mensaje se pintan con textContent: un nombre de usuario con < o & no se interpreta como HTML.
    * Un solo aviso a la vez: si ya hay uno abierto, el segundo resuelve false sin apilarse. Estilos propios (CSP permite style inline). */
+  /* Rediseño: icono, entrada animada y tema oscuro (html[data-tema="oscuro"]). Los selectores llevan
+   * .steam-confirmar-fondo delante para que los estilos de cada página (h2, p, button) no los pisen. */
   var ESTILOS_CONFIRMAR = [
-    '.steam-confirmar-fondo{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(20,30,26,.55);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}',
-    '.steam-confirmar-caja{box-sizing:border-box;width:min(100%,420px);max-height:calc(100vh - 32px);overflow:auto;background:#fff;color:#1c2b25;border-radius:14px;padding:22px 22px 18px;box-shadow:0 18px 50px rgba(0,0,0,.28)}',
-    '.steam-confirmar-caja h2{margin:0 0 8px;font-size:1.15rem;line-height:1.3;font-weight:700}',
-    '.steam-confirmar-caja p{margin:0 0 14px;font-size:.93rem;line-height:1.45;color:#44574f;overflow-wrap:anywhere}',
-    '.steam-confirmar-caja label{display:block;margin:0 0 6px;font-size:.85rem;font-weight:600}',
-    '.steam-confirmar-caja input{box-sizing:border-box;width:100%;margin:0 0 14px;padding:10px 12px;font:inherit;border:1.5px solid #b9c6c0;border-radius:9px}',
-    '.steam-confirmar-caja input:focus{outline:2px solid #2f8f5b;outline-offset:1px}',
-    '.steam-confirmar-botones{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}',
-    '.steam-confirmar-botones button{min-height:42px;padding:0 18px;font:600 .92rem system-ui,sans-serif;border-radius:9px;cursor:pointer;border:1.5px solid transparent}',
-    '.steam-confirmar-cancelar{background:#fff;color:#1c2b25;border-color:#b9c6c0!important}',
-    '.steam-confirmar-cancelar:hover{background:#f1f5f3}',
-    '.steam-confirmar-aceptar{background:#2f8f5b;color:#fff}',
-    '.steam-confirmar-aceptar.steam-peligro{background:#b3261e}',
-    '.steam-confirmar-aceptar:disabled{opacity:.45;cursor:not-allowed}',
-    '.steam-confirmar-botones button:focus-visible{outline:3px solid #1b6b8f;outline-offset:2px}'
+    '.steam-confirmar-fondo{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(12,20,17,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);font-family:inherit;animation:steamConfFondo .18s ease-out}',
+    '.steam-confirmar-fondo .steam-confirmar-caja{--sc-fondo:#fff;--sc-texto:#14231d;--sc-texto-2:#4b5f57;--sc-borde:#d5dfda;--sc-suave:#f1f6f3;--sc-acento:#2f8f5b;--sc-acento-rgb:47,143,91;position:relative;box-sizing:border-box;width:min(100%,420px);max-height:calc(100vh - 32px);overflow:auto;background:var(--sc-fondo);color:var(--sc-texto);border:1px solid var(--sc-borde);border-radius:18px;padding:26px 24px 20px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.32);animation:steamConfCaja .26s cubic-bezier(.2,.9,.3,1.25)}',
+    '.steam-confirmar-fondo .steam-confirmar-caja.steam-peligro{--sc-acento:#c0392b;--sc-acento-rgb:192,57,43}',
+    'html[data-tema="oscuro"] .steam-confirmar-fondo .steam-confirmar-caja{--sc-fondo:#18231f;--sc-texto:#eef5f1;--sc-texto-2:#a9bbb3;--sc-borde:#2c3b35;--sc-suave:#22302a;--sc-acento:#3fb27a;--sc-acento-rgb:63,178,122;box-shadow:0 24px 60px rgba(0,0,0,.6)}',
+    'html[data-tema="oscuro"] .steam-confirmar-fondo .steam-confirmar-caja.steam-peligro{--sc-acento:#ef6b5f;--sc-acento-rgb:239,107,95}',
+    '.steam-confirmar-fondo .steam-confirmar-icono{display:flex;align-items:center;justify-content:center;width:56px;height:56px;margin:0 auto 14px;border-radius:50%;color:var(--sc-acento);background:rgba(var(--sc-acento-rgb),.12);box-shadow:0 0 0 8px rgba(var(--sc-acento-rgb),.06);animation:steamConfIcono .5s .08s ease-out both}',
+    '.steam-confirmar-fondo .steam-confirmar-icono svg{width:28px;height:28px}',
+    '.steam-confirmar-fondo .steam-confirmar-caja h2{margin:0 0 8px;font-family:inherit;font-size:1.2rem;line-height:1.3;font-weight:700;color:var(--sc-texto);background:none;-webkit-text-fill-color:currentColor;text-shadow:none}',
+    '.steam-confirmar-fondo .steam-confirmar-caja p{margin:0 0 20px;font-size:.94rem;line-height:1.5;color:var(--sc-texto-2);overflow-wrap:anywhere}',
+    '.steam-confirmar-fondo .steam-confirmar-caja label{display:block;margin:0 0 6px;font-size:.85rem;font-weight:600;text-align:left;color:var(--sc-texto)}',
+    '.steam-confirmar-fondo .steam-confirmar-caja input{box-sizing:border-box;width:100%;margin:0 0 16px;padding:10px 12px;font:inherit;color:var(--sc-texto);background:var(--sc-suave);border:1.5px solid var(--sc-borde);border-radius:10px}',
+    '.steam-confirmar-fondo .steam-confirmar-caja input:focus{outline:none;border-color:var(--sc-acento);box-shadow:0 0 0 3px rgba(var(--sc-acento-rgb),.2)}',
+    '.steam-confirmar-fondo .steam-confirmar-botones{display:flex;gap:10px;flex-wrap:wrap}',
+    '.steam-confirmar-fondo .steam-confirmar-botones button{flex:1 1 140px;min-height:44px;margin:0;padding:0 18px;font-family:inherit;font-size:.93rem;font-weight:600;line-height:1;border-radius:11px;cursor:pointer;border:1.5px solid transparent;box-shadow:none;transition:background-color .15s,border-color .15s,transform .12s,box-shadow .15s}',
+    '.steam-confirmar-fondo .steam-confirmar-botones button:active:not(:disabled){transform:scale(.97)}',
+    '.steam-confirmar-fondo .steam-confirmar-botones .steam-confirmar-cancelar{background:var(--sc-fondo);color:var(--sc-texto);border-color:var(--sc-borde);box-shadow:inset 0 0 0 1px var(--sc-borde)}',
+    '.steam-confirmar-fondo .steam-confirmar-botones .steam-confirmar-cancelar:hover{background:var(--sc-suave)}',
+    '.steam-confirmar-fondo .steam-confirmar-botones .steam-confirmar-aceptar{background:var(--sc-acento);color:#fff;box-shadow:0 6px 16px rgba(var(--sc-acento-rgb),.3)}',
+    '.steam-confirmar-fondo .steam-confirmar-botones .steam-confirmar-aceptar:hover:not(:disabled){filter:brightness(1.07);box-shadow:0 8px 20px rgba(var(--sc-acento-rgb),.38)}',
+    '.steam-confirmar-fondo .steam-confirmar-botones .steam-confirmar-aceptar:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}',
+    '.steam-confirmar-fondo .steam-confirmar-botones button:focus-visible{outline:3px solid rgba(var(--sc-acento-rgb),.45);outline-offset:2px}',
+    '.steam-confirmar-fondo .steam-confirmar-botones .steam-confirmar-cancelar:focus-visible{outline-color:var(--sc-borde);border-color:var(--sc-texto-2)}',
+    '@keyframes steamConfFondo{from{opacity:0}}',
+    '@keyframes steamConfCaja{from{opacity:0;transform:translateY(14px) scale(.94)}}',
+    '@keyframes steamConfIcono{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.12)}}',
+    '@media (prefers-reduced-motion:reduce){.steam-confirmar-fondo,.steam-confirmar-fondo *{animation:none!important;transition:none!important}}'
   ].join('');
+  // Iconos fijos (no llevan datos del usuario): advertencia para acciones de riesgo, interrogación para el resto.
+  var ICONO_PELIGRO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+  var ICONO_PREGUNTA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
 
   function confirmar(opciones) {
     var o = opciones || {};
@@ -233,6 +249,11 @@
       caja.setAttribute('aria-modal', 'true');
       caja.setAttribute('aria-labelledby', id + '-t');
       caja.setAttribute('aria-describedby', id + '-m');
+      if (o.peligro) caja.className += ' steam-peligro';
+      var icono = document.createElement('div');
+      icono.className = 'steam-confirmar-icono';
+      icono.innerHTML = o.peligro ? ICONO_PELIGRO : ICONO_PREGUNTA;
+      caja.appendChild(icono);
       var h = document.createElement('h2');
       h.id = id + '-t';
       h.textContent = o.titulo || '¿Seguro?';

@@ -1,5 +1,9 @@
 import express, { Router } from 'express';
+import crypto from 'node:crypto';
+import bcrypt from 'bcrypt';
 import { query } from '../db.js';
+import { registrarActividad } from '../actividad.js';
+import { leerAjustes, guardarAjustes, validarCambios, AJUSTES_POR_DEFECTO } from '../ajustesSistema.js';
 import { verifyToken, requireRole } from '../middleware/auth.js';
 import { guardarImagen, borrarImagen, versionImagen, idValido, TAM_MAXIMO } from '../imagenesProyectos.js';
 
@@ -143,6 +147,208 @@ router.put('/users/:id/role', async (req, res) => {
   } catch (err) {
     console.error('Error actualizando rol:', err);
     res.status(500).json({ error: 'Error actualizando el rol' });
+  }
+});
+
+/* ───────────────────────────────────────────
+   GET /api/admin/sistema   (Configuración → «Datos de la plataforma»)
+   Solo lectura: cuántos registros hay de cada cosa, tamaño de la base de datos y de sus tablas más grandes,
+   y datos del proceso del servidor. No devuelve secretos ni variables de entorno.
+   ─────────────────────────────────────────── */
+router.get('/sistema', async (req, res) => {
+  try {
+    const n = (sql) => query(sql).then(r => Number(r.rows[0]?.total) || 0);
+    const [
+      usuariosPorRol, proyectos, casas, entregas, preguntas, respuestas, ticketsAbiertos, ticketsTotal,
+      actividad, sesiones, bd, tablas,
+    ] = await Promise.all([
+      query(`SELECT r.nombre AS rol, COUNT(u.id)::int AS total FROM roles r LEFT JOIN usuarios u ON u.rol_id = r.id GROUP BY r.nombre`),
+      n('SELECT COUNT(*) AS total FROM proyectos'),
+      n('SELECT COUNT(*) AS total FROM proyecto_guardados'),
+      n('SELECT COUNT(*) AS total FROM proyecto_guardados WHERE entregado_en IS NOT NULL'),
+      n('SELECT COUNT(*) AS total FROM casa_preguntas'),
+      n('SELECT COUNT(*) AS total FROM casa_respuestas'),
+      n(`SELECT COUNT(*) AS total FROM soporte_tickets WHERE estado <> 'resuelto'`),
+      n('SELECT COUNT(*) AS total FROM soporte_tickets'),
+      n('SELECT COUNT(*) AS total FROM registro_actividad'),
+      n('SELECT COUNT(*) AS total FROM sesiones_simulacion'),
+      query(`SELECT pg_database_size(current_database())::bigint AS bytes, current_setting('server_version') AS version`),
+      query(`SELECT c.relname AS tabla, pg_total_relation_size(c.oid)::bigint AS bytes
+               FROM pg_class c JOIN pg_namespace ns ON ns.oid = c.relnamespace
+              WHERE c.relkind = 'r' AND ns.nspname = 'public'
+              ORDER BY bytes DESC LIMIT 6`),
+    ]);
+    const roles = Object.fromEntries(usuariosPorRol.rows.map(r => [r.rol, r.total]));
+    const mem = process.memoryUsage();
+    res.json({
+      conteos: {
+        usuarios: Object.values(roles).reduce((s, x) => s + x, 0),
+        alumnos: roles.alumno || 0, maestros: roles.maestro || 0, admins: roles.admin || 0,
+        proyectos, casas, entregas, preguntas, respuestas,
+        tickets_abiertos: ticketsAbiertos, tickets: ticketsTotal,
+        actividad, sesiones,
+      },
+      base_datos: {
+        bytes: Number(bd.rows[0]?.bytes) || 0,
+        version: String(bd.rows[0]?.version || '').split(' ')[0],
+        tablas: tablas.rows.map(t => ({ tabla: t.tabla, bytes: Number(t.bytes) || 0 })),
+      },
+      servidor: {
+        encendido_s: Math.round(process.uptime()),
+        node: process.version,
+        memoria_bytes: mem.rss,
+        plataforma: process.platform,
+        entorno: process.env.NODE_ENV === 'production' ? 'producción' : 'desarrollo',
+      },
+    });
+  } catch (err) {
+    console.error('Error en GET /admin/sistema:', err);
+    res.status(500).json({ error: 'Error obteniendo los datos de la plataforma' });
+  }
+});
+
+/* ───────────────────────────────────────────
+   GET /api/admin/ajustes · PUT /api/admin/ajustes   (Configuración → «Ajustes de la plataforma»)
+   GET: valores vigentes + quién y cuándo cambió cada uno. PUT: { clave: valor, … } solo con claves conocidas
+   (server/ajustesSistema.js las valida). Solo admin (router.use de arriba). Cada cambio queda en la actividad.
+   ─────────────────────────────────────────── */
+router.get('/ajustes', async (req, res) => {
+  try {
+    const valores = await leerAjustes();
+    const r = await query(
+      `SELECT a.clave, a.actualizado_en, u.nombre_completo AS por
+         FROM ajustes_sistema a LEFT JOIN usuarios u ON u.id = a.actualizado_por`);
+    res.json({ ajustes: valores, por_defecto: AJUSTES_POR_DEFECTO, cambios: r.rows });
+  } catch (err) {
+    console.error('Error en GET /admin/ajustes:', err);
+    res.status(500).json({ error: 'Error leyendo los ajustes' });
+  }
+});
+
+router.put('/ajustes', async (req, res) => {
+  try {
+    const v = validarCambios(req.body);
+    if (v.error) return res.status(400).json({ error: v.error });
+    const antes = await leerAjustes();
+    const distintos = Object.fromEntries(Object.entries(v.cambios).filter(([k, x]) => antes[k] !== x));
+    if (!Object.keys(distintos).length) return res.json({ message: 'Sin cambios', ajustes: antes });
+    const ajustes = await guardarAjustes(distintos, req.user.id);
+    registrarActividad(req.user.id, 'ajustes_sistema', { cambios: distintos });
+    res.json({ message: 'Ajustes guardados', ajustes });
+  } catch (err) {
+    console.error('Error en PUT /admin/ajustes:', err);
+    res.status(500).json({ error: 'Error guardando los ajustes' });
+  }
+});
+
+/* ───────────────────────────────────────────
+   GET /api/admin/exportar/:tipo   (Configuración → «Exportar y respaldos»)
+   Descarga un CSV (UTF-8 con BOM, para Excel) de: usuarios · calificaciones · entregas · actividad.
+   Nunca incluye contraseñas, fotos ni el estado completo de las casas. Celdas que empiezan con = + - @
+   se anteponen con ' (evita fórmulas al abrirlo en Excel), igual que el CSV de soporte.
+   ─────────────────────────────────────────── */
+const EXPORTES = {
+  usuarios: {
+    sql: `SELECT u.id, u.nombre_completo, u.email, r.nombre AS rol, u.edad, u.genero, u.carrera,
+                 (u.google_id IS NOT NULL) AS google, (u.password_hash IS NOT NULL) AS contrasena,
+                 u.autoriza_compartir_datos, u.creado_en
+            FROM usuarios u JOIN roles r ON r.id = u.rol_id ORDER BY u.id`,
+    columnas: ['ID', 'Nombre', 'Correo', 'Rol', 'Edad', 'Género', 'Carrera', 'Entra con Google', 'Tiene contraseña', 'Comparte datos', 'Registro'],
+    fila: (x) => [x.id, x.nombre_completo, x.email, x.rol, x.edad, x.genero, x.carrera, x.google ? 'Sí' : 'No', x.contrasena ? 'Sí' : 'No',
+      x.autoriza_compartir_datos == null ? '' : (x.autoriza_compartir_datos ? 'Sí' : 'No'), x.creado_en],
+  },
+  calificaciones: {
+    sql: `SELECT u.nombre_completo, u.email, ra.titulo AS curso, p.titulo AS practica, c.calificacion_final, c.fecha_realizacion
+            FROM calificaciones c
+            JOIN usuarios u ON u.id = c.alumno_id
+            JOIN practicas p ON p.id = c.practica_id
+            JOIN rutas_aprendizaje ra ON ra.id = p.ruta_id
+           ORDER BY u.nombre_completo, c.fecha_realizacion`,
+    columnas: ['Alumno', 'Correo', 'Curso', 'Práctica', 'Calificación', 'Fecha'],
+    fila: (x) => [x.nombre_completo, x.email, x.curso, x.practica, x.calificacion_final == null ? 'Pendiente' : Number(x.calificacion_final), x.fecha_realizacion],
+  },
+  entregas: {
+    sql: `SELECT u.nombre_completo, u.email, p.nombre AS proyecto, g.slot, g.bytes, g.creado_en, g.actualizado_en, g.entregado_en
+            FROM proyecto_guardados g
+            JOIN usuarios u ON u.id = g.usuario_id
+            JOIN proyectos p ON p.id = g.proyecto_id
+           ORDER BY g.actualizado_en DESC`,
+    columnas: ['Alumno', 'Correo', 'Proyecto', 'Ranura', 'Tamaño (bytes)', 'Creada', 'Último guardado', 'Entregada'],
+    fila: (x) => [x.nombre_completo, x.email, x.proyecto, x.slot, x.bytes, x.creado_en, x.actualizado_en, x.entregado_en || 'No'],
+  },
+  actividad: {
+    sql: `SELECT a.creado_en, u.nombre_completo, u.email, r.nombre AS rol, a.tipo_accion, a.detalle
+            FROM registro_actividad a
+            LEFT JOIN usuarios u ON u.id = a.usuario_id
+            LEFT JOIN roles r ON r.id = u.rol_id
+           ORDER BY a.creado_en DESC LIMIT 50000`,
+    columnas: ['Fecha', 'Usuario', 'Correo', 'Rol', 'Acción', 'Detalle'],
+    fila: (x) => [x.creado_en, x.nombre_completo || '(usuario eliminado)', x.email, x.rol, x.tipo_accion, x.detalle ? JSON.stringify(x.detalle) : ''],
+  },
+};
+const celdaCsv = (v) => {
+  let s = v == null ? '' : (v instanceof Date ? v.toISOString() : String(v));
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return `"${s.replace(/"/g, '""')}"`;
+};
+
+router.get('/exportar/:tipo', async (req, res) => {
+  const exp = Object.hasOwn(EXPORTES, req.params.tipo) ? EXPORTES[req.params.tipo] : null;
+  if (!exp) return res.status(400).json({ error: 'Tipo de exportación no válido' });
+  try {
+    const r = await query(exp.sql);
+    const filas = [exp.columnas, ...r.rows.map(exp.fila)];
+    registrarActividad(req.user.id, 'exportacion', { tipo: req.params.tipo, filas: r.rows.length });
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="steam-${req.params.tipo}-${new Date().toISOString().slice(0, 10)}.csv"`);
+    res.setHeader('Cache-Control', 'no-store');
+    res.send('﻿' + filas.map((f) => f.map(celdaCsv).join(',')).join('\r\n'));
+  } catch (err) {
+    console.error(`Error exportando ${req.params.tipo}:`, err);
+    res.status(500).json({ error: 'No se pudo exportar' });
+  }
+});
+
+/* ───────────────────────────────────────────
+   POST /api/admin/users/:id/password-temporal
+   Le pone al usuario una contraseña TEMPORAL generada aquí (aleatoria, 12 caracteres sin letras confusas)
+   y la devuelve UNA sola vez para que el admin se la entregue; el usuario la cambia luego en «Ajustes de cuenta».
+   · Solo admin (router.use de arriba). No sobre su propia cuenta: 403 (la suya la cambia en Ajustes).
+   · Una cuenta que entra con Google también queda con esta contraseña (podrá entrar con correo + contraseña).
+   · Se registra en la actividad (sin la contraseña).
+   ─────────────────────────────────────────── */
+const ALFABETO_TEMPORAL = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';   // sin 0/O, 1/l/I
+function generarTemporal() {
+  const bytes = crypto.randomBytes(24);
+  let t = '';
+  for (const b of bytes) {
+    if (b >= 256 - (256 % ALFABETO_TEMPORAL.length)) continue;                     // sin sesgo de módulo
+    t += ALFABETO_TEMPORAL[b % ALFABETO_TEMPORAL.length];
+    if (t.length === 12) break;
+  }
+  return t.length === 12 ? `${t.slice(0, 4)}-${t.slice(4, 8)}-${t.slice(8)}` : generarTemporal();
+}
+
+router.post('/users/:id/password-temporal', async (req, res) => {
+  try {
+    if (!/^\d{1,9}$/.test(req.params.id) || Number(req.params.id) < 1) {
+      return res.status(400).json({ error: 'ID de usuario inválido' });
+    }
+    const userId = Number(req.params.id);
+    if (userId === Number(req.user.id)) {
+      return res.status(403).json({ error: 'Tu propia contraseña se cambia en «Ajustes de cuenta»' });
+    }
+
+    const temporal = generarTemporal();
+    const hash = await bcrypt.hash(temporal, 10);
+    const r = await query('UPDATE usuarios SET password_hash = $1 WHERE id = $2 RETURNING id, email', [hash, userId]);
+    if (r.rows.length === 0) return res.status(404).json({ error: 'Usuario no encontrado' });
+
+    registrarActividad(req.user.id, 'password_temporal', { usuario_id: userId, email: r.rows[0].email });
+    res.json({ message: 'Contraseña temporal asignada', password_temporal: temporal });
+  } catch (err) {
+    console.error('Error asignando contraseña temporal:', err);
+    res.status(500).json({ error: 'Error asignando la contraseña temporal' });
   }
 });
 

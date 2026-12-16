@@ -1,0 +1,48 @@
+/* ═════════════ TOAST «FORO BLOQUEADO» (alumno.html) ═════════════
+   Aparece abajo al centro al pulsar «Foro de Preguntas» sin haber entregado y se oculta solo a los 5 s.
+   Lo crea alumno.js → mostrarAvisoForo. Solo presentación. */
+
+.foro-toast {
+  position: fixed; left: 50%; bottom: 28px; z-index: 9999;
+  width: max-content; max-width: min(460px, calc(100vw - 32px));
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 14px 14px 14px 16px;
+  border-radius: 16px;
+  background: var(--t-superficie, #fff);
+  color: var(--t-texto, #203e35);
+  border: 1px solid rgba(180, 83, 42, .22);
+  border-left: 4px solid #b4532a;
+  box-shadow: 0 16px 40px rgba(var(--t-sombra-rgb, 35, 78, 64), .22);
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transform: translate(-50%, 16px);
+  transition: opacity .25s ease, transform .3s cubic-bezier(.3, 1.4, .6, 1), visibility 0s .3s;
+}
+.foro-toast.visible {
+  opacity: 1; visibility: visible; pointer-events: auto;
+  transform: translate(-50%, 0);
+  transition: opacity .25s ease, transform .3s cubic-bezier(.3, 1.4, .6, 1), visibility 0s;
+}
+
+.foro-toast-ico {
+  width: 34px; height: 34px; flex: none;
+  display: grid; place-items: center; border-radius: 10px;
+  background: #fbeee8; color: #b4532a; font-size: 17px;
+}
+.foro-toast-texto { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.foro-toast-texto strong { font-size: 14.5px; font-weight: 700; color: var(--t-texto, #203e35); }
+.foro-toast-texto span { font-size: 13px; line-height: 1.45; color: var(--t-texto-2, #53665e); }
+
+.foro-toast-cerrar {
+  flex: none; width: 26px; height: 26px; margin-left: 4px;
+  border: none; border-radius: 8px; cursor: pointer;
+  background: transparent; color: var(--t-texto-2, #53665e);
+  font-size: 20px; line-height: 1;
+}
+.foro-toast-cerrar:hover { background: rgba(var(--t-tinte-rgb, 35, 78, 64), .08); }
+.foro-toast-cerrar:focus-visible { outline: 2px solid var(--t-marca, #234e40); outline-offset: 1px; }
+
+@media (prefers-reduced-motion: reduce) { .foro-toast, .foro-toast.visible { transition: opacity .2s ease, visibility 0s; transform: translate(-50%, 0); } }
+
+/* ── Tema oscuro ── */
+html[data-tema="oscuro"] .foro-toast { border-color: rgba(232, 146, 94, .25); border-left-color: #e8925e; }
+html[data-tema="oscuro"] .foro-toast-ico { background: #3a2620; color: #e8925e; }

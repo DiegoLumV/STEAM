@@ -1,6 +1,7 @@
 import { Chart, registerables } from 'chart.js';
 import { leerToken } from './sesion.js';
 import { pintarTiempoAlumno } from './tiempo-alumno.js';
+import { crearAvisosOcultos } from './notif-ocultas.js';
 Chart.register(...registerables);
 
 const API = '/api';
@@ -275,26 +276,43 @@ function render(lista) {
         </td>
         <td>${escaparHtml(ETIQUETA_ESTADO[a.estado_general] || a.estado_general || 'En progreso')}</td>
         <td>${a.entregado_en
-          ? `<span class="estado-pill estado-entregado">Entregado · ${fmt(a.entregado_en)}</span>`
+          ? `<span class="estado-pill estado-entregado">Entregado</span><small class="en-entrega-fecha">${fmt(a.entregado_en)}</small>`
           : `<span class="estado-pill estado-pendiente">Sin entregar</span>`}</td>
         <td>
           ${a.entregado_en
-            ? `<input type="number" min="0" max="100" class="calif-input" id="calif-${Number(a.id)}" value="${escaparHtml(a.calificacion_final ?? '')}" placeholder="—">`
+            ? `<div class="en-nota ${nivelEntrega(a.calificacion_final == null ? null : Number(a.calificacion_final))}" style="--p:${a.calificacion_final ?? 0}">
+                <div class="en-nota-campo">
+                  <input type="number" min="0" max="100" class="calif-input" id="calif-${Number(a.id)}" value="${a.calificacion_final == null ? '' : Number(a.calificacion_final)}" placeholder="—" aria-label="Calificación de ${escaparHtml(a.nombre_completo)} (0 a 100)" data-guardada="${a.calificacion_final == null ? '' : Number(a.calificacion_final)}">
+                  <span class="en-nota-max">/100</span>
+                </div>
+                <div class="en-nota-barra"><i></i></div>
+              </div>`
             : '<span style="font-size:12px;color:var(--text-light)">Pendiente</span>'}
         </td>
-        <td style="text-align:right">
-          <button type="button" class="btn-mini" data-accion="detalle-alumno" data-id="${Number(a.id)}" data-curso="${Number(a.curso_id || 0)}" title="Ver el detalle y el tiempo del alumno">${a.entregado_en ? 'Calificar' : 'Detalle'}</button>
-          ${a.entregado_en ? `
-            <button class="btn-mini" title="Abrir escena 3D entregada en el simulador" onclick="window.open('sandbox.html?proyecto=${Number(currentCursoId || 1)}&alumno=${Number(a.id)}', '_blank')">Simulador</button>
-            <button class="btn-mini" style="margin-left:4px" onclick="guardarCalificacion(${Number(a.id)})">Guardar</button>
-          ` : `
-            <button class="btn-classroom-ghost" style="padding:4px 8px;font-size:11px;color:#b24b32;border-color:rgba(178,75,50,0.2);" data-nombre="${escaparHtml(a.nombre_completo)}" onclick="window.desasignarAlumno(${Number(a.curso_id || 1)}, ${Number(a.id)}, this.dataset.nombre)">Desasignar</button>
-          `}
+        <td class="en-acciones-celda">
+          <div class="en-acciones">
+            <button type="button" class="btn-mini mv-btn-icono en-btn" data-accion="detalle-alumno" data-id="${Number(a.id)}" data-curso="${Number(a.curso_id || 0)}" title="Ver el detalle, el tiempo${a.entregado_en ? ' y calificar' : ' del alumno'}">${ICONOS_FILA.lista}<span>${a.entregado_en ? 'Calificar' : 'Detalle'}</span></button>
+            ${a.entregado_en ? `
+              <button type="button" class="btn-mini mv-btn-icono en-btn" title="Abrir su casa en el simulador (pestaña nueva)" onclick="window.open('sandbox.html?proyecto=${Number(currentCursoId || 1)}&alumno=${Number(a.id)}', '_blank')">${ICONOS_FILA.cubo}<span>Ver casa 3D</span></button>
+              <button type="button" class="btn-mini mv-btn-icono en-btn primario" title="Guardar la calificación" onclick="guardarCalificacion(${Number(a.id)})">${ICONOS_FILA.guardar}<span>Guardar</span></button>
+            ` : `
+              <button type="button" class="btn-mini mv-btn-icono en-btn peligro" title="Quitar al alumno de este curso" data-nombre="${escaparHtml(a.nombre_completo)}" onclick="window.desasignarAlumno(${Number(a.curso_id || 1)}, ${Number(a.id)}, this.dataset.nombre)">${ICONOS_FILA.quitar}<span>Desasignar</span></button>
+            `}
+          </div>
         </td>
       </tr>
     `;
   }).join('');
 }
+
+/* Íconos SVG de las acciones de las filas (Alumnos y Entregas); trazo 24×24 que toma currentColor */
+const svgFila = (d, clase = '') => `<svg class="${clase}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONOS_FILA = {
+  lista: svgFila('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>'),
+  cubo: svgFila('<path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/>', 'en-ico-cubo'),
+  guardar: svgFila('<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/>'),
+  quitar: svgFila('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M17 11h6"/>'),
+};
 
 /* ── RENDERIZAR TABLA DE ENTREGAS Y REVISIÓN ── */
 function renderEntregas(lista) {
@@ -302,28 +320,94 @@ function renderEntregas(lista) {
   if (!tbody) return;
 
   const entregados = lista.filter(a => a.entregado_en);
+  pintarResumenEntregas(entregados);
   if (!entregados.length) {
     tbody.innerHTML = '<tr><td colspan="6" class="table-empty">No hay trabajos entregados pendientes de revisión.</td></tr>';
     return;
   }
 
-  tbody.innerHTML = entregados.map(a => `
-    <tr>
+  // Íconos SVG de la fila (trazo 24×24, toman currentColor)
+  const svg = (d, clase = '') => `<svg class="${clase}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const IC = {
+    reloj: '<path d="M5 22h14M5 2h14M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    calendario: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  };
+
+  tbody.innerHTML = entregados.map((a, i) => {
+    const id = Number(a.id);
+    const calificado = a.calificacion_final != null;
+    const nota = calificado ? Number(a.calificacion_final) : null;
+    const d = new Date(a.entregado_en);
+    const dia = d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+    const hora = d.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
+    return `
+    <tr class="en-fila ${calificado ? 'calificado' : 'pendiente'}" style="--i:${i}">
       <td class="cell-name">${escaparHtml(a.nombre_completo)}</td>
       <td><span class="curso-pill">${escaparHtml(a.curso)}</span></td>
-      <td>${fmtDateTime(a.entregado_en)}</td>
-      <td>${a.calificacion_final != null ? `<span class="status-pill status-entregado">Calificado (${escaparHtml(a.calificacion_final)}/100)</span>` : '<span class="status-pill status-pendiente">Por revisar</span>'}</td>
+      <td><span class="en-fecha" title="${escaparHtml(fmtDateTime(a.entregado_en))}">${svg(IC.calendario)}<span><b>${escaparHtml(dia)}</b> <small>${escaparHtml(hora)}</small></span></span></td>
+      <td>${calificado
+        ? `<span class="status-pill status-entregado en-estado">${svg(IC.check, 'en-ico-check')} Calificado</span>`
+        : `<span class="status-pill status-pendiente en-estado">${svg(IC.reloj, 'en-ico-reloj')} Por revisar</span>`}</td>
       <td>
-        <input type="number" min="0" max="100" class="calif-input" id="calif-entrega-${Number(a.id)}" value="${escaparHtml(a.calificacion_final ?? '')}" placeholder="0-100">
+        <div class="en-nota ${nivelEntrega(nota)}" style="--p:${nota ?? 0}">
+          <div class="en-nota-campo">
+            <input type="number" min="0" max="100" class="calif-input" id="calif-entrega-${id}" value="${a.calificacion_final == null ? '' : Number(a.calificacion_final)}" placeholder="—" aria-label="Calificación de ${escaparHtml(a.nombre_completo)} (0 a 100)" data-guardada="${a.calificacion_final == null ? '' : Number(a.calificacion_final)}">
+            <span class="en-nota-max">/100</span>
+          </div>
+          <div class="en-nota-barra"><i></i></div>
+        </div>
       </td>
-      <td style="text-align:right">
-        <button type="button" class="btn-mini" data-accion="detalle-alumno" data-id="${Number(a.id)}" data-curso="${Number(a.curso_id || 0)}" title="Ver el detalle y el tiempo del alumno">Calificar</button>
-        <button class="btn-mini" style="margin-left:4px" onclick="window.open('sandbox.html?proyecto=${Number(currentCursoId || 1)}&alumno=${Number(a.id)}', '_blank')">Ver Casa 3D</button>
-        <button class="btn-mini" style="margin-left:4px" onclick="guardarCalificacionEntrega(${Number(a.id)})">Guardar</button>
+      <td class="en-acciones-celda">
+        <div class="en-acciones">
+          <button type="button" class="btn-mini mv-btn-icono en-btn" data-accion="detalle-alumno" data-id="${id}" data-curso="${Number(a.curso_id || 0)}" title="Ver el detalle, el tiempo y calificar">${ICONOS_FILA.lista}<span>Calificar</span></button>
+          <button type="button" class="btn-mini mv-btn-icono en-btn" title="Abrir su casa en el simulador (pestaña nueva)" onclick="window.open('sandbox.html?proyecto=${Number(currentCursoId || 1)}&alumno=${id}', '_blank')">${ICONOS_FILA.cubo}<span>Ver casa 3D</span></button>
+          <button type="button" class="btn-mini mv-btn-icono en-btn primario" title="Guardar la calificación" onclick="guardarCalificacionEntrega(${id})">${ICONOS_FILA.guardar}<span>Guardar</span></button>
+        </div>
       </td>
-    </tr>
-  `).join('');
+    </tr>`;
+  }).join('');
 }
+
+// Color de la nota (solo presentación)
+function nivelEntrega(n) {
+  if (n == null || Number.isNaN(n)) return 'sin-nota';
+  return n >= 90 ? 'alta' : n >= 70 ? 'media' : 'baja';
+}
+
+// Resumen del encabezado: entregas, por revisar y promedio de las calificadas
+function pintarResumenEntregas(entregados) {
+  const caja = document.getElementById('enResumen');
+  if (!caja) return;
+  caja.hidden = !entregados.length;
+  if (!entregados.length) return;
+  const notas = entregados.filter(a => a.calificacion_final != null).map(a => Number(a.calificacion_final));
+  const pendientes = entregados.length - notas.length;
+  const promedio = notas.length ? Math.round(notas.reduce((x, y) => x + y, 0) / notas.length) : null;
+  caja.innerHTML = `
+    <span class="en-chip"><b>${entregados.length}</b> ${entregados.length === 1 ? 'entrega' : 'entregas'}</span>
+    <span class="en-chip ${pendientes ? 'ambar' : 'verde'}"><b>${pendientes}</b> por revisar</span>
+    <span class="en-chip azul"><b>${promedio ?? '—'}</b> promedio</span>`;
+}
+
+// Mientras se escribe la nota (Alumnos y Entregas): barra y color en vivo, aviso de «sin guardar» y Enter para guardar
+for (const tablaId of ['alumnosTableBody', 'entregasTableBody']) document.getElementById(tablaId)?.addEventListener('input', e => {
+  const input = e.target.closest('.calif-input');
+  if (!input) return;
+  const caja = input.closest('.en-nota');
+  const valor = input.value.trim() === '' ? null : Math.max(0, Math.min(100, Number(input.value)));
+  caja.style.setProperty('--p', valor ?? 0);
+  caja.classList.remove('alta', 'media', 'baja', 'sin-nota');
+  caja.classList.add(nivelEntrega(valor));
+  input.closest('tr')?.classList.toggle('sin-guardar', input.value.trim() !== (input.dataset.guardada || ''));
+});
+for (const tablaId of ['alumnosTableBody', 'entregasTableBody']) document.getElementById(tablaId)?.addEventListener('keydown', e => {
+  const input = e.target.closest('.calif-input');
+  if (!input || e.key !== 'Enter') return;
+  e.preventDefault();
+  if (input.id.startsWith('calif-entrega-')) guardarCalificacionEntrega(Number(input.id.replace('calif-entrega-', '')));
+  else guardarCalificacion(Number(input.id.replace('calif-', '')));
+});
 
 /* ── RENDERIZAR TARJETAS DE CURSOS (ESTILO CLASSROOM) ── */
 function renderCursos(lista) {
@@ -868,24 +952,54 @@ async function cargarActividadDocente() {
       return;
     }
     const d = await res.json();
-    const items = d.actividad || [];
-    if (!items.length) {
-      notifList.innerHTML = '<div style="padding:16px;text-align:center;font-size:12px;color:var(--text-light);">Sin actividad registrada.</div>';
-      return;
-    }
-    notifList.innerHTML = items.map(act => `
-      <div class="notification-item">
-        <span class="notification-dot"></span>
-        <div class="notification-text">
-          <strong>${escaparHtml(act.usuario || 'Estudiante')}:</strong> ${escaparHtml((act.tipo_accion || '').replace(/_/g, ' '))}
-          <div class="notification-time">${fmtDateTime(act.creado_en)}</div>
-        </div>
-      </div>
-    `).join('');
+    eventosCampana = d.actividad || [];
+    pintarCampana();
   } catch (e) {
     notifList.innerHTML = '<div style="padding:16px;text-align:center;font-size:12px;color:var(--text-light);">Sin notificaciones.</div>';
   }
 }
+
+/* Campana: los avisos se pueden borrar (× en cada uno y «Borrar todo»). Solo se ocultan en este navegador;
+   el registro de actividad no cambia (scripts/notif-ocultas.js). */
+let eventosCampana = [];
+const avisosOcultos = crearAvisosOcultos(`notif_ocultas_maestro_${me?.id ?? 'anon'}`, a => a.id);
+function pintarCampana() {
+  const notifList = document.getElementById('notifList');
+  if (!notifList) return;
+  const visibles = avisosOcultos.visibles(eventosCampana);
+  const punto = document.getElementById('notifBadge');
+  if (punto) punto.style.display = visibles.length ? '' : 'none';
+  const todo = document.getElementById('btnClearNotif');
+  if (todo) todo.hidden = !visibles.length;
+  if (!visibles.length) {
+    notifList.innerHTML = `<div style="padding:16px;text-align:center;font-size:12px;color:var(--text-light);">${eventosCampana.length ? 'No tienes avisos pendientes.' : 'Sin actividad registrada.'}</div>`;
+    return;
+  }
+  notifList.innerHTML = visibles.map(act => `
+    <div class="notification-item">
+      <span class="notification-dot"></span>
+      <div class="notification-text">
+        <strong>${escaparHtml(act.usuario || 'Estudiante')}:</strong> ${escaparHtml((act.tipo_accion || '').replace(/_/g, ' '))}
+        <div class="notification-time">${fmtDateTime(act.creado_en)}</div>
+      </div>
+      <button type="button" class="notification-borrar" data-clave="${escaparHtml(act.id)}" title="Quitar este aviso" aria-label="Quitar este aviso">×</button>
+    </div>
+  `).join('');
+}
+// stopPropagation: al volver a pintar, el botón pulsado sale del DOM y el clic «de fuera» cerraría el popover
+document.getElementById('notifList')?.addEventListener('click', e => {
+  const boton = e.target.closest('.notification-borrar');
+  if (!boton) return;
+  e.stopPropagation();
+  const item = boton.closest('.notification-item');
+  item?.classList.add('saliendo');
+  setTimeout(() => { avisosOcultos.ocultar(boton.dataset.clave); pintarCampana(); }, item ? 180 : 0);
+});
+document.getElementById('btnClearNotif')?.addEventListener('click', e => {
+  e.stopPropagation();
+  avisosOcultos.ocultarTodos(eventosCampana);
+  pintarCampana();
+});
 
 /* ── INICIALIZACIÓN ── */
 if (Number.isInteger(currentCursoId)) {

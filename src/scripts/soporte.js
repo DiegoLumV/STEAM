@@ -4,6 +4,7 @@
 //   3) platicar con el administrador en tiempo real (texto, fotos y PDF).
 // Se incluye en alumno.html y maestro.html. Backend: server/routes/soporte.js. Estilos: Css/soporte.css.
 import { CATEGORIAS, LIMITES, TIPOS_OK, esVideo, api, el, svg, ICONOS, chipEstado, fechaCorta, errorArchivo, subirAdjunto, peso, conectarTiempoReal, ChatSoporte } from './soporte-chat.js';
+import { crearCanasta } from './soporte-canasta.js';
 
 if (localStorage.getItem('token') && !document.querySelector('.sp-lanzador')) iniciar();
 
@@ -345,31 +346,28 @@ function iniciar() {
     const etq = el('span', 'sp-etiqueta sp-leyenda');
     etq.append(el('span', 'sp-num', '3'), document.createTextNode('Captura o video'), el('small', 'sp-opcional', 'Opcional'));
     g3.append(etq);
-    const zona = el('button', 'sp-zona');
-    zona.type = 'button';
-    const zonaVacia = el('span', 'sp-zona-vacia');
-    const zonaIco = el('span', 'sp-zona-ico');
-    zonaIco.append(svg('M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12'));
-    const zonaTxt = el('span', 'sp-zona-txt');
-    const tipos = el('span', 'sp-zona-tipos');
-    [['Imagen', 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15.5 9.5h.01'], ['PDF', ICONOS.pdf], ['Video', ICONOS.video]].forEach(([t, d]) => {
-      const chip = el('span', 'sp-zona-tipo');
-      chip.append(svg(d), document.createTextNode(t));
-      tipos.append(chip);
-    });
-    zonaTxt.append(el('strong', null, 'Arrastra, pega (Ctrl+V) o elige un archivo'), el('small', null, 'Imagen o PDF hasta 20 MB · video hasta 25 MB'), tipos);
-    zonaVacia.append(zonaIco, zonaTxt);
-    zona.append(zonaVacia);
+    // El archivo se elige (clic, arrastrar o Ctrl+V) y se lanza a la canasta; al encestar queda adjunto.
+    // Ya adjunto se ve la tarjeta de siempre (vista previa, «toca para cambiar», quitar). Css/soporte.css (.sp-cancha).
     const entrada = el('input');
     Object.assign(entrada, { type: 'file', accept: TIPOS_OK.join(','), hidden: true });
-    g3.append(zona, entrada);
+    const zona = el('button', 'sp-zona con-archivo');
+    zona.type = 'button';
+    zona.hidden = true;
     let captura = null;
+    let mostrarTarjeta = 0;
 
-    const ponerCaptura = (f) => {
+    // Valida el archivo (tipo y peso, igual que antes) y lo pone en la esquina de la cancha
+    const recibir = (f) => {
       const err = errorArchivo(f);
       if (err) { avisar(err); return; }
-      captura = f;
-      zona.classList.add('con-archivo');
+      clearTimeout(mostrarTarjeta);
+      captura = null;
+      zona.hidden = true;
+      canasta.el.hidden = false;
+      canasta.cargar(f);
+      revisar();
+    };
+    const pintarTarjeta = (f) => {
       const vistaPrevia = el('span', 'sp-zona-archivo');
       if (f.type.startsWith('image/')) {
         const img = el('img');
@@ -392,19 +390,30 @@ function iniciar() {
       quitar.tabIndex = 0;
       quitar.setAttribute('aria-label', 'Quitar captura');
       quitar.append(svg(ICONOS.cerrar));
-      const sacar = (e) => { e.stopPropagation(); captura = null; zona.classList.remove('con-archivo'); zona.replaceChildren(zonaVacia); revisar(); };
+      const sacar = (e) => { e.stopPropagation(); captura = null; zona.hidden = true; canasta.el.hidden = false; canasta.vaciar(); revisar(); };
       quitar.addEventListener('click', sacar);
       quitar.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sacar(e); } });
       vistaPrevia.append(datos, quitar);
       zona.replaceChildren(vistaPrevia);
-      revisar();
+      zona.hidden = false;
+      canasta.el.hidden = true;
     };
+    // ¡Canasta! El archivo queda adjunto al momento; la tarjeta aparece cuando termina la animación
+    const ponerCaptura = (f) => {
+      captura = f;
+      revisar();
+      clearTimeout(mostrarTarjeta);
+      mostrarTarjeta = setTimeout(() => { if (captura === f) pintarTarjeta(f); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 950);
+    };
+    const canasta = crearCanasta({ elegir: () => entrada.click(), recibir, encestar: ponerCaptura });
+    g3.append(canasta.el, zona, entrada);
+
     zona.addEventListener('click', () => entrada.click());
-    entrada.addEventListener('change', () => { if (entrada.files[0]) ponerCaptura(entrada.files[0]); entrada.value = ''; });
+    entrada.addEventListener('change', () => { if (entrada.files[0]) recibir(entrada.files[0]); entrada.value = ''; });
     zona.addEventListener('dragover', (e) => { e.preventDefault(); zona.classList.add('arrastrando'); });
     zona.addEventListener('dragleave', () => zona.classList.remove('arrastrando'));
-    zona.addEventListener('drop', (e) => { e.preventDefault(); zona.classList.remove('arrastrando'); if (e.dataTransfer.files[0]) ponerCaptura(e.dataTransfer.files[0]); });
-    form.addEventListener('paste', (e) => { const f = e.clipboardData?.files?.[0]; if (f) { e.preventDefault(); ponerCaptura(f); } });
+    zona.addEventListener('drop', (e) => { e.preventDefault(); zona.classList.remove('arrastrando'); if (e.dataTransfer.files[0]) recibir(e.dataTransfer.files[0]); });
+    form.addEventListener('paste', (e) => { const f = e.clipboardData?.files?.[0]; if (f) { e.preventDefault(); recibir(f); } });
 
     const enviar = el('button', 'sp-btn sp-btn-principal sp-btn-ancho');
     enviar.type = 'submit';

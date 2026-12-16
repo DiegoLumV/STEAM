@@ -1,0 +1,136 @@
+/* ═════════════ MIS CALIFICACIONES (alumno.html, #tab-calificaciones) ═════════════
+   Encabezado con resumen (anillo del promedio) y una tarjeta por entrega:
+   fecha en bloque, práctica y curso, y la nota con barra o «En revisión».
+   Lo pinta alumno.js → renderCalificacionesTabla. Solo presentación. */
+
+#tab-calificaciones {
+  --cf-verde: #2f9e64;
+  --cf-azul: #3a70db;
+  --cf-rojo: #c2412d;
+  --cf-ambar: #b0852f;
+}
+
+.cf-tarjeta { padding: 26px 28px 28px; }
+
+/* Encabezado */
+.cf-encabezado { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 18px; margin-bottom: 22px; }
+.cf-titulo-area { display: flex; align-items: center; gap: 14px; }
+.cf-titulo-ico {
+  width: 46px; height: 46px; flex: none; display: grid; place-items: center;
+  border-radius: 14px; background: var(--t-marca, #234e40); color: #fff;
+  box-shadow: 0 8px 18px rgba(var(--t-sombra-rgb, 35, 78, 64), .2);
+}
+.cf-titulo-ico svg { width: 23px; height: 23px; }
+.cf-palomita { stroke-dasharray: 12; stroke-dashoffset: 12; animation: cf-dibuja .6s .35s ease-out forwards; }
+.cf-titulo-area:hover .cf-hoja { animation: cf-hoja .5s cubic-bezier(.3, 1.5, .5, 1); transform-box: fill-box; transform-origin: bottom center; }
+.cf-h2 { margin: 0 0 3px; font-family: 'Syne', sans-serif; font-size: 22px; color: var(--t-texto, #203e35); }
+.cf-sub { margin: 0; font-size: 13px; color: var(--text-muted, #53665e); }
+
+/* Resumen con anillo */
+.cf-resumen {
+  display: flex; align-items: center; gap: 14px; padding: 10px 18px 10px 10px;
+  border-radius: 18px; background: rgba(var(--t-tinte-rgb, 35, 78, 64), .045);
+  border: 1px solid rgba(var(--t-tinte-rgb, 35, 78, 64), .08);
+  animation: nv-sube .5s cubic-bezier(.2, .8, .2, 1) backwards;
+}
+.cf-resumen[hidden] { display: none; }
+.cf-anillo { --c: var(--t-marca, #234e40); position: relative; width: 58px; height: 58px; flex: none; }
+.cf-anillo.excelente { --c: var(--cf-verde); }
+.cf-anillo.aprobado { --c: var(--cf-azul); }
+.cf-anillo.mejorar { --c: var(--cf-rojo); }
+.cf-anillo svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.cf-anillo circle { fill: none; stroke-width: 3.4; stroke-linecap: round; }
+.cf-anillo-fondo { stroke: rgba(var(--t-tinte-rgb, 35, 78, 64), .1); }
+.cf-anillo-avance { stroke: var(--c); animation: cf-anillo 1.1s cubic-bezier(.2, .8, .2, 1) .2s backwards; }
+.cf-anillo.vacio .cf-anillo-avance { display: none; }
+.cf-anillo-cifra { position: absolute; inset: 0; display: grid; place-items: center; font: 800 16px 'Syne', sans-serif; color: var(--t-texto, #203e35); }
+.cf-resumen-texto strong { display: block; font-family: 'Syne', sans-serif; font-size: 15px; color: var(--t-texto, #203e35); }
+.cf-resumen-texto span { font-size: 12px; color: var(--text-muted, #53665e); }
+
+/* Lista de entregas */
+.cf-lista { display: flex; flex-direction: column; gap: 10px; }
+.cf-item {
+  --c: var(--cf-ambar);
+  position: relative;
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 18px 14px 14px;
+  border-radius: 16px;
+  background: var(--t-superficie, #fff);
+  border: 1px solid rgba(var(--t-tinte-rgb, 35, 78, 64), .1);
+  overflow: hidden;
+  transition: transform .2s ease-out, box-shadow .25s ease, border-color .25s ease;
+  animation: pf-entra .45s cubic-bezier(.2, .8, .2, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+.cf-item::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c); }
+.cf-item.excelente { --c: var(--cf-verde); }
+.cf-item.aprobado { --c: var(--cf-azul); }
+.cf-item.mejorar { --c: var(--cf-rojo); }
+.cf-item:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--c) 35%, transparent); box-shadow: 0 10px 24px rgba(var(--t-sombra-rgb, 35, 78, 64), .1); }
+
+/* Fecha en bloque */
+.cf-fecha {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  height: 58px; border-radius: 13px;
+  background: color-mix(in srgb, var(--c) 10%, transparent);
+  color: var(--c); line-height: 1;
+}
+.cf-fecha strong { font: 800 21px 'Syne', sans-serif; }
+.cf-fecha span { margin-top: 3px; font: 600 10.5px 'DM Mono', monospace; text-transform: uppercase; letter-spacing: .06em; }
+
+/* Práctica y curso */
+.cf-info { min-width: 0; }
+.cf-practica { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--t-texto, #203e35); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cf-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: var(--t-texto-3, #6f8379); }
+.cf-curso {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 20px;
+  background: rgba(var(--t-tinte-rgb, 35, 78, 64), .07); color: var(--t-marca, #234e40); font-weight: 600;
+}
+.cf-curso .ic { font-size: 12px; }
+
+/* Nota */
+.cf-nota { display: grid; grid-template-columns: auto; justify-items: end; gap: 5px; min-width: 128px; }
+.cf-nota-cifra { display: flex; align-items: baseline; gap: 2px; color: var(--c); }
+.cf-nota-cifra strong { font: 800 24px 'Syne', sans-serif; line-height: 1; }
+.cf-nota-cifra span { font-size: 12px; font-weight: 600; opacity: .7; }
+.cf-nota-barra { width: 100%; height: 6px; border-radius: 6px; background: rgba(var(--t-tinte-rgb, 35, 78, 64), .1); overflow: hidden; }
+.cf-nota-barra i { display: block; height: 100%; width: calc(var(--p) * 1%); border-radius: inherit; background: var(--c); animation: cf-barra .9s cubic-bezier(.2, .8, .2, 1) .25s backwards; }
+.cf-nota-etiqueta { font: 600 10.5px 'DM Mono', monospace; text-transform: uppercase; letter-spacing: .06em; color: var(--c); }
+
+/* En revisión */
+.cf-revision {
+  display: inline-flex; align-items: center; gap: 7px; padding: 8px 13px; border-radius: 12px;
+  background: color-mix(in srgb, var(--cf-ambar) 12%, transparent); color: var(--cf-ambar);
+  font-size: 12.5px; font-weight: 600; white-space: nowrap;
+}
+.cf-revision svg { width: 16px; height: 16px; }
+.cf-aguja { transform-box: view-box; transform-origin: 12px 12px; animation: cf-gira 3s linear infinite; }
+
+/* Tema oscuro */
+html[data-tema="oscuro"] #tab-calificaciones { --cf-verde: #5cc48c; --cf-azul: #7ea4f0; --cf-rojo: #ee8a75; --cf-ambar: #e0b764; }
+html[data-tema="oscuro"] .cf-titulo-ico { background: #2f6b57; }
+
+/* Celular */
+@media (max-width: 640px) {
+  .cf-tarjeta { padding: 20px 16px; }
+  .cf-item { grid-template-columns: 50px minmax(0, 1fr); gap: 12px; }
+  .cf-fecha { height: 50px; }
+  .cf-nota, .cf-revision { grid-column: 2; justify-self: start; }
+  .cf-nota { justify-items: start; }
+  .cf-practica { white-space: normal; }
+}
+
+@keyframes cf-dibuja { to { stroke-dashoffset: 0; } }
+@keyframes cf-hoja { 40% { transform: rotate(-8deg); } }
+@keyframes cf-anillo { from { stroke-dasharray: 0 100; } }
+@keyframes cf-barra { from { width: 0; } }
+@keyframes cf-gira { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-item, .cf-resumen, .cf-anillo-avance, .cf-nota-barra i, .cf-aguja, .cf-titulo-area:hover .cf-hoja { animation: none; }
+  .cf-palomita { animation: none; stroke-dashoffset: 0; }
+  .cf-item:hover { transform: none; }
+}

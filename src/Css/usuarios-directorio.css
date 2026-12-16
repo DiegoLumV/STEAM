@@ -122,18 +122,16 @@ th.ordenado[data-dir="asc"] .ud-flecha { transform: rotate(-135deg) translate(-2
 .ud-tabla tbody .ud-fila:hover td:first-child { box-shadow: inset 3px 0 0 var(--ud-marca); }
 .ud-tabla tbody .ud-fila:hover { background: rgba(var(--t-tinte-rgb, 35, 78, 64), .035); }
 .ud-tabla tbody .ud-fila.ud-yo { background: rgba(194, 149, 64, .05); }
-.ud-tabla tbody td { padding-top: 13px; padding-bottom: 13px; }
+.ud-tabla tbody td { padding-top: 11px; padding-bottom: 11px; }
 
 .ud-persona { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .ud-avatar {
-  width: 38px; height: 38px; border-radius: 12px; flex: none;
+  width: 36px; height: 36px; border-radius: 50%; flex: none;
   display: grid; place-items: center;
   font: 700 13px 'Syne', sans-serif; letter-spacing: .02em; color: #fff;
-  background: linear-gradient(135deg, var(--av, #2e915f), color-mix(in srgb, var(--av, #2e915f) 70%, #000));
-  box-shadow: 0 6px 14px -8px var(--av, #2e915f);
-  transition: transform .25s var(--ud-rebote), border-radius .25s ease;
+  background: var(--av, #2e915f);
+  transition: transform .2s ease;
 }
-.ud-fila:hover .ud-avatar { transform: scale(1.08) rotate(-4deg); border-radius: 50%; }
 .ud-nombre { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
 .ud-tabla .cell-name { font-weight: 600; color: var(--ud-texto); }
 .ud-etiqueta {
@@ -179,24 +177,67 @@ th.ordenado[data-dir="asc"] .ud-flecha { transform: rotate(-135deg) translate(-2
 .ud-tabla .cell-date span { display: block; color: var(--ud-texto); }
 .ud-tabla .cell-date small { display: block; margin-top: 2px; font: 500 11px 'Inter', sans-serif; color: var(--ud-texto-3); }
 
-/* Acciones */
-.ud-acciones { text-align: right; white-space: nowrap; }
-.ud-tabla .btn-edit, .ud-tabla .btn-delete {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 7px 12px; border-radius: 10px; font-weight: 600; font-size: 12px;
-  transition: transform .2s var(--ud-rebote), background .2s ease, border-color .2s ease, box-shadow .2s ease;
+/* Acciones: grupo compacto de iconos con descripción al pasar el cursor (data-tip).
+   Mantienen las clases btn-detalle / btn-edit / btn-pass-temporal / btn-delete que usa administracion.js. */
+.ud-acciones { text-align: right; white-space: nowrap; width: 1%; }
+.ud-acc { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.ud-tabla .ud-acc .ud-acc-btn {
+  --c: #5c6b64;
+  position: relative; overflow: visible; width: 32px; height: 32px; margin: 0; padding: 0;
+  display: grid; place-items: center; border: 0; border-radius: 9px; box-shadow: none; transform: none;
+  background: color-mix(in srgb, var(--c) 11%, transparent); color: var(--c); font: inherit; cursor: pointer;
+  transition: background .15s ease, color .15s ease, transform .15s ease;
 }
-.ud-tabla .btn-edit svg { width: 14px; height: 14px; }
-.ud-tabla .btn-delete .ic { font-size: 13px; }
-.ud-tabla .btn-edit:hover { transform: translateY(-2px); box-shadow: 0 8px 16px -10px #3a70db; }
-.ud-tabla .btn-delete:hover { transform: translateY(-2px); box-shadow: 0 8px 16px -10px #d45945; }
-.ud-tabla .btn-edit:active, .ud-tabla .btn-delete:active { transform: translateY(1px); }
-.ud-tabla :is(.btn-edit, .btn-delete):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.ud-tabla .ud-acc .ud-acc-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ud-tabla .ud-acc .btn-detalle { --c: #2e915f; }
+.ud-tabla .ud-acc .btn-edit { --c: #3a70db; }
+.ud-tabla .ud-acc .btn-pass-temporal { --c: #b0852f; }
+.ud-tabla .ud-acc .ud-acc-btn.peligro { --c: #c2412d; }
+.ud-tabla .ud-acc .ud-acc-btn:hover { background: var(--c); color: #fff; transform: translateY(-1px); box-shadow: none; }
+.ud-tabla .ud-acc .ud-acc-btn:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+.ud-tabla .ud-acc .ud-acc-btn:disabled { opacity: .45; cursor: progress; transform: none; }
+.ud-acc-btn .onda-clic { display: none; }
+html[data-tema="oscuro"] .ud-tabla .ud-acc .btn-detalle { --c: #7bd6a5; }
+html[data-tema="oscuro"] .ud-tabla .ud-acc .btn-edit { --c: #8fb3e0; }
+html[data-tema="oscuro"] .ud-tabla .ud-acc .btn-pass-temporal { --c: #e3bd72; }
+html[data-tema="oscuro"] .ud-tabla .ud-acc .ud-acc-btn.peligro { --c: #f0907a; }
+html[data-tema="oscuro"] .ud-tabla .ud-acc .ud-acc-btn:hover { color: #10201a; }
+/* Descripción al pasar el cursor o con el teclado */
+.ud-acc-btn[data-tip]::after {
+  content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%; z-index: 20;
+  padding: 5px 9px; border-radius: 7px; background: rgba(22, 40, 34, .94); color: #fff;
+  font: 600 11px 'Inter', system-ui, sans-serif; white-space: nowrap; pointer-events: none;
+  opacity: 0; transform: translate(-50%, 4px); transition: opacity .12s ease, transform .12s ease;
+}
+.ud-acc-btn[data-tip]:hover::after, .ud-acc-btn[data-tip]:focus-visible::after { opacity: 1; transform: translate(-50%, 0); transition-delay: .15s; }
+.ud-acc-btn.peligro[data-tip]::after { left: auto; right: 0; transform: translateY(4px); }
+.ud-acc-btn.peligro[data-tip]:hover::after, .ud-acc-btn.peligro[data-tip]:focus-visible::after { transform: none; }
 .ud-sesion {
   display: inline-flex; align-items: center; gap: 6px;
-  font-size: 12px; font-weight: 600; color: #9a7020;
-  padding: 6px 12px; border-radius: 10px; background: rgba(194, 149, 64, .1); cursor: help;
+  font-size: 12px; font-weight: 600; color: var(--ud-texto-3);
+  padding: 6px 4px; cursor: help;
 }
+
+/* Modal de la contraseña temporal */
+.pt-caja {
+  display: flex; align-items: center; gap: 10px; margin: 16px 0 10px; padding: 12px 12px 12px 16px; border-radius: 12px;
+  border: 1.5px dashed rgba(var(--t-tinte-rgb, 35, 78, 64), .3); background: rgba(var(--t-tinte-rgb, 35, 78, 64), .05);
+}
+.pt-valor {
+  flex: 1; min-width: 0; font: 700 20px/1.2 ui-monospace, 'Cascadia Code', Consolas, monospace; letter-spacing: .06em;
+  color: var(--t-texto, #1d3a31); user-select: all; overflow-wrap: anywhere;
+}
+.pt-copiar {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 10px; cursor: pointer;
+  border: 0; background: var(--t-marca, #234e40); color: #fff; font: inherit; font-size: 12.5px; font-weight: 700;
+  transition: transform .15s ease, background .2s ease;
+}
+html[data-tema="oscuro"] .pt-copiar { color: #0e1613; }
+.pt-copiar:hover { transform: translateY(-1px); }
+.pt-copiar.copiado { background: #1f7a4d; }
+.pt-copiar:focus-visible { outline: 2px solid var(--t-marca, #234e40); outline-offset: 2px; }
+.pt-aviso { display: flex; align-items: center; gap: 6px; margin: 0 0 14px; font-size: 12px; color: #9a7020; }
+html[data-tema="oscuro"] .pt-aviso { color: #e3bd72; }
 
 /* Vacío y error */
 .ud-vacio {
@@ -253,7 +294,7 @@ th.ordenado[data-dir="asc"] .ud-flecha { transform: rotate(-135deg) translate(-2
 }
 
 /* Tema oscuro */
-html[data-tema="oscuro"] .ud-etiqueta-yo, html[data-tema="oscuro"] .ud-sesion { color: #f0cf8e; }
+html[data-tema="oscuro"] .ud-etiqueta-yo { color: #f0cf8e; }
 html[data-tema="oscuro"] .ud-etiqueta-linea { color: #4ade80; }
 html[data-tema="oscuro"] .ud-avatar.en-linea::after { border-color: var(--ud-sup, #161b22); }
 html[data-tema="oscuro"] .ud-rol-ayuda.aviso { color: #f0cf8e; }
@@ -262,7 +303,7 @@ html[data-tema="oscuro"] .ud-tabla mark { background: rgba(227, 184, 102, .3); }
 
 @media (prefers-reduced-motion: reduce) {
   .ud-etiqueta-nuevo, .ud-vacio svg, .ud-esqueleto .ud-avatar, .ud-barra, .ud-avatar.en-linea::after { animation: none; }
-  .ud-fila:hover .ud-avatar, .ud-chip:hover, .ud-tabla :is(.btn-edit, .btn-delete):hover { transform: none; }
+  .ud-chip:hover { transform: none; }
 }
 
 /* ═════ Usuarios recientes (Inicio del panel). Lógica: renderSummaryUsers en scripts/administracion.js ═════
@@ -338,4 +379,63 @@ html[data-tema="oscuro"] .ud-tabla mark { background: rgba(227, 184, 102, .3); }
 @media (prefers-reduced-motion: reduce) {
   .ud-fila.ur-destacada { animation: none; }
   .ur-fila:hover .ud-avatar, .ur-ver-todos:hover, .ur-ver-todos:hover svg, .ur-fila:hover .ur-ver svg { transform: none; }
+}
+
+/* ═════ Animaciones de los iconos SVG del directorio ═════
+   Las piezas animadas llevan clases ani-* (en PanelAdministrativo.html y en filaUsuario de administracion.js).
+   Se activan al pasar el cursor o con el teclado (focus-visible); el icono del título entra al cargar. */
+.ud-card svg :is(.ani-persona, .ani-segunda, .ani-escudo, .ani-llave, .ani-tapa, .ani-birrete, .ani-lupa) { transform-box: fill-box; }
+
+/* Trazo que se vuelve a dibujar (gráfica, palomita del escudo, renglones del pizarrón) */
+.ud-card .ani-trazo { stroke-dasharray: 1; stroke-dashoffset: 0; }
+@keyframes ud-dibuja { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.ud-acc-btn:is(:hover, :focus-visible) .ani-trazo,
+.ud-chip:is(:hover, :focus-visible) .ani-trazo { animation: ud-dibuja .5s cubic-bezier(.4, 0, .2, 1) both; }
+.ud-chip:is(:hover, :focus-visible) .ani-trazo-2 { animation-delay: .15s; }
+
+/* Escudo: pequeño latido */
+.ud-card .ani-escudo { transform-origin: 50% 50%; }
+@keyframes ud-latido-escudo { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.14); } 70% { transform: scale(.96); } }
+.ud-acc-btn:is(:hover, :focus-visible) .ani-escudo,
+.ud-chip:is(:hover, :focus-visible) .ani-escudo { animation: ud-latido-escudo .5s ease; }
+
+/* Llave: gira como si abriera una cerradura */
+.ud-card .ani-llave { transform-origin: 30% 70%; }
+@keyframes ud-gira-llave { 0%, 100% { transform: rotate(0); } 35% { transform: rotate(-28deg); } 65% { transform: rotate(12deg); } }
+.ud-acc-btn:is(:hover, :focus-visible) .ani-llave { animation: ud-gira-llave .6s cubic-bezier(.3, 1.4, .5, 1); }
+
+/* Bote de basura: la tapa se levanta mientras el cursor está encima */
+.ud-card .ani-tapa { transform-origin: 85% 100%; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+.ud-acc-btn:is(:hover, :focus-visible) .ani-tapa { transform: translateY(-2px) rotate(16deg); }
+
+/* Personas (título y chip «Todos»): la de adelante salta y la de atrás la sigue */
+.ud-card .ani-persona, .ud-card .ani-segunda { transform-origin: 50% 100%; }
+@keyframes ud-salta { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-2.5px); } 70% { transform: translateY(.5px); } }
+.ud-chip:is(:hover, :focus-visible) .ani-persona,
+.ud-titulo:hover .ani-persona { animation: ud-salta .5s ease; }
+.ud-chip:is(:hover, :focus-visible) .ani-segunda,
+.ud-titulo:hover .ani-segunda { animation: ud-salta .5s ease .12s; }
+
+/* Birrete (chip «Alumnos»): se ladea como al lanzarlo */
+.ud-card .ani-birrete { transform-origin: 50% 100%; }
+@keyframes ud-birrete { 0%, 100% { transform: translateY(0) rotate(0); } 40% { transform: translateY(-3px) rotate(-10deg); } 70% { transform: translateY(0) rotate(4deg); } }
+.ud-chip:is(:hover, :focus-visible) .ani-birrete { animation: ud-birrete .55s ease; }
+
+/* Chip elegido: el icono da un pequeño salto */
+@keyframes ud-pop { 0% { transform: scale(.7); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.ud-chip.activo svg { animation: ud-pop .35s cubic-bezier(.3, 1.6, .5, 1); }
+
+/* Lupa del buscador: busca de lado a lado al enfocar */
+.ud-card .ani-lupa { transform-origin: 45% 45%; }
+@keyframes ud-busca { 0%, 100% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(-1.5px, -1px) rotate(-12deg); } 60% { transform: translate(1.5px, 0) rotate(10deg); } }
+.ud-buscador:focus-within .ani-lupa { animation: ud-busca .6s ease; }
+
+/* Icono del título: las personas aparecen al cargar */
+@keyframes ud-entra { from { opacity: 0; transform: translateY(4px); } }
+.ud-titulo-icono .ani-persona { animation: ud-entra .45s ease .1s backwards; }
+.ud-titulo-icono .ani-segunda { animation: ud-entra .45s ease .25s backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ud-card :is(.ani-trazo, .ani-escudo, .ani-llave, .ani-tapa, .ani-persona, .ani-segunda, .ani-birrete, .ani-lupa),
+  .ud-chip.activo svg { animation: none !important; transition: none !important; transform: none !important; }
 }

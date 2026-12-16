@@ -57,19 +57,48 @@ function iniciar() {
   }
   const recargaSuave = (() => { let t; return () => { clearTimeout(t); t = setTimeout(cargar, 250); }; })();
 
+  const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Cuenta de un número al siguiente en ~400 ms (los valores llegan del servidor; textContent, sin HTML)
+  function contarA(n, fin) {
+    const ini = Number(n.dataset.valor ?? n.textContent) || 0;
+    n.dataset.valor = fin;
+    if (sinMovimiento || ini === fin) { n.textContent = fin; return; }
+    const t0 = performance.now();
+    const paso = (t) => {
+      const k = Math.min(1, (t - t0) / 400);
+      n.textContent = Math.round(ini + (fin - ini) * (1 - (1 - k) ** 3));
+      if (k < 1) requestAnimationFrame(paso);
+    };
+    requestAnimationFrame(paso);
+    n.closest('.so-stat')?.classList.remove('salta');
+    void n.offsetWidth;
+    n.closest('.so-stat')?.classList.add('salta');
+  }
   function pintarConteos() {
+    const total = conteos.pendiente + conteos.revisado + conteos.resuelto;
     filtros.querySelectorAll('[data-cuenta]').forEach((n) => {
       const k = n.dataset.cuenta;
-      n.textContent = k === 'todos' ? conteos.pendiente + conteos.revisado + conteos.resuelto : conteos[k] ?? 0;
+      const v = k === 'todos' ? total : conteos[k] ?? 0;
+      contarA(n, v);
+      const tarjeta = n.closest('.so-stat');
+      if (tarjeta) {
+        tarjeta.style.setProperty('--p', `${total ? Math.round((v / total) * 100) : 0}%`);
+        tarjeta.classList.toggle('hay', v > 0);
+      }
     });
     const n = conteos.pendiente + conteos.sin_leer;
     if (badge) { badge.hidden = !n; badge.textContent = n > 99 ? '99+' : String(n); }
   }
 
   /* ───────── Lista ───────── */
-  function estadoVacio(tituloTxt, texto, reintentar = false) {
+  // Ilustraciones fijas (sin datos del usuario dentro)
+  const ILUS_BANDEJA = '<svg class="so-ilus" viewBox="0 0 120 96" aria-hidden="true"><ellipse class="so-ilus-sombra" cx="60" cy="88" rx="38" ry="5"/><path class="so-ilus-caja" d="M18 50 30 22h60l12 28v26a6 6 0 0 1-6 6H24a6 6 0 0 1-6-6z"/><path class="so-ilus-borde" d="M18 50h24l6 9h24l6-9h24"/><g class="so-ilus-check"><circle cx="86" cy="22" r="13"/><path d="m80 22 4.5 4.5L93 18"/></g><g class="so-ilus-chispas"><path d="M30 10v6M27 13h6"/><path d="M104 44v5M101.5 46.5h5"/></g></svg>';
+  const ILUS_LUPA = '<svg class="so-ilus" viewBox="0 0 120 96" aria-hidden="true"><ellipse class="so-ilus-sombra" cx="60" cy="88" rx="34" ry="5"/><g class="so-ilus-lupa"><circle class="so-ilus-caja" cx="54" cy="42" r="24"/><path class="so-ilus-borde" d="m72 60 16 16"/><path class="so-ilus-borde" d="M46 36h16M46 46h10"/></g></svg>';
+  const ILUS_CHAT = '<svg class="so-ilus grande" viewBox="0 0 160 120" aria-hidden="true"><ellipse class="so-ilus-sombra" cx="80" cy="112" rx="50" ry="5"/><g class="so-burbuja b1"><path class="so-ilus-caja" d="M20 22a10 10 0 0 1 10-10h56a10 10 0 0 1 10 10v26a10 10 0 0 1-10 10H44l-14 12V58a10 10 0 0 1-10-10z"/><path class="so-ilus-borde" d="M34 30h44M34 40h28"/></g><g class="so-burbuja b2"><path class="so-ilus-caja acento" d="M64 62a10 10 0 0 1 10-10h56a10 10 0 0 1 10 10v22a10 10 0 0 1-10 10h-4v12l-14-12H74a10 10 0 0 1-10-10z"/><circle class="so-ilus-punto" cx="88" cy="74" r="3.5"/><circle class="so-ilus-punto" cx="102" cy="74" r="3.5"/><circle class="so-ilus-punto" cx="116" cy="74" r="3.5"/></g></svg>';
+  function estadoVacio(tituloTxt, texto, reintentar = false, ilus = null) {
     const c = el('div', 'so-vacio');
-    c.append(svg(ICONOS.salvavidas), el('strong', null, tituloTxt), el('span', null, texto));
+    if (ilus) c.insertAdjacentHTML('beforeend', ilus); else c.append(svg(ICONOS.salvavidas));
+    c.append(el('strong', null, tituloTxt), el('span', null, texto));
     if (reintentar) {
       const b = el('button', 'so-btn', 'Reintentar');
       b.type = 'button';
@@ -83,7 +112,7 @@ function iniciar() {
     const ver = filtro === 'sin_leer' ? tickets.filter((t) => t.sin_leer) : tickets;
     if (!ver.length) {
       const hay = buscar.value.trim() || filtro;
-      lista.replaceChildren(estadoVacio(hay ? 'Sin resultados' : 'No hay reportes', hay ? 'Prueba con otro filtro o búsqueda.' : 'Cuando un alumno o docente reporte un problema, aparecerá aquí.'));
+      lista.replaceChildren(estadoVacio(hay ? 'Sin resultados' : 'Todo al día', hay ? 'Prueba con otro filtro o búsqueda.' : 'No hay reportes. Cuando un alumno o docente reporte un problema, aparecerá aquí.', false, hay ? ILUS_LUPA : ILUS_BANDEJA));
       return;
     }
     const frag = document.createDocumentFragment();
@@ -127,11 +156,23 @@ function iniciar() {
     chat = null;
     layout.classList.remove('con-detalle');
     const c = el('div', 'so-detalle-vacio');
-    c.append(svg('M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'), el('strong', null, 'Elige un reporte'), el('span', null, 'Aquí verás la conversación y podrás responder, cambiar el estado o la prioridad.'));
+    c.insertAdjacentHTML('beforeend', ILUS_CHAT);
+    c.append(el('strong', null, 'Elige un reporte'), el('span', null, 'Aquí verás la conversación y podrás responder, cambiar el estado o la prioridad.'));
+    const pasos = el('ol', 'so-guia');
+    [[ICONOS.salvavidas, 'Elige un reporte de la lista'], ['M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z', 'Responde en el chat en tiempo real'], [ICONOS.check, 'Márcalo como resuelto al terminar']]
+      .forEach(([ico, txt], i) => {
+        const li = el('li');
+        li.style.setProperty('--i', i);
+        li.append(el('span', 'so-guia-num', String(i + 1)), svg(ico), el('span', null, txt));
+        pasos.append(li);
+      });
+    const atajos = el('p', 'so-atajos');
+    atajos.append(el('kbd', null, '/'), document.createTextNode(' buscar · '), el('kbd', null, '↑'), el('kbd', null, '↓'), document.createTextNode(' recorrer reportes'));
+    c.append(pasos, atajos);
     detalle.replaceChildren(c);
   }
 
-  async function abrir(id) {
+  async function abrir(id, { enfocarChat = true } = {}) {
     seleccionado = id;
     lista.querySelectorAll('.so-item').forEach((n) => n.classList.toggle('activo', Number(n.dataset.id) === id));
     layout.classList.add('con-detalle');
@@ -227,7 +268,8 @@ function iniciar() {
     // Ya se leyó
     const local = tickets.find((x) => x.id === id);
     if (local && local.sin_leer) { conteos.sin_leer = Math.max(0, conteos.sin_leer - local.sin_leer); local.sin_leer = 0; pintarConteos(); pintarLista(); }
-    chat.texto.focus();
+    if (enfocarChat) chat.texto.focus();
+    else lista.querySelector(`.so-item[data-id="${id}"]`)?.focus();        // navegando con ↑/↓: el foco sigue en la lista
   }
 
   // Botón único de estado. Abierto: "Marcar como resuelto" (pide confirmar con un segundo clic, porque cierra
@@ -324,8 +366,35 @@ function iniciar() {
     cargar();
   });
   let tBuscar;
-  buscar.addEventListener('input', () => { clearTimeout(tBuscar); tBuscar = setTimeout(cargar, 280); });
-  buscar.addEventListener('keydown', (e) => { if (e.key === 'Escape' && buscar.value) { e.preventDefault(); buscar.value = ''; cargar(); } });
+  const limpiar = $('soLimpiar');
+  const marcarBusqueda = () => { if (limpiar) limpiar.hidden = !buscar.value; };
+  buscar.addEventListener('input', () => { marcarBusqueda(); clearTimeout(tBuscar); tBuscar = setTimeout(cargar, 280); });
+  buscar.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && buscar.value) { e.preventDefault(); buscar.value = ''; marcarBusqueda(); cargar(); }
+    if (e.key === 'ArrowDown') { const p = lista.querySelector('.so-item[data-id]'); if (p) { e.preventDefault(); p.focus(); } }
+  });
+  limpiar?.addEventListener('click', () => { buscar.value = ''; marcarBusqueda(); buscar.focus(); cargar(); });
+  // «/» lleva al buscador (si no se está escribiendo en otro campo)
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== '/' || !vistaTab.classList.contains('active')) return;
+    if (e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    e.preventDefault();
+    buscar.focus();
+    buscar.select();
+  });
+  // ↑ / ↓ recorren la lista y abren el reporte enfocado
+  lista.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const items = [...lista.querySelectorAll('.so-item[data-id]')];
+    const i = items.indexOf(document.activeElement);
+    if (i < 0) return;
+    e.preventDefault();
+    const sig = items[Math.max(0, Math.min(items.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
+    if (sig === items[i]) return;
+    sig.focus();
+    sig.scrollIntoView({ block: 'nearest' });
+    abrir(Number(sig.dataset.id), { enfocarChat: false });
+  });
 
   $('soExportar').addEventListener('click', async (e) => {
     const b = e.currentTarget;

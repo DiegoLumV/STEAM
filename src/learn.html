@@ -133,12 +133,6 @@
         <span class="dot"></span><i class="ic ic-portapapeles" aria-hidden="true"></i> Mi Dashboard
       </button>
     </a>
-    <!-- Ajustes del perfil: solo para alumnos (oculto por defecto) -->
-    <a href="alumno.html?tab=ajustes" style="all: unset;" id="link-ajustes">
-      <button class="nav-btn active-quiz" id="btn-ajustes" style="display:none;">
-        <span class="dot"></span>⚙️ Ajustes
-      </button>
-    </a>
     <!-- Opción solo visible para administradores (oculta por defecto) -->
     <a href="PanelAdministrativo.html" style="all: unset;" id="link-admin">
       <button class="nav-btn inactive-admin" id="btn-admin" style="display:none;">
@@ -668,8 +662,6 @@
         if (payload.rol_nombre === 'alumno') {
           const btnDash = document.getElementById('btn-dash-alumno');
           if (btnDash) btnDash.style.display = 'flex';
-          const btnAjustes = document.getElementById('btn-ajustes');
-          if (btnAjustes) btnAjustes.style.display = 'flex';
         }
 
         // Mostrar botón admin solo si es admin

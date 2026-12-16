@@ -616,17 +616,17 @@ function filaUsuario(u, q) {
         </td>
         <td class="ud-acciones">
           ${yo
-            ? `<span class="ud-sesion" title="No puedes cambiar tu propio rol ni eliminar tu cuenta"><i class="ic ic-candado" aria-hidden="true"></i> Sesión actual</span>`
-            : `
-              ${rol === 'alumno' ? `<button type="button" class="btn-detalle" data-id="${escHTML(u.id)}" aria-label="Ver detalle y tiempo de ${escHTML(nombre)}"><span>Detalle</span></button>` : ''}
-              <button class="btn-edit" data-id="${escHTML(u.id)}" data-name="${escHTML(nombre)}" data-rol="${escHTML(rol)}" aria-label="Cambiar rol de ${escHTML(nombre)}">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12h6"/></svg>
-                <span>Cambiar rol</span>
-              </button>
-              <button class="btn-delete" data-id="${escHTML(u.id)}" data-name="${escHTML(nombre)}" aria-label="Eliminar a ${escHTML(nombre)}">
-                <i class="ic ic-basura" aria-hidden="true"></i><span>Eliminar</span>
-              </button>
-            `
+            ? `<span class="ud-sesion" title="No puedes cambiar tu propio rol ni eliminar tu cuenta"><i class="ic ic-candado" aria-hidden="true"></i> Tu cuenta</span>`
+            : `<div class="ud-acc" role="group" aria-label="Acciones para ${escHTML(nombre)}">
+              <button type="button" class="ud-acc-btn btn-detalle" data-id="${escHTML(u.id)}" data-tip="${rol === 'alumno' ? 'Ver detalle y tiempo' : 'Ver detalle'}" aria-label="Ver detalle de ${escHTML(nombre)}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path class="ani-trazo" pathLength="1" d="m7 13 3-3 4 4 5-5"/></svg></button>
+              <button type="button" class="ud-acc-btn btn-edit" data-id="${escHTML(u.id)}" data-name="${escHTML(nombre)}" data-rol="${escHTML(rol)}" data-tip="Cambiar rol" aria-label="Cambiar rol de ${escHTML(nombre)}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path class="ani-escudo" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path class="ani-trazo" pathLength="1" d="m9 12 2 2 4-4"/></svg></button>
+              <button type="button" class="ud-acc-btn btn-pass-temporal" data-id="${escHTML(u.id)}" data-name="${escHTML(nombre)}" data-tip="Contraseña temporal" aria-label="Asignar contraseña temporal a ${escHTML(nombre)}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><g class="ani-llave"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></g></svg></button>
+              <button type="button" class="ud-acc-btn peligro btn-delete" data-id="${escHTML(u.id)}" data-name="${escHTML(nombre)}" data-tip="Eliminar" aria-label="Eliminar a ${escHTML(nombre)}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><g class="ani-tapa"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></g><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>
+            </div>`
           }
         </td>
       </tr>`;
@@ -983,6 +983,58 @@ document.getElementById('btnConfirmDelete')?.addEventListener('click', async () 
   pendingDeleteId = null;
 });
 
+/* ── CONTRASEÑA TEMPORAL (POST /api/admin/users/:id/password-temporal) ──
+   Confirma, el servidor genera la contraseña y aquí se muestra UNA sola vez con botón para copiarla. */
+const modalPassTemporal = document.getElementById('modalPassTemporal');
+function cerrarPassTemporal() {
+  modalPassTemporal?.classList.remove('visible');
+  const campo = document.getElementById('ptValor');
+  if (campo) campo.textContent = '';                       // no se queda en la página
+}
+document.getElementById('usersTableBody')?.addEventListener('click', async e => {
+  const btn = e.target.closest('.btn-pass-temporal');
+  if (!btn || btn.disabled) return;
+  if (String(btn.dataset.id) === String(me?.id)) { showToast('Tu contraseña se cambia en «Ajustes de cuenta»', 'red'); return; }
+  const nombre = btn.dataset.name || 'este usuario';
+  const ok = await STEAMSeguridad.confirmar({
+    titulo: `¿Asignar una contraseña temporal a ${nombre}?`,
+    mensaje: 'Su contraseña actual dejará de funcionar de inmediato. Verás la nueva una sola vez para entregársela.',
+    textoConfirmar: 'Generar contraseña',
+  });
+  if (!ok) return;
+  btn.disabled = true;
+  try {
+    const r = await fetch(`${API}/admin/users/${encodeURIComponent(btn.dataset.id)}/password-temporal`, { method: 'POST', headers: hdrs() });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.password_temporal) { showToast(d.error || 'No se pudo asignar la contraseña', 'red'); return; }
+    document.getElementById('ptNombre').textContent = nombre;
+    document.getElementById('ptValor').textContent = d.password_temporal;
+    const copiar = document.getElementById('btnPtCopiar');
+    copiar.classList.remove('copiado');
+    copiar.querySelector('span').textContent = 'Copiar';
+    modalPassTemporal?.classList.add('visible');
+    setTimeout(() => copiar.focus(), 50);
+  } catch {
+    showToast('Error de conexión', 'red');
+  } finally {
+    btn.disabled = false;
+  }
+});
+document.getElementById('btnPtCopiar')?.addEventListener('click', async e => {
+  const boton = e.currentTarget;
+  try {
+    await navigator.clipboard.writeText(document.getElementById('ptValor').textContent);
+    boton.classList.add('copiado');
+    boton.querySelector('span').textContent = 'Copiada';
+  } catch {
+    showToast('No se pudo copiar: selecciónala y cópiala a mano', 'red');
+  }
+});
+document.getElementById('btnPtListo')?.addEventListener('click', cerrarPassTemporal);
+document.getElementById('btnCerrarPassTemporal')?.addEventListener('click', cerrarPassTemporal);
+modalPassTemporal?.addEventListener('click', e => { if (e.target === modalPassTemporal) cerrarPassTemporal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && modalPassTemporal?.classList.contains('visible')) cerrarPassTemporal(); });
+
 /* ── MODAL DETALLE DEL USUARIO (alumnos: con su TIEMPO en teoría y en simulación; GET /api/tiempo/alumno/:id) ── */
 const modalUsuarioDetalle = document.getElementById('modalUsuarioDetalle');
 function abrirDetalleUsuario(id) {
@@ -993,7 +1045,10 @@ function abrirDetalleUsuario(id) {
   document.getElementById('udRol').textContent = ROL_UI[u.rol]?.nombre || u.rol || '—';
   document.getElementById('udRegistro').textContent = fmtDate(u.creado_en);
   modalUsuarioDetalle.classList.add('visible');
-  pintarTiempoAlumno(document.getElementById('udTiempo'), u.id);
+  // El tiempo (teoría y simulación) solo se registra para alumnos
+  const tiempo = document.getElementById('udTiempo');
+  if (u.rol === 'alumno') pintarTiempoAlumno(tiempo, u.id);
+  else if (tiempo) { tiempo.dataset.alumno = ''; tiempo.innerHTML = '<p class="tm-estado">El tiempo de teoría y simulación solo se registra para alumnos.</p>'; }
   setTimeout(() => document.getElementById('btnCerrarUsuarioDetalle')?.focus(), 50);
 }
 function cerrarDetalleUsuario() { modalUsuarioDetalle?.classList.remove('visible'); }
@@ -1134,49 +1189,66 @@ async function loadProjects() {
     const data = await res.json();
     allProjects = data.proyectos || [];
 
-    if (!allProjects.length) {
-      container.innerHTML = '<div class="table-empty" style="grid-column: 1/-1;">No hay proyectos registrados aún.</div>';
-      return;
-    }
-
-    container.innerHTML = allProjects.map((p, idx) => {
-      const themes = ['theme-green', 'theme-orange', 'theme-blue', 'theme-purple'];
-      const theme = themes[idx % themes.length];
+    // Tarjetas del catálogo (estilos en Css/panel-proyectos.css). Conservan .course-card-item y
+    // .course-card-title porque el buscador global (panel-buscador.js) las usa para encontrar el proyecto.
+    const activos = allProjects.filter(p => p.activo).length;
+    const resumen = document.getElementById('pjResumen');
+    if (resumen) resumen.textContent = `${allProjects.length} ${allProjects.length === 1 ? 'proyecto' : 'proyectos'} · ${activos} ${activos === 1 ? 'activo' : 'activos'}`;
+    const maxUsos = Math.max(1, ...allProjects.map(p => Number(p.usos) || 0));
+    const colores = ['verde', 'dorado', 'azul', 'morado'];
+    const tarjetas = allProjects.map((p, idx) => {
       const id = Number(p.id);
-      // Con portada: la imagen va de fondo del encabezado (Css/proyecto-imagen.css)
-      const portada = p.imagen_v ? ` con-portada" style="--portada:url('${urlImagenProyecto(id, p.imagen_v)}')` : '';
+      const usos = Number(p.usos) || 0;
+      const portada = p.imagen_v
+        ? `<img class="pj-img" src="${escHTML(urlImagenProyecto(id, p.imagen_v))}" alt="" loading="lazy">`
+        : `<span class="pj-sin-img" aria-hidden="true">${escHTML(iniciales(p.nombre || 'P'))}</span>`;
       return `
-        <div class="course-card-item">
-          <div class="course-card-banner ${theme}${portada}">
-            <div class="course-banner-top">
-              <span class="course-category-tag">Proyecto STEAM #${id}</span>
-              <span class="course-status-badge ${p.activo ? 'completado' : ''}">${p.activo ? 'Activo' : 'Inactivo'}</span>
-            </div>
-            <h3 class="course-card-title">${escHTML(p.nombre)}</h3>
+        <article class="course-card-item pj-card pj-${colores[idx % colores.length]}${p.activo ? '' : ' inactivo'}" data-id="${id}">
+          <div class="pj-portada">
+            ${portada}
+            <span class="pj-num">#${id}</span>
+            <span class="pj-estado ${p.activo ? 'on' : 'off'}"><i></i>${p.activo ? 'Activo' : 'Inactivo'}</span>
           </div>
-          <div class="course-card-body">
-            <p class="course-desc">${escHTML(p.descripcion || 'Sin descripción detallada.')}</p>
-            <div class="course-progress-block">
-              <div class="course-progress-label">
-                <span>Sesiones registradas</span>
-                <span>${Number(p.usos) || 0} usos</span>
-              </div>
-            </div>
-            <div class="course-card-footer">
-              <span class="course-meta-text">${escHTML(p.url_simulador || 'Simulador 3D')}</span>
-              <div style="display:flex;gap:8px;">
-                <button class="btn-classroom-primary" style="padding:4px 10px;font-size:11px;" onclick="window.location.href='PanelAdministrativo.html?proyecto=${id}'">Ver Alumnos</button>
-                <button class="btn-classroom-ghost" style="padding:4px 10px;font-size:11px;color:var(--t-marca, #204e40);border-color:rgba(var(--t-tinte-rgb, 35,78,64),0.25);" onclick="window.openEditProject(${id})">Editar</button>
-              </div>
+          <div class="pj-cuerpo">
+            <h3 class="course-card-title pj-titulo">${escHTML(p.nombre)}</h3>
+            <p class="pj-desc">${escHTML(p.descripcion || 'Sin descripción.')}</p>
+            <div class="pj-uso" title="${usos} ${usos === 1 ? 'sesión registrada' : 'sesiones registradas'} en el simulador">
+              <div class="pj-uso-txt"><span>Sesiones en el simulador</span><b>${usos}</b></div>
+              <span class="pj-barra"><span style="width:${Math.round((usos / maxUsos) * 100)}%"></span></span>
             </div>
           </div>
-        </div>
-      `;
+          <div class="pj-pie">
+            <button type="button" class="pj-btn primario" data-pj="alumnos" data-id="${id}">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              Ver alumnos
+            </button>
+            <button type="button" class="pj-btn" data-pj="editar" data-id="${id}">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              Editar
+            </button>
+          </div>
+        </article>`;
     }).join('');
+    container.innerHTML = tarjetas + `
+      <button type="button" class="pj-nuevo" data-pj="nuevo">
+        <span class="pj-nuevo-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></span>
+        <strong>Nuevo proyecto</strong>
+        <small>Agrega otro simulador al catálogo</small>
+      </button>`;
   } catch (err) {
     container.innerHTML = '<div class="table-empty" style="grid-column: 1/-1;">Error al cargar proyectos.</div>';
   }
 }
+
+// Botones de las tarjetas de proyecto (delegado)
+document.getElementById('projectsCardsContainer')?.addEventListener('click', e => {
+  const b = e.target.closest('[data-pj]');
+  if (!b) return;
+  const id = Number(b.dataset.id);
+  if (b.dataset.pj === 'alumnos') window.location.href = `PanelAdministrativo.html?proyecto=${id}`;
+  else if (b.dataset.pj === 'editar') window.openEditProject(id);
+  else if (b.dataset.pj === 'nuevo') abrirNuevoProyecto();
+});
 
 // Modal Proyecto (Crear / Editar)
 window.openEditProject = function (id) {
@@ -1193,17 +1265,23 @@ window.openEditProject = function (id) {
   document.getElementById('modalProjectForm')?.classList.add('visible');
 };
 
-document.getElementById('btnCreateProject')?.addEventListener('click', () => {
+// Abre el formulario vacío (lo llama la tarjeta «Nuevo proyecto» del catálogo)
+function abrirNuevoProyecto() {
   document.getElementById('projectModalTitle').textContent = 'Nuevo Proyecto';
   document.getElementById('formProject')?.reset();
   document.getElementById('editProjectId').value = '';
   document.getElementById('projectError').style.display = 'none';
   reiniciarImagenProyecto(null);
   document.getElementById('modalProjectForm')?.classList.add('visible');
-});
+}
 
-document.getElementById('btnCloseProjectModal')?.addEventListener('click', () => {
-  document.getElementById('modalProjectForm')?.classList.remove('visible');
+// Cerrar el panel del proyecto: ✕, «Cancelar», clic fuera del panel o Esc
+function cerrarPanelProyecto() { document.getElementById('modalProjectForm')?.classList.remove('visible'); }
+document.getElementById('btnCloseProjectModal')?.addEventListener('click', cerrarPanelProyecto);
+document.getElementById('btnCancelProject')?.addEventListener('click', cerrarPanelProyecto);
+document.getElementById('modalProjectForm')?.addEventListener('click', e => { if (e.target === e.currentTarget) cerrarPanelProyecto(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('modalProjectForm')?.classList.contains('visible')) cerrarPanelProyecto();
 });
 
 /* ── IMAGEN DE PORTADA DEL PROYECTO ──

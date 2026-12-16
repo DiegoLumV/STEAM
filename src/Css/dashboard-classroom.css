@@ -1167,6 +1167,9 @@ body {
 .notification-borrar:focus-visible { opacity: 1; }
 .notification-borrar:hover { background: rgba(178, 75, 50, .12); color: #b24b32; }
 @media (hover: none) { .notification-borrar { opacity: .7; } }
+/* Al quitar un aviso (alumno.js / maestro.js), se desliza y se encoge antes de desaparecer */
+.notification-item.saliendo { opacity: 0; transform: translateX(24px); transition: opacity .18s ease, transform .18s ease; }
+@media (prefers-reduced-motion: reduce) { .notification-item.saliendo { transition: none; } }
 html[data-tema="oscuro"] .notif-borrar-todo,
 html[data-tema="oscuro"] .notification-borrar:hover { color: #f0a892; }
 

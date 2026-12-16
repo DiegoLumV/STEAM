@@ -6,6 +6,7 @@ import { google } from 'googleapis';
 import { query } from '../db.js';
 import { verifyToken } from '../middleware/auth.js';
 import { registrarActividad } from '../actividad.js';
+import { leerAjustes, MENSAJE_MANTENIMIENTO } from '../ajustesSistema.js';
 
 const router = Router();
 // El secreto de firma de JWT es obligatorio: no hay valor por defecto.
@@ -21,6 +22,16 @@ if (process.env.JWT_SECRET.length < 32) {
   process.exit(1);
 }
 const JWT_SECRET = process.env.JWT_SECRET;
+
+/* Ajustes de la plataforma (Configuración del admin · server/ajustesSistema.js) */
+const REGISTRO_CERRADO = 'El registro de cuentas nuevas está cerrado. Pide a tu docente o al administrador que te cree una cuenta.';
+const GOOGLE_DESACTIVADO = 'El acceso con Google está desactivado en esta plataforma. Entra con tu correo y contraseña.';
+/** ¿La petición trae un token válido de administrador? (el admin puede crear usuarios aunque el registro esté cerrado) */
+function pideUnAdmin(req) {
+  const cabecera = req.headers.authorization || '';
+  if (!cabecera.startsWith('Bearer ')) return false;
+  try { return jwt.verify(cabecera.slice(7), JWT_SECRET)?.rol_nombre === 'admin'; } catch { return false; }
+}
 const SALT_ROUNDS = 10;
 
 // Registro público: la validación vive en el SERVIDOR (el HTML solo es una ayuda para quien escribe).
@@ -147,6 +158,11 @@ router.post('/register', async (req, res) => {
   try {
     const { nombre_completo, email, password, rol, edad, genero, carrera } = req.body || {};
 
+    // Registro cerrado por el admin: solo un administrador (desde su panel) puede crear cuentas
+    if (!(await leerAjustes()).registro_abierto && !pideUnAdmin(req)) {
+      return res.status(403).json({ error: REGISTRO_CERRADO, registro_cerrado: true });
+    }
+
     // Validaciones (en el servidor: no se confía en lo que valide o no el formulario)
     if (!nombre_completo || !email || !password) {
       return res.status(400).json({ error: 'Todos los campos son obligatorios' });
@@ -263,6 +279,12 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ error: 'Correo o contraseña incorrectos' });
     }
 
+    // Modo mantenimiento: solo entran administradores
+    const ajustes = await leerAjustes();
+    if (ajustes.mantenimiento && user.rol_nombre !== 'admin') {
+      return res.status(503).json({ error: ajustes.mensaje_mantenimiento || MENSAJE_MANTENIMIENTO, mantenimiento: true });
+    }
+
     // Generar JWT
     const token = jwt.sign(
       {
@@ -307,6 +329,9 @@ router.post('/login', async (req, res) => {
 router.post('/google', async (req, res) => {
   try {
     const { code, credential } = req.body;
+
+    const ajustes = await leerAjustes();
+    if (!ajustes.google_habilitado) return res.status(403).json({ error: GOOGLE_DESACTIVADO, google_desactivado: true });
 
     // Soportar tanto authorization code (nuevo) como ID token (legacy/fallback)
     if (!code && !credential) {
@@ -400,7 +425,10 @@ router.post('/google', async (req, res) => {
           updateValues
         );
       } else {
-        // 3. Usuario nuevo: generar token temporal firmado con los datos recuperados
+        // 3. Usuario nuevo. Si el registro está cerrado o hay mantenimiento, no se le deja empezar el registro.
+        if (ajustes.mantenimiento) return res.status(503).json({ error: ajustes.mensaje_mantenimiento || MENSAJE_MANTENIMIENTO, mantenimiento: true });
+        if (!ajustes.registro_abierto) return res.status(403).json({ error: REGISTRO_CERRADO, registro_cerrado: true });
+        // Generar token temporal firmado con los datos recuperados
         // automáticamente de Google para que el frontend solo pida carrera y consentimiento.
         const registroToken = jwt.sign(
           {
@@ -437,6 +465,9 @@ router.post('/google', async (req, res) => {
 
     // Login con cuenta existente (por google_id o por email vinculado)
     const user = userResult.rows[0];
+    if (ajustes.mantenimiento && user.rol_nombre !== 'admin') {
+      return res.status(503).json({ error: ajustes.mensaje_mantenimiento || MENSAJE_MANTENIMIENTO, mantenimiento: true });
+    }
 
     // Actualizar foto de perfil si cambió en Google
     if (googleData.picture && googleData.picture !== user.foto_perfil) {
@@ -543,6 +574,9 @@ router.post('/google/completar-registro', async (req, res) => {
     if (!registroToken && !code && !credential) {
       return res.status(400).json({ error: 'Se requiere el token de registro o credencial de Google' });
     }
+    const ajustes = await leerAjustes();
+    if (!ajustes.google_habilitado) return res.status(403).json({ error: GOOGLE_DESACTIVADO, google_desactivado: true });
+    if (!ajustes.registro_abierto) return res.status(403).json({ error: REGISTRO_CERRADO, registro_cerrado: true });
 
     // Validar carrera (único campo manual)
     if (!carrera || typeof carrera !== 'string' || !carrera.trim()) {

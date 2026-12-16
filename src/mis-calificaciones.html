@@ -27,6 +27,17 @@
     }
     .mc-header h1 { margin: 0 0 4px; font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 700; color: var(--text-dark); }
     .mc-header p { margin: 0; font-size: 13.5px; color: var(--text-muted); }
+    /* Botón claro/oscuro (lo agrega scripts/tema.js al final de .mc-header): a la derecha, alineado con la tarjeta,
+       con la misma forma que el ícono del título en vez de quedar suelto junto al subtítulo */
+    .mc-header > div:not(.mc-header-ico) { flex: 1; min-width: 0; }
+    .mc-header .tema-boton {
+      margin-left: auto; align-self: center;
+      width: 44px; height: 44px; border-radius: 14px;
+      box-shadow: 0 2px 8px rgba(var(--t-sombra-rgb, 35, 78, 64), .08);
+    }
+    .mc-header .tema-boton:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(var(--t-sombra-rgb, 35, 78, 64), .16); }
+    .mc-header .tema-boton:hover svg { transform: rotate(-15deg); }
+    html[data-tema="oscuro"] .mc-header .tema-boton:hover .tema-luna { transform: rotate(90deg) scale(.4); }
 
     /* Botones */
     .mc-btn {
@@ -379,18 +390,14 @@
     </div>
     <div class="nav-label">Módulos</div>
     <nav class="mc-lat-nav" aria-label="Secciones">
-      <a class="mc-lat-link" href="alumno.html">
-        <span class="mc-lat-ico"><svg class="mc-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span>
-        <span class="mc-lat-txt">Inicio</span>
-        <svg class="mc-svg mc-lat-flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg>
+      <!-- «Regresar»: vuelve a la página desde la que se entró (ver script al final); si no hay, va al panel -->
+      <a class="mc-lat-link" href="alumno.html" id="mcRegresar">
+        <span class="mc-lat-ico"><svg class="mc-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg></span>
+        <span class="mc-lat-txt">Regresar</span>
       </a>
       <a class="mc-lat-link activo" href="mis-calificaciones.html" aria-current="page">
         <span class="mc-lat-ico"><svg class="mc-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"/><rect x="7.5" y="12" width="3" height="5" rx="1"/><rect x="12.5" y="8" width="3" height="9" rx="1"/><rect x="17.5" y="5" width="2.5" height="12" rx="1"/></svg></span>
         <span class="mc-lat-txt">Mis Calificaciones</span>
-      </a>
-      <a class="mc-lat-link" href="alumno.html?tab=ajustes">
-        <span class="mc-lat-ico"><svg class="mc-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
-        <span class="mc-lat-txt">Ajustes</span>
       </a>
     </nav>
 
@@ -432,6 +439,14 @@
     const token = localStorage.getItem('token');
     if (!token) window.location.href = 'index.html';
     const headers = { 'Authorization': `Bearer ${token}` };
+
+    // «Regresar»: si se llegó desde otra página de STEAM, vuelve justo ahí (misma pestaña o sección);
+    // si se abrió directo (enlace pegado, pestaña nueva), el href lleva al panel del alumno.
+    document.getElementById('mcRegresar')?.addEventListener('click', (e) => {
+      let vieneDeSteam = false;
+      try { vieneDeSteam = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (err) { /* referrer raro */ }
+      if (vieneDeSteam && history.length > 1) { e.preventDefault(); history.back(); }
+    });
 
     try {
       const payload = STEAMSeguridad.decodificarJwt(token);       // UTF-8 + base64url (Bug 18)

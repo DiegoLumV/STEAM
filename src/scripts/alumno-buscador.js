@@ -66,13 +66,16 @@ function deLaPagina() {
       accion: () => verEn('tab-pendientes', meta, 'tarjeta-destacada'),
     });
   });
-  filas('#calificacionesTableBody').forEach((tr) => {
-    const [practica, curso, , nota] = [...tr.cells].map((c) => limpiar(c.textContent));
+  document.querySelectorAll('#calificacionesTableBody .cf-item').forEach((item) => {
+    const practica = textoDe(item, '.cf-practica');
+    if (!practica) return;
+    const curso = textoDe(item, '.cf-curso');
+    const nota = item.querySelector('.cf-nota-cifra') ? `${textoDe(item, '.cf-nota-cifra strong')}/100` : textoDe(item, '.cf-revision');
     items.push({
       grupo: 'Calificaciones', titulo: practica, icono: 'calificacion',
       sub: [curso, nota].filter(Boolean).join(' · '),
       textos: [practica, curso],
-      accion: () => verEn('tab-calificaciones', tr, 'fila-destacada'),
+      accion: () => verEn('tab-calificaciones', item, 'tarjeta-destacada'),
     });
   });
   filas('#alumnoActividadTableBody').forEach((tr) => {

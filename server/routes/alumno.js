@@ -31,6 +31,33 @@ router.get('/calificaciones', async (req, res) => {
 });
 
 /* ───────────────────────────────────────────
+   GET /api/alumno/maestros
+   Los docentes del alumno: dueños (profesor_id) de los cursos donde está inscrito (avance_rutas).
+   Solo lectura y solo los suyos (filtra por req.user.id del token). Devuelve nombre, correo, foto y
+   los cursos que comparte con cada uno; nunca el id ni otros datos del docente.
+   ─────────────────────────────────────────── */
+router.get('/maestros', async (req, res) => {
+  if (req.user.rol_nombre !== 'alumno') return res.status(403).json({ error: 'No autorizado' });
+  try {
+    const { rows } = await query(
+      `SELECT u.nombre_completo, u.email, u.foto_perfil,
+              ARRAY_AGG(DISTINCT ra.titulo ORDER BY ra.titulo) AS cursos
+         FROM avance_rutas ar
+         JOIN rutas_aprendizaje ra ON ra.id = ar.ruta_id
+         JOIN usuarios u ON u.id = ra.profesor_id
+        WHERE ar.alumno_id = $1
+        GROUP BY u.id, u.nombre_completo, u.email, u.foto_perfil
+        ORDER BY u.nombre_completo`,
+      [req.user.id]
+    );
+    res.json({ maestros: rows });
+  } catch (err) {
+    console.error('Error obteniendo los maestros del alumno:', err);
+    res.status(500).json({ error: 'Error obteniendo tus docentes' });
+  }
+});
+
+/* ───────────────────────────────────────────
    DASHBOARD DEL ALUMNO (solo lectura, solo datos propios)
    Todas las consultas filtran por req.user.id (del token); ninguna recibe
    un alumno_id por parámetro, así que no hay forma de pedir datos de otro.

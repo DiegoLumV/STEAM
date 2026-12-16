@@ -1,0 +1,125 @@
+/* ═════════════ REVISIÓN DE ENTREGAS DEL MAESTRO (maestro.html, #tab-entregas) ═════════════
+   Resumen en el encabezado, fecha con hora, estado con ícono animado, nota con barra en vivo y acciones con ícono.
+   Lo pinta maestro.js → renderEntregas. Solo presentación (mismos id, mismas funciones de guardar y abrir). */
+
+#tab-entregas, #tab-alumnos {
+  --en-verde: #2f8f5b;
+  --en-azul: #3a70db;
+  --en-ambar: #b0852f;
+  --en-rojo: #c2412d;
+  --en-borde: rgba(var(--t-tinte-rgb, 35, 78, 64), .12);
+}
+
+/* ── Resumen del encabezado ── */
+#tab-entregas .table-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
+.en-resumen { display: flex; flex-wrap: wrap; gap: 8px; }
+.en-resumen[hidden] { display: none; }
+.en-chip {
+  --c: var(--t-texto-2, #53665e);
+  display: inline-flex; align-items: baseline; gap: 5px; padding: 6px 12px; border-radius: 20px;
+  background: rgba(var(--t-tinte-rgb, 35, 78, 64), .06); border: 1px solid var(--en-borde);
+  font-size: 12px; color: var(--t-texto-2, #53665e); animation: en-aparece .4s ease backwards;
+}
+.en-chip:nth-child(2) { animation-delay: .06s; }
+.en-chip:nth-child(3) { animation-delay: .12s; }
+.en-chip b { font: 800 15px 'Syne', sans-serif; color: var(--c); }
+.en-chip.verde { --c: var(--en-verde); background: color-mix(in srgb, var(--en-verde) 8%, transparent); }
+.en-chip.ambar { --c: var(--en-ambar); background: color-mix(in srgb, var(--en-ambar) 9%, transparent); }
+.en-chip.azul { --c: var(--en-azul); background: color-mix(in srgb, var(--en-azul) 7%, transparent); }
+
+/* ── Filas ── */
+.en-tabla th { white-space: nowrap; }
+.en-tabla td { padding-top: 14px; padding-bottom: 14px; vertical-align: middle; }
+.en-fila { animation: en-entra .45s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--i, 0) * 50ms); transition: background .2s ease; }
+.en-fila > td:first-child { box-shadow: inset 3px 0 0 var(--en-ambar); }
+.en-fila.calificado > td:first-child { box-shadow: inset 3px 0 0 var(--en-verde); }
+.en-fila.sin-guardar > td:first-child { box-shadow: inset 3px 0 0 var(--en-azul); }
+
+/* Fecha */
+.en-fecha { display: inline-flex; align-items: center; gap: 9px; white-space: nowrap; }
+.en-fecha > svg { width: 30px; height: 30px; padding: 7px; box-sizing: border-box; flex: none; border-radius: 9px; background: rgba(var(--t-tinte-rgb, 35, 78, 64), .07); color: var(--t-marca, #234e40); }
+.en-fecha b { display: block; font-size: 13px; font-weight: 600; color: var(--t-texto, #203e35); }
+.en-fecha small { display: block; font-size: 11.5px; color: var(--t-texto-3, #6f8379); }
+
+/* Estado */
+.en-estado { display: inline-flex !important; align-items: center; gap: 6px; white-space: nowrap; }
+.en-estado svg { width: 14px; height: 14px; flex: none; }
+#tab-entregas .en-estado::before { content: none; }                 /* el ícono ya va en el SVG animado */
+.en-ico-reloj { transform-origin: center; animation: en-reloj 2.4s ease-in-out infinite; }
+.en-ico-check { stroke-dasharray: 22; animation: en-dibuja .6s .3s ease-out backwards; }
+
+/* Nota con barra */
+.en-nota { --c: var(--t-texto-3, #8a9d93); display: flex; flex-direction: column; gap: 6px; width: 118px; }
+.en-nota.alta { --c: var(--en-verde); }
+.en-nota.media { --c: var(--en-azul); }
+.en-nota.baja { --c: var(--en-rojo); }
+.en-nota-campo {
+  display: flex; align-items: center; height: 38px; padding-right: 10px; border-radius: 11px;
+  background: var(--t-superficie, #fff); border: 1.5px solid rgba(var(--t-tinte-rgb, 35, 78, 64), .16);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.en-nota-campo:focus-within { border-color: var(--c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 15%, transparent); }
+.en-nota .calif-input {
+  flex: 1; min-width: 0 !important; width: 100%; height: 100%; padding: 0 0 0 12px; border: 0 !important; background: transparent !important;
+  box-shadow: none !important; outline: none; font: 800 16px 'Syne', sans-serif; color: var(--c); -moz-appearance: textfield;
+}
+.en-nota .calif-input::-webkit-outer-spin-button, .en-nota .calif-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.en-nota .calif-input::placeholder { color: var(--t-texto-3, #a3b1aa); font-weight: 600; }
+.en-nota-max { font-size: 11.5px; font-weight: 600; color: var(--t-texto-3, #8a9d93); }
+.en-nota-barra { height: 5px; border-radius: 5px; background: rgba(var(--t-tinte-rgb, 35, 78, 64), .1); overflow: hidden; }
+.en-nota-barra i { display: block; height: 100%; width: calc(var(--p, 0) * 1%); border-radius: inherit; background: var(--c); transition: width .35s cubic-bezier(.2, .8, .2, 1), background .25s ease; }
+
+/* Acciones */
+.en-acciones-celda { text-align: right; }
+.en-acciones { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: nowrap; }
+:is(#tab-entregas, #tab-alumnos) .en-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; margin: 0 !important; padding: 0 12px;
+  border-radius: 10px; border: 1.5px solid var(--en-borde); background: var(--t-superficie, #fff); color: var(--t-texto, #203e35);
+  font-size: 12.5px; font-weight: 600; white-space: nowrap; cursor: pointer;
+  transition: background .2s ease, color .2s ease, border-color .2s ease, transform .2s ease;
+}
+:is(#tab-entregas, #tab-alumnos) .en-btn svg { width: 15px; height: 15px; flex: none; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+:is(#tab-entregas, #tab-alumnos) .en-btn:hover { border-color: var(--t-marca, #234e40); color: var(--t-marca, #234e40); transform: translateY(-1px); }
+:is(#tab-entregas, #tab-alumnos) .en-btn:hover svg { transform: scale(1.15) rotate(-6deg); }
+:is(#tab-entregas, #tab-alumnos) .en-btn:hover .en-ico-cubo { transform: rotate(25deg) scale(1.1); }
+:is(#tab-entregas, #tab-alumnos) .en-btn.primario { background: var(--t-marca, #234e40); border-color: var(--t-marca, #234e40); color: #fff; box-shadow: 0 6px 14px rgba(var(--t-sombra-rgb, 35, 78, 64), .18); }
+:is(#tab-entregas, #tab-alumnos) .en-btn.primario:hover { background: color-mix(in srgb, var(--t-marca, #234e40) 85%, #000); color: #fff; }
+.en-fila.sin-guardar .en-btn.primario { animation: en-llama 1.6s ease-in-out infinite; }
+:is(#tab-entregas, #tab-alumnos) .en-btn:focus-visible { outline: 2px solid var(--t-marca, #234e40); outline-offset: 2px; }
+
+/* Pestaña Alumnos: mismas acciones y nota que Entregas; «Desasignar» en rojo */
+:is(#tab-entregas, #tab-alumnos) .en-btn.peligro { color: var(--en-rojo); border-color: color-mix(in srgb, var(--en-rojo) 28%, transparent); }
+:is(#tab-entregas, #tab-alumnos) .en-btn.peligro:hover { background: var(--en-rojo); border-color: var(--en-rojo); color: #fff; }
+#tab-alumnos .en-acciones-celda { white-space: nowrap; }
+/* En Alumnos (7 columnas) las acciones secundarias van solo con ícono; el nombre sale al pasar el cursor (title) */
+#tab-alumnos .en-btn:not(.primario) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+#tab-alumnos .en-btn:not(.primario) { width: 34px; padding: 0; justify-content: center; }
+#tab-alumnos .estado-pill { white-space: nowrap; }
+#tab-alumnos .classroom-table :is(th, td):not(:first-child) { padding-left: 14px; padding-right: 14px; }
+#tab-alumnos .en-nota { width: 104px; }
+#tab-alumnos .en-btn.primario { padding: 0 12px; }
+.en-entrega-fecha { display: block; margin-top: 4px; padding-left: 2px; font-size: 11px; color: var(--t-texto-3, #8a9d93); white-space: nowrap; }
+#tab-alumnos .en-fila-alumno.sin-guardar > td:first-child, #tab-alumnos tr.sin-guardar > td:first-child { box-shadow: inset 3px 0 0 var(--en-azul); }
+#tab-alumnos tr.sin-guardar .en-btn.primario { animation: en-llama 1.6s ease-in-out infinite; }
+
+/* ── Tema oscuro ── */
+html[data-tema="oscuro"] :is(#tab-entregas, #tab-alumnos) { --en-verde: #5cc48c; --en-azul: #7ea4f0; --en-ambar: #e0b764; --en-rojo: #ee8a75; }
+html[data-tema="oscuro"] :is(#tab-entregas, #tab-alumnos) .en-btn.primario { background: #2f7a5f; border-color: #2f7a5f; color: #fff; }
+html[data-tema="oscuro"] .en-fecha > svg { color: #7cc7b2; }
+
+/* ── Pantallas medianas: las acciones solo con ícono ── */
+@media (max-width: 1280px) {
+  :is(#tab-entregas, #tab-alumnos) .en-btn:not(.primario) span { display: none; }
+  :is(#tab-entregas, #tab-alumnos) .en-btn:not(.primario) { width: 34px; padding: 0; justify-content: center; }
+}
+
+@keyframes en-aparece { from { opacity: 0; transform: translateY(4px); } }
+@keyframes en-entra { from { opacity: 0; transform: translateY(8px); } }
+@keyframes en-dibuja { from { stroke-dashoffset: 22; } }
+@keyframes en-reloj { 0%, 40% { transform: rotate(0); } 50%, 90% { transform: rotate(180deg); } 100% { transform: rotate(180deg); } }
+@keyframes en-llama { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--en-azul) 25%, transparent); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .en-chip, .en-fila, .en-ico-reloj, .en-ico-check, .en-fila.sin-guardar .en-btn.primario, #tab-alumnos tr.sin-guardar .en-btn.primario { animation: none !important; }
+  :is(#tab-entregas, #tab-alumnos) .en-btn:hover, :is(#tab-entregas, #tab-alumnos) .en-btn:hover svg { transform: none; }
+}

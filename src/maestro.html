@@ -94,8 +94,11 @@
   <link rel="stylesheet" href="./Css/kpi-admin.css">
   <link rel="stylesheet" href="./Css/maestro-diseno.css">
   <link rel="stylesheet" href="./Css/maestro-vistas.css">
+  <link rel="stylesheet" href="./Css/maestro-entregas.css">
   <link rel="stylesheet" href="./Css/tiempo-alumno.css">
   <link rel="stylesheet" href="./Css/ajustes.css">
+  <link rel="stylesheet" href="./Css/panel-foro.css">
+  <link rel="stylesheet" href="./Css/aviso-general.css">
 </head>
 
 <body>
@@ -173,12 +176,12 @@
             </span>
             <span>Página de inicio</span>
           </a>
-          <a class="nav-item-btn" href="cuestionario.html" id="nav-foro">
+          <button type="button" class="nav-item-btn" data-tab="tab-foro" id="nav-foro">
             <span class="nav-icon">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
             </span>
             <span>Foro de preguntas</span>
-          </a>
+          </button>
         </div>
       </div>
 
@@ -225,7 +228,10 @@
           <div class="popover-card" id="popoverNotifications">
             <div class="popover-header">
               <h4>Actividad reciente de alumnos</h4>
-              <span style="font-size:11px;color:var(--text-light);cursor:pointer;" id="btnCloseNotif">Cerrar</span>
+              <span class="popover-acciones">
+                <button type="button" class="notif-borrar-todo" id="btnClearNotif" title="Quitar todos los avisos de la campana (el registro de actividad se conserva)" hidden>Borrar todo</button>
+                <span style="font-size:11px;color:var(--text-light);cursor:pointer;" id="btnCloseNotif">Cerrar</span>
+              </span>
             </div>
             <div class="popover-body" id="notifList">
               <div style="padding:16px;text-align:center;font-size:12px;color:var(--text-light);">Cargando actividad…</div>
@@ -424,17 +430,19 @@
                 <h2>Revisión de Entregas</h2>
                 <p>Modelos de casas 3D entregados por los alumnos para evaluación final</p>
               </div>
+              <!-- Resumen: entregas, por revisar y promedio (maestro.js → renderEntregas; estilos en Css/maestro-entregas.css) -->
+              <div class="en-resumen" id="enResumen" hidden></div>
             </div>
             <div class="classroom-table-responsive">
-              <table class="classroom-table">
+              <table class="classroom-table en-tabla">
                 <thead>
                   <tr>
                     <th>Alumno</th>
                     <th>Curso</th>
-                    <th>Fecha de entrega</th>
-                    <th>Estado de revisión</th>
-                    <th>Calificación (0-100)</th>
-                    <th style="text-align:right">Revisión en simulador</th>
+                    <th>Entregado</th>
+                    <th>Estado</th>
+                    <th>Calificación</th>
+                    <th style="text-align:right">Acciones</th>
                   </tr>
                 </thead>
                 <tbody id="entregasTableBody">
@@ -506,6 +514,10 @@
           </div>
           <div class="ex-lista"></div>
         </section>
+
+        <!-- VISTA: FORO DE PREGUNTAS dentro del panel (antes el menú llevaba a cuestionario.html y se perdía el menú).
+             La pinta scripts/panel-foro.js al abrirla, con la misma API del foro; estilos en Css/panel-foro.css. -->
+        <section class="dash-view vista-foro" id="tab-foro" aria-label="Foro de preguntas"></section>
       </main>
     </div>
   </div>
@@ -601,8 +613,10 @@
   <script type="module" src="scripts/maestro-buscador.js"></script>
   <script type="module" src="scripts/catalogo-panel.js"></script>
   <script type="module" src="./scripts/tema.js"></script>
+  <script type="module" src="./scripts/aviso-general.js"></script>
   <script type="module" src="./scripts/presencia.js"></script>
   <script type="module" src="./scripts/ajustes.js"></script>
+  <script type="module" src="./scripts/panel-foro.js"></script>
   <script type="module" src="./scripts/soporte.js"></script>
   <script type="module" src="./scripts/graficas-tema.js"></script>
 </body>

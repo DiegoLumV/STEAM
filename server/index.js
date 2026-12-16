@@ -22,6 +22,7 @@ import { cabecerasSeguridad, manejadorHealth, noEncontrado, manejadorErrores } f
 import presenciaRoutes from './routes/presencia.js';
 import tiempoRoutes, { cierreSesionRouter } from './routes/tiempo.js';
 import soporteRoutes from './routes/soporte.js';
+import { ajustesPublicos, middlewareMantenimiento } from './ajustesSistema.js';
 
 const app = express();
 app.disable('x-powered-by');   // Bug 39: Express no anuncia su nombre en ninguna respuesta (cabecerasSeguridad lo repite por si acaso)
@@ -41,12 +42,20 @@ app.use(express.json());
 /* ── Health check (solo estado: sin hora de la base ni mensajes de error) ── */
 app.get('/api/health', manejadorHealth(pool));
 
-/* ── Configuración pública (sin secretos) ── */
-app.get('/api/config', (req, res) => {
+/* ── Configuración pública (sin secretos) ──
+   Con los ajustes de la plataforma (Configuración del admin · server/ajustesSistema.js). Si el admin desactiva Google,
+   no se manda el Client ID y la portada oculta sola los botones de Google (scripts/autenticacion.js). */
+app.get('/api/config', async (req, res) => {
+  const ajustes = await ajustesPublicos();
+  res.set('Cache-Control', 'no-store');
   res.json({
-    googleClientId: process.env.GOOGLE_CLIENT_ID || '',
+    googleClientId: ajustes.googleHabilitado ? (process.env.GOOGLE_CLIENT_ID || '') : '',
+    ...ajustes,
   });
 });
+
+/* ── Modo mantenimiento (solo administradores usan la API; salud, config e inicio de sesión siempre responden) ── */
+app.use(middlewareMantenimiento(process.env.JWT_SECRET));
 
 /* ── Rutas API ── */
 app.use('/api/auth', authRoutes);
@@ -81,4 +90,4 @@ try {
 app.listen(PORT, () => {
   console.log(`\n CasaSTEAM API corriendo en http://localhost:${PORT}`);
   console.log(`   Health check: http://localhost:${PORT}/api/health\n`);
-});
+});

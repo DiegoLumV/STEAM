@@ -21,7 +21,7 @@ const SECCIONES = [
   { titulo: 'Catálogo de proyectos', sub: 'Lo que ven los alumnos', claves: 'catalogo proyectos alumnos explorar simuladores vista', icono: 'seccion', accion: () => ir('tab-catalogo') },
   { titulo: 'Configuración', sub: 'Parámetros del sistema y tu perfil', claves: 'configuracion ajustes perfil sistema parametros', icono: 'seccion', accion: () => ir('tab-configuracion') },
   { titulo: 'Nuevo usuario', sub: 'Acción · abre el formulario', claves: 'nuevo usuario agregar crear alta registrar cuenta', icono: 'accion', accion: () => pulsar('#btnAddUser') },
-  { titulo: 'Nuevo proyecto', sub: 'Acción · abre el formulario', claves: 'nuevo proyecto agregar crear simulador', icono: 'accion', accion: () => { ir('tab-proyectos'); pulsar('#btnCreateProject'); } },
+  { titulo: 'Nuevo proyecto', sub: 'Acción · abre el formulario', claves: 'nuevo proyecto agregar crear simulador', icono: 'accion', accion: () => { ir('tab-proyectos'); pulsar('#projectsCardsContainer .pj-nuevo'); } },
   { titulo: 'Exportar reporte (CSV)', sub: 'Acción · descarga el reporte de alumnos', claves: 'exportar reporte csv descargar excel calificaciones alumnos', icono: 'accion', accion: () => pulsar('#btnExportCSV') },
 ];
 

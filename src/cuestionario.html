@@ -11,389 +11,44 @@
   <link rel="icon" href="img/icon.png">
   <title>Cuestionario del Proyecto · STEAM</title>
   <meta name="robots" content="noindex, nofollow">
-  <style>
-    .quiz-wrap {
-      max-width: 760px;
-      margin: 0 auto;
-      padding: 36px 24px 80px;
-    }
-
-    .quiz-header {
-      margin-bottom: 26px;
-    }
-
-    .quiz-header h1 {
-      font-size: 22px;
-      color: var(--text-dark);
-      margin: 0 0 6px;
-    }
-
-    .quiz-header p {
-      color: var(--text-muted);
-      font-size: 13px;
-      margin: 0;
-    }
-
-    .new-q-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px 18px;
-      margin-bottom: 22px;
-      cursor: pointer;
-      color: var(--text-muted);
-      font-size: 13px;
-      transition: border-color .15s;
-    }
-
-    .new-q-box:hover {
-      border-color: #2563eb;
-    }
-
-    .q-form {
-      display: none;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .q-form.open {
-      display: flex;
-    }
-
-    .q-form input,
-    .q-form textarea {
-      width: 100%;
-      border: 1px solid var(--border-mid);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-family: inherit;
-      font-size: 13px;
-      color: var(--text-dark);
-      background: var(--surface-2);
-      box-sizing: border-box;
-      resize: vertical;
-    }
-
-    .q-form-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-    }
-
-    .q-btn {
-      border: none;
-      border-radius: 8px;
-      padding: 8px 16px;
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-      font-family: inherit;
-    }
-
-    .q-btn.primary {
-      background: #2563eb;
-      color: #fff;
-    }
-
-    .q-btn.ghost {
-      background: transparent;
-      color: var(--text-muted);
-    }
-
-    .q-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px 18px;
-      margin-bottom: 12px;
-      cursor: pointer;
-      transition: border-color .15s, transform .1s;
-    }
-
-    .q-card:hover {
-      border-color: #2563eb;
-    }
-
-    .q-card h3 {
-      margin: 0 0 4px;
-      font-size: 14.5px;
-      color: var(--text-dark);
-    }
-
-    .q-card .meta {
-      font-size: 11.5px;
-      color: var(--text-light);
-    }
-
-    .q-card .body-preview {
-      font-size: 12.5px;
-      color: var(--text-muted);
-      margin-top: 6px;
-    }
-
-    .q-empty {
-      text-align: center;
-      color: var(--text-light);
-      font-size: 13px;
-      padding: 40px 0;
-    }
-
-    /* modal detalle */
-    .modal-overlay-q {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 20, 30, .5);
-      backdrop-filter: blur(3px);
-      display: none;
-      align-items: flex-start;
-      justify-content: center;
-      z-index: 80;
-      padding: 60px 16px;
-    }
-
-    .modal-overlay-q.open {
-      display: flex;
-    }
-
-    .modal-box-q {
-      background: var(--surface);
-      border-radius: 16px;
-      width: min(600px, 100%);
-      max-height: 80vh;
-      display: flex;
-      flex-direction: column;
-      box-shadow: 0 24px 80px rgba(0, 0, 0, .25);
-    }
-
-    .modal-box-q .mq-head {
-      padding: 18px 20px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .modal-box-q .mq-head h2 {
-      margin: 0 0 4px;
-      font-size: 16px;
-      color: var(--text-dark);
-    }
-
-    .modal-box-q .mq-head .meta {
-      font-size: 11.5px;
-      color: var(--text-light);
-    }
-
-    .modal-box-q .mq-body {
-      padding: 16px 20px;
-      overflow-y: auto;
-      font-size: 13px;
-      color: var(--text-muted);
-      line-height: 1.6;
-    }
-
-    .mq-respuestas {
-      padding: 0 20px 12px;
-      overflow-y: auto;
-    }
-
-    .mq-r-item {
-      padding: 10px 0;
-      border-top: 1px solid var(--border);
-      font-size: 12.5px;
-      color: var(--text-dark);
-    }
-
-    .mq-r-item .meta {
-      font-size: 11px;
-      color: var(--text-light);
-      margin-bottom: 3px;
-    }
-
-    .mq-footer {
-      padding: 14px 20px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      gap: 8px;
-    }
-
-    .mq-footer input {
-      flex: 1;
-      border: 1px solid var(--border-mid);
-      border-radius: 8px;
-      padding: 9px 12px;
-      font-size: 12.5px;
-      font-family: inherit;
-    }
-
-    /* ── Foro: avisos, contadores, editar / borrar ── */
-    .quiz-wrap [hidden], .modal-box-q [hidden] { display: none !important; }
-
-    .modal-box-q { position: relative; }          /* la ✕ de cerrar quedaba pegada a la esquina de la PANTALLA, fuera del recuadro */
-    .modal-box-q .mq-head h2 { padding-right: 28px; overflow-wrap: anywhere; }
-
-    .foro-aviso {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      background: #fff4e5;
-      border: 1px solid #f0c987;
-      color: #7a4b00;
-      border-radius: 12px;
-      padding: 10px 14px;
-      margin-bottom: 16px;
-      font-size: 13px;
-    }
-
-    .foro-error {
-      color: #9b1c1c;
-      background: #fdecec;
-      border: 1px solid #f3b8b8;
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 12.5px;
-      line-height: 1.4;
-    }
-
-    .mq-error {
-      margin: 0 20px 10px;
-    }
-
-    .contador {
-      font-size: 11px;
-      color: var(--text-light);
-      text-align: right;
-      margin-top: -4px;
-    }
-
-    .new-q-placeholder {
-      all: unset;
-      display: block;
-      width: 100%;
-      cursor: pointer;
-      color: var(--text-muted);
-      font-size: 13px;
-    }
-
-    .new-q-placeholder:focus-visible,
-    .q-card:focus-visible {
-      outline: 2px solid #2563eb;
-      outline-offset: 3px;
-      border-radius: 10px;
-    }
-
-    .q-btn:disabled {
-      opacity: .6;
-      cursor: not-allowed;
-    }
-
-    .q-btn.mini {
-      padding: 4px 10px;
-      font-size: 11.5px;
-    }
-
-    .q-btn.danger {
-      background: transparent;
-      color: #b3261e;
-      border: 1px solid #e3b5b1;
-    }
-
-    .mq-acciones,
-    .mq-r-acciones {
-      display: flex;
-      gap: 8px;
-      margin-top: 8px;
-    }
-
-    .mq-edit {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 14px 20px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .mq-edit input,
-    .mq-edit textarea,
-    .mq-r-editar {
-      width: 100%;
-      box-sizing: border-box;
-      border: 1px solid var(--border-mid);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-family: inherit;
-      font-size: 12.5px;
-      color: var(--text-dark);
-      background: var(--surface-2);
-      resize: vertical;
-    }
-
-    .mq-body,
-    .mq-r-texto {
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
-
-    .lista-nota {
-      text-align: center;
-      color: var(--text-light);
-      font-size: 12px;
-      margin: 10px 0 0;
-    }
-
-    .mq-footer {
-      flex-wrap: wrap;
-    }
-
-    .mq-footer .contador {
-      flex-basis: 100%;
-      margin-top: 0;
-    }
-
-    .mq-close {
-      position: absolute;
-      top: 16px;
-      right: 20px;
-      background: none;
-      border: none;
-      font-size: 16px;
-      cursor: pointer;
-      color: var(--text-light);
-    }
-  </style>
   <link rel="stylesheet" href="./Css/steam-theme.css">
   <link rel="stylesheet" href="./Css/tema.css">
   <link rel="stylesheet" href="./Css/tipografia.css">
+  <link rel="stylesheet" href="./Css/cuestionario.css">
 </head>
 
-<body>
+<body class="cq">
 
   <aside class="sidebar">
     <div class="logo-block">
       <a class="steam-wordmark" href="index.html" aria-label="STEAM, inicio">STEAM<span>↗</span></a>
     </div>
     <div class="nav-label">Módulos</div>
-    <a href="alumno.html" style="all:unset" id="btn-volver-alumno">
-      <button class="nav-btn">
-        <span class="dot"></span>← Volver al inicio
-      </button>
+    <a href="alumno.html" class="cq-nav" id="btn-volver-alumno">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="cq-nav-flecha" d="M19 12H5M11 6l-6 6 6 6"/></svg>
+      Volver al inicio
     </a>
-    <button class="nav-btn active-quiz">
-      <span class="dot"></span><i class="ic ic-mensaje" aria-hidden="true"></i> Cuestionario del Proyecto
-    </button>
-    <a href="alumno.html?tab=ajustes" style="all:unset">
-      <button class="nav-btn">
-        <span class="dot"></span>⚙️ Ajustes
-      </button>
-    </a>
-    <div id="sidebar-user-learn" style="padding:8px 12px;font-size:0.75rem;color:var(--text-muted);line-height:1.5;">
+    <span class="cq-nav activo" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Cuestionario del Proyecto
+    </span>
+    <div class="cq-yo">
+      <span class="cq-avatar" id="cqYoAvatar" aria-hidden="true">A</span>
+      <div id="sidebar-user-learn" class="cq-yo-texto"></div>
     </div>
   </aside>
 
   <div class="main">
     <div class="quiz-wrap">
       <div class="quiz-header">
-        <h1><i class="ic ic-mensaje" aria-hidden="true"></i> Cuestionario del Proyecto</h1>
-        <p>Publica y responde preguntas sobre las decisiones que tomaste al construir tu casa. Todo el grupo puede
-          participar.</p>
+        <span class="cq-cab-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path class="cq-burbuja-a" d="M14 9a2 2 0 0 1-2 2H6l-3 3V4a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2z"/><path class="cq-burbuja-b" d="M18 9h1a2 2 0 0 1 2 2v10l-3-3h-6a2 2 0 0 1-2-2v-1"/></svg>
+        </span>
+        <div class="cq-cab-texto">
+          <h1>Cuestionario del Proyecto</h1>
+          <p>Publica y responde preguntas sobre las decisiones que tomaste al construir tu casa. Todo el grupo puede participar.</p>
+        </div>
+        <div class="cq-resumen" id="cqResumen" hidden></div>
       </div>
 
       <div class="foro-aviso" id="foroAviso" role="alert" hidden></div>
@@ -410,7 +65,11 @@
             <button type="button" class="q-btn primary" id="btnPublicar">Publicar</button>
           </div>
         </div>
-        <button type="button" class="new-q-placeholder" id="newQPlaceholder">+ Haz una pregunta al grupo…</button>
+        <button type="button" class="new-q-placeholder" id="newQPlaceholder">
+          <span class="cq-avatar chico" id="cqYoAvatar2" aria-hidden="true">A</span>
+          <span class="cq-placeholder-texto">Haz una pregunta al grupo…</span>
+          <span class="cq-placeholder-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Preguntar</span>
+        </button>
       </div>
 
       <div id="listaPreguntas"></div>
@@ -444,7 +103,7 @@
       <div class="foro-error mq-error" id="mqError" role="alert" hidden></div>
       <div class="mq-footer">
         <input type="text" id="mqInput" placeholder="Escribe una respuesta…" maxlength="1000" aria-label="Tu respuesta">
-        <button type="button" class="q-btn primary" id="btnEnviarRespuesta">Enviar</button>
+        <button type="button" class="q-btn primary cq-enviar" id="btnEnviarRespuesta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg><span>Enviar</span></button>
         <div class="contador" id="mqContador" aria-hidden="true">0/1000</div>
       </div>
     </div>
@@ -466,7 +125,11 @@
         rolDelToken = String(payload.rol_nombre || '');
         const rolLabel = payload.rol_nombre ? payload.rol_nombre.charAt(0).toUpperCase() + payload.rol_nombre.slice(1) : 'Usuario';
         const sidebarUser = document.getElementById('sidebar-user-learn');
-        if (sidebarUser) sidebarUser.innerHTML = `<strong style="color:var(--text-dark);display:block">${escaparHtml(STEAMSeguridad.nombreVisible(payload.nombre_completo))}</strong>${escaparHtml(rolLabel)}`;   // Bug 21
+        if (sidebarUser) sidebarUser.innerHTML = `<strong>${escaparHtml(STEAMSeguridad.nombreVisible(payload.nombre_completo))}</strong><span>${escaparHtml(rolLabel)}</span>`;   // Bug 21
+        for (const id of ['cqYoAvatar', 'cqYoAvatar2']) {
+          const av = document.getElementById(id);
+          if (av) { av.textContent = inicialesDe(payload.nombre_completo); av.style.setProperty('--av', colorDe(payload.nombre_completo)); }
+        }
       } catch (e) { }
     })();
 
@@ -475,6 +138,18 @@
     if (linkVolver) linkVolver.href = 'alumno.html?proyecto=' + pid;
 
     const $ = id => document.getElementById(id);
+    /* Avatar con iniciales y un color estable por nombre (solo presentación) */
+    function inicialesDe(nombre) {
+      const n = STEAMSeguridad.nombreVisible(nombre || '', '').trim();
+      return (n.split(/\s+/).map(p => p[0]).slice(0, 2).join('') || '?').toUpperCase();
+    }
+    function colorDe(nombre) {
+      const paleta = ['#2f7d5b', '#3a6fa8', '#b4532a', '#6b4fa0', '#a07421', '#2b8a8a', '#b03a6a'];
+      let h = 0;
+      for (const c of String(nombre || '')) h = (h * 31 + c.codePointAt(0)) >>> 0;
+      return paleta[h % paleta.length];
+    }
+    const avatarHTML = (nombre, clase = '') => `<span class="cq-avatar ${clase}" style="--av:${colorDe(nombre)}" aria-hidden="true">${escaparHtml(inicialesDe(nombre))}</span>`;
     function escapeHtml(s) { return escaparHtml(s); }   // escaparHtml viene de /seguridad.js (declaración: se eleva, como antes)
     function fmt(fecha) {
       return new Date(fecha).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -567,19 +242,38 @@
       }
       const { preguntas, total } = datos;
       const nota = $('listaNota');
+      pintarResumen(preguntas, total);
       if (!preguntas.length) {
-        cont.innerHTML = '<div class="q-empty">Nadie ha publicado preguntas todavía. ¡Sé el primero!</div>';
+        cont.innerHTML = `<div class="q-empty cq-vacio">
+          <svg class="cq-vacio-ilus" viewBox="0 0 160 110" aria-hidden="true">
+            <ellipse cx="80" cy="100" rx="58" ry="6" class="cq-sombra"/>
+            <g class="cq-flota"><rect x="22" y="18" width="70" height="44" rx="12" class="cq-globo-a"/><path d="M38 62v14l14-14z" class="cq-globo-a"/>
+              <circle cx="43" cy="40" r="4" class="cq-punto"/><circle cx="57" cy="40" r="4" class="cq-punto d2"/><circle cx="71" cy="40" r="4" class="cq-punto d3"/></g>
+            <g class="cq-flota d2"><rect x="74" y="44" width="64" height="38" rx="12" class="cq-globo-b"/><path d="M124 82v12l-12-12z" class="cq-globo-b"/>
+              <text x="106" y="70" text-anchor="middle" class="cq-signo">?</text></g>
+          </svg>
+          <strong>Aún no hay preguntas</strong>
+          <span>Nadie ha publicado preguntas todavía. ¡Sé el primero!</span>
+        </div>`;
         nota.hidden = true;
         return;
       }
-      cont.innerHTML = preguntas.map(p => {
+      cont.innerHTML = preguntas.map((p, i) => {
         const letras = Array.from(String(p.cuerpo || ''));
         const vista = letras.length > 140 ? letras.slice(0, 140).join('') + '…' : letras.join('');       // se corta el TEXTO y luego se escapa: nunca a media entidad
+        const n = Number(p.total_respuestas) || 0;
         return `
-        <div class="q-card" role="button" tabindex="0" data-id="${Number(p.id)}">
-          <h3>${escapeHtml(p.titulo)}</h3>
-          <div class="meta">${escapeHtml(p.autor)} · ${fmt(p.creado_en)} · ${escapeHtml(textoRespuestas(p.total_respuestas))}</div>
-          ${vista ? `<div class="body-preview">${escapeHtml(vista)}</div>` : ''}
+        <div class="q-card${n ? '' : ' sin-respuestas'}" role="button" tabindex="0" data-id="${Number(p.id)}" style="--i:${i}">
+          ${avatarHTML(p.autor)}
+          <div class="cq-card-texto">
+            <h3>${escapeHtml(p.titulo)}</h3>
+            <div class="meta">${escapeHtml(p.autor)} · ${fmt(p.creado_en)}<span class="cq-oculto"> · ${escapeHtml(textoRespuestas(n))}</span></div>
+            ${vista ? `<div class="body-preview">${escapeHtml(vista)}</div>` : ''}
+          </div>
+          <span class="cq-respuestas" title="${escapeHtml(textoRespuestas(n))}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <b>${n}</b>${n ? '' : '<em>Sin respuestas</em>'}
+          </span>
         </div>`;
       }).join('');
       if (Number.isInteger(total) && total > preguntas.length) {
@@ -598,6 +292,19 @@
       }
     });
 
+    /* Resumen del encabezado: preguntas y respuestas visibles */
+    function pintarResumen(preguntas, total) {
+      const caja = $('cqResumen');
+      if (!caja) return;
+      const nPreg = Number.isInteger(total) ? total : preguntas.length;
+      const nResp = preguntas.reduce((s, p) => s + (Number(p.total_respuestas) || 0), 0);
+      const sin = preguntas.filter(p => !Number(p.total_respuestas)).length;
+      caja.hidden = !nPreg;
+      caja.innerHTML = `<span class="cq-chip"><b>${nPreg}</b> ${nPreg === 1 ? 'pregunta' : 'preguntas'}</span>`
+        + `<span class="cq-chip verde"><b>${nResp}</b> ${nResp === 1 ? 'respuesta' : 'respuestas'}</span>`
+        + (sin ? `<span class="cq-chip ambar"><b>${sin}</b> sin responder</span>` : '');
+    }
+
     /* ── Nueva pregunta ── */
     const pintarContadorTitulo = contar('qTitulo', 'qTituloContador');
     const pintarContadorCuerpo = contar('qCuerpo', 'qCuerpoContador');
@@ -610,7 +317,7 @@
     function cerrarFormNueva(e) {
       if (e) e.stopPropagation();
       $('qForm').classList.remove('open');
-      $('newQPlaceholder').style.display = 'block';
+      $('newQPlaceholder').style.display = '';
       $('qTitulo').value = '';
       $('qCuerpo').value = '';
       pintarContadorTitulo(); pintarContadorCuerpo();
@@ -648,18 +355,21 @@
       detalleActual = datos;
       const { pregunta, respuestas } = datos;
       $('mqTitulo').textContent = pregunta.titulo;
-      $('mqMeta').textContent = `${pregunta.autor} · ${fmt(pregunta.creado_en)}`;
+      $('mqMeta').innerHTML = `${avatarHTML(pregunta.autor, 'chico')}<span>${escapeHtml(pregunta.autor)} · ${fmt(pregunta.creado_en)}</span>`;
       $('mqCuerpo').textContent = pregunta.cuerpo || '';
       $('btnEditarPregunta').hidden = !pregunta.es_mio;
       $('btnBorrarPregunta').hidden = !pregunta.puede_borrar;
       $('mqAccionesPregunta').hidden = !pregunta.es_mio && !pregunta.puede_borrar;
       $('mqRespuestas').innerHTML = respuestas.length
-        ? respuestas.map(r => `<div class="mq-r-item" data-respuesta-id="${Number(r.id)}">
-            <div class="meta">${escapeHtml(r.autor)} · ${fmt(r.creado_en)}</div>
-            <div class="mq-r-texto">${escapeHtml(r.cuerpo)}</div>
-            ${r.es_mio || r.puede_borrar ? `<div class="mq-r-acciones">${r.es_mio ? '<button type="button" class="q-btn mini ghost btn-editar-resp">Editar</button>' : ''}${r.puede_borrar ? '<button type="button" class="q-btn mini danger btn-borrar-resp">Eliminar</button>' : ''}</div>` : ''}
+        ? `<div class="cq-r-titulo">${escapeHtml(textoRespuestas(respuestas.length))}</div>` + respuestas.map((r, i) => `<div class="mq-r-item${r.es_mio ? ' mia' : ''}" data-respuesta-id="${Number(r.id)}" style="--i:${i}">
+            ${avatarHTML(r.autor, 'chico')}
+            <div class="cq-globo">
+              <div class="meta"><b>${escapeHtml(r.autor)}</b> · ${fmt(r.creado_en)}</div>
+              <div class="mq-r-texto">${escapeHtml(r.cuerpo)}</div>
+              ${r.es_mio || r.puede_borrar ? `<div class="mq-r-acciones">${r.es_mio ? '<button type="button" class="q-btn mini ghost btn-editar-resp">Editar</button>' : ''}${r.puede_borrar ? '<button type="button" class="q-btn mini danger btn-borrar-resp">Eliminar</button>' : ''}</div>` : ''}
+            </div>
           </div>`).join('')
-        : '<div class="mq-r-item" style="color:var(--text-light)">Sin respuestas todavía.</div>';
+        : '<div class="mq-r-item cq-r-vacio">Sin respuestas todavía. ¡Responde primero!</div>';
     }
     let abriendo = false;
     async function abrirDetalle(id, tarjeta) {
