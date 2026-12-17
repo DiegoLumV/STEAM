@@ -1,0 +1,4 @@
+(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,206286,e=>{"use strict";var o=e.i(47662),r=e.i(834315),t=e.i(184972),i=e.i(566371),d=e.i(159791);let a="volumetricLightingRenderVolumeVertexShader",l=`#include<__decl__sceneVertex>
+#include<__decl__meshVertex>
+attribute vec3 position;varying vec4 vWorldPos;void main(void) {vec4 worldPos=world*vec4(position,1.0);vWorldPos=worldPos;gl_Position=viewProjection*worldPos;}
+`;for(let e of(o.ShaderStore.ShadersStore[a]||(o.ShaderStore.ShadersStore[a]=l),[r.sceneVertexDeclaration,t.sceneUboDeclaration,i.meshVertexDeclaration,d.meshUboDeclaration]))o.ShaderStore.IncludesShadersStore[e.name]||(o.ShaderStore.IncludesShadersStore[e.name]=e.shader);e.s(["volumetricLightingRenderVolumeVertexShader",0,{name:a,shader:l}])}]);

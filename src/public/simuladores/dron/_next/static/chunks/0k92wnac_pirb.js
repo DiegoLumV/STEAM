@@ -1,0 +1,5 @@
+(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,757152,e=>{"use strict";var r=e.i(47662),t=e.i(360896),o=e.i(980239);let i="volumetricLightingRenderVolumeVertexShader",n=`#include<sceneUboDeclaration>
+#include<meshUboDeclaration>
+attribute position : vec3f;varying vWorldPos: vec4f;@vertex
+fn main(input : VertexInputs)->FragmentInputs {let worldPos=mesh.world*vec4f(vertexInputs.position,1.0);vertexOutputs.vWorldPos=worldPos;vertexOutputs.position=scene.viewProjection*worldPos;}
+`;for(let e of(r.ShaderStore.ShadersStoreWGSL[i]||(r.ShaderStore.ShadersStoreWGSL[i]=n),[t.sceneUboDeclarationWGSL,o.meshUboDeclarationWGSL]))r.ShaderStore.IncludesShadersStoreWGSL[e.name]||(r.ShaderStore.IncludesShadersStoreWGSL[e.name]=e.shader);e.s(["volumetricLightingRenderVolumeVertexShaderWGSL",0,{name:i,shader:n}])}]);

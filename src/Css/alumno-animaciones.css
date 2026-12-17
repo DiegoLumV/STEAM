@@ -846,11 +846,11 @@ html[data-tema="oscuro"] .pf-docente { --acento: #7cc7b2; }
   .pf-identidad { margin-top: 0; }
 }
 
-/* ═════════════ MIS PROYECTOS VACÍO: TERRENO CON GRÚA ═════════════
-   En reposo: la carga de la grúa se mece, las nubes pasan y el plano punteado "marcha".
-   Al pasar el cursor (o tocarlo: .construye) la grúa baja la carga y la casa se construye: se dibujan
-   el techo y los muros, se rellenan, aparecen puerta y ventanas y sube una bandera. Al hacer clic (.festejo)
-   la casa da un salto y los destellos estallan. Las capas se desplazan con el cursor (--mx/--my por --p).
+/* ═════════════ MIS PROYECTOS VACÍO: MESA CON VARIOS PROYECTOS ═════════════
+   Cinco tarjetas «por elegir» (casa, carro solar, puente, planta y robot) sobre una mesa de trabajo. En reposo flotan
+   un poco, con el borde punteado que "marcha" y el ícono en gris. Al pasar el cursor (o tocarlo: .construye) se
+   levantan una tras otra (--d), toman su color (--c) y les aparece una palomita. Al hacer clic (.festejo) saltan y los
+   destellos estallan. Las capas se desplazan con el cursor (--mx/--my por --p).
    Textos y botones usan los estilos .cv-* de la boleta vacía (alumno.html). */
 .py-vacio { grid-column: 1 / -1; }
 .py-escena { width: min(400px, 100%); margin: 0 auto; cursor: pointer; touch-action: manipulation; }
@@ -862,34 +862,26 @@ html[data-tema="oscuro"] .pf-docente { --acento: #7cc7b2; }
 .py-sol { animation: py-sol 4s ease-in-out infinite alternate; }
 .py-nube { animation: py-nube 7s ease-in-out infinite alternate; }
 .py-nube.n2 { animation-duration: 9s; animation-direction: alternate-reverse; }
-.py-banderin { transform-origin: left center; animation: py-ondea 1.6s ease-in-out infinite alternate; }
-.py-estaca.e2 .py-banderin { animation-delay: -.8s; }
-.py-colgante { transform-box: view-box; transform-origin: 252px 54px; animation: py-pendulo 3s ease-in-out infinite alternate; }
-.py-plano { animation: py-marcha 1.6s linear infinite; transition: opacity .3s ease; }
+.py-flota { animation: py-flota 3.2s ease-in-out infinite alternate; animation-delay: var(--f, 0s); }
 .py-destello { animation: nv-titila 2.4s ease-in-out infinite; }
 .py-destello.d2 { animation-delay: -.6s; }
 .py-destello.d3 { animation-delay: -1.2s; }
 .py-destello.d4 { animation-delay: -1.8s; }
-/* Partes de la casa que aparecen al construir (al salir del cursor desaparecen rápido, sin esperas) */
-.py-trazo { stroke-dasharray: 1 1.1; stroke-dashoffset: 1.05; transition: stroke-dashoffset .2s ease; }
-.py-relleno { opacity: 0; transition: opacity .2s ease; }
-.py-ventana, .py-puerta { transform: scale(0); transition: transform .2s ease; }
-.py-puerta { transform-origin: bottom; }
-.py-bandera { transform-origin: bottom left; transform: scale(0); transition: transform .2s ease; }
-/* Al pasar el cursor o tocarlo: la grúa baja la carga y la casa se construye */
-.py-escena:is(:hover, .construye) .py-cable { transform-origin: top; animation: py-cable .9s cubic-bezier(.3, 1.3, .5, 1) both; }
-.py-escena:is(:hover, .construye) .py-carga { animation: py-baja .9s cubic-bezier(.3, 1.3, .5, 1) both; }
-.py-escena:is(:hover, .construye) .py-plano { opacity: 0; }
-.py-escena:is(:hover, .construye) .py-trazo { stroke-dashoffset: 0; transition: stroke-dashoffset .7s ease .15s; }
-.py-escena:is(:hover, .construye) .py-trazo.t2 { transition-delay: .45s; }
-.py-escena:is(:hover, .construye) .py-relleno { opacity: 1; transition: opacity .5s ease .75s; }
-.py-escena:is(:hover, .construye) .py-puerta { transform: scale(1); transition: transform .45s cubic-bezier(.3, 1.6, .5, 1) 1s; }
-.py-escena:is(:hover, .construye) .py-ventana { transform: scale(1); transition: transform .45s cubic-bezier(.3, 1.6, .5, 1) 1.1s; }
-.py-escena:is(:hover, .construye) .py-ventana.v2 { transition-delay: 1.2s; }
-.py-escena:is(:hover, .construye) .py-bandera { transform: scale(1); transition: transform .5s cubic-bezier(.3, 1.6, .5, 1) 1.35s; }
-.py-escena:is(:hover, .construye) .py-letrero { transform-origin: bottom; animation: py-letrero .8s ease both; }
-/* Al hacer clic: la casa salta y los destellos estallan */
-.py-escena.festejo .py-casa { transform-origin: bottom; animation: py-salto .55s cubic-bezier(.3, 1.6, .5, 1); }
+/* Tarjetas «por elegir» (al salir del cursor vuelven rápido, sin esperas) */
+.py-tarjeta { transition: transform .2s ease; }
+.py-marco { fill: #fff; stroke: #234e40; stroke-opacity: .35; stroke-width: 2; stroke-dasharray: 6 5; animation: py-marcha 1.6s linear infinite; transition: stroke-opacity .2s ease; }
+.py-tinte { fill: var(--c); opacity: 0; transition: opacity .2s ease; }
+.py-icono { opacity: .45; filter: grayscale(1); transition: opacity .2s ease, filter .2s ease; }
+.py-ok { transform: scale(0); transition: transform .2s ease; }
+.py-ok circle { fill: var(--c); }
+/* Al pasar el cursor o tocarlo: se levantan una tras otra y toman su color */
+.py-escena:is(:hover, .construye) .py-tarjeta { transform: translateY(-9px); transition: transform .45s cubic-bezier(.3, 1.6, .5, 1) var(--d); }
+.py-escena:is(:hover, .construye) .py-marco { stroke: var(--c); stroke-opacity: 1; stroke-dasharray: none; animation: none; transition-delay: var(--d); }
+.py-escena:is(:hover, .construye) .py-tinte { opacity: .12; transition-delay: var(--d); }
+.py-escena:is(:hover, .construye) .py-icono { opacity: 1; filter: none; transition: opacity .3s ease var(--d), filter .3s ease var(--d); }
+.py-escena:is(:hover, .construye) .py-ok { transform: scale(1); transition: transform .4s cubic-bezier(.3, 1.6, .5, 1) calc(var(--d) + .25s); }
+/* Al hacer clic: las tarjetas saltan y los destellos estallan */
+.py-escena.festejo .py-tarjeta { animation: py-salto .55s cubic-bezier(.3, 1.6, .5, 1) var(--d) backwards; }
 .py-escena.festejo .py-destello { animation: nv-festejo .9s cubic-bezier(.3, 1.6, .5, 1); }
 /* Flecha del botón principal */
 .py-vacio .cv-btn .py-flecha { display: inline-block; transition: transform .25s ease; }
@@ -900,12 +892,8 @@ html[data-tema="oscuro"] .pf-docente { --acento: #7cc7b2; }
 .py-vacio .cv-pasos li:hover { transform: translateY(-2px); background: rgba(var(--t-tinte-rgb, 35, 78, 64), .1); }
 @keyframes py-sol { to { transform: scale(1.12); } }
 @keyframes py-nube { to { transform: translateX(14px); } }
-@keyframes py-ondea { to { transform: scaleX(.6) skewY(-8deg); } }
-@keyframes py-pendulo { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes py-flota { to { transform: translateY(-3px); } }
 @keyframes py-marcha { to { stroke-dashoffset: -22; } }
-@keyframes py-cable { 60% { transform: scaleY(1.85); } 100% { transform: scaleY(1.7); } }
-@keyframes py-baja { 60% { transform: translateY(25.5px); } 100% { transform: translateY(21px); } }
-@keyframes py-letrero { 25% { transform: rotate(-6deg); } 55% { transform: rotate(4deg); } 80% { transform: rotate(-2deg); } }
 @keyframes py-salto { 40% { transform: translateY(-8px) scale(1.03); } }
 
 /* ═════════════ BUSCADOR (scripts/alumno-buscador.js) ═════════════

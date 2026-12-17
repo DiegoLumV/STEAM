@@ -265,12 +265,6 @@
             </span>
             <span>Mis proyectos</span>
           </button>
-          <button class="nav-item-btn" data-tab="tab-pendientes" id="nav-pendientes">
-            <span class="nav-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
-            </span>
-            <span>Pendientes</span>
-          </button>
         </div>
 
         <div class="nav-category">
@@ -594,8 +588,8 @@
             <div class="classroom-cards-grid mp-rejilla" id="alumnoProyectosCards">
               <div class="table-empty" style="grid-column: 1/-1;">Cargando tus proyectos…</div>
             </div>
-            <!-- Sin proyectos: terreno con grúa y el plano punteado de una casa. Al pasar el cursor la grúa baja su carga
-                 y la casa se construye; al tocarla, destellos. La inserta alumno.js (renderProyectosAlumno);
+            <!-- Sin proyectos: mesa de trabajo con varios proyectos «por elegir» (casa, carro solar, puente, planta y robot) en
+                 tarjetas punteadas. Al pasar el cursor se levantan una tras otra y se colorean; al tocarla, saltan y hay destellos. La inserta alumno.js (renderProyectosAlumno);
                  animación en Css/alumno-animaciones.css (sección "Mis proyectos vacío") e interacción en scripts/alumno-animaciones.js.
                  Textos y botones con los estilos .cv-* de la boleta vacía de calificaciones. -->
             <template id="tplProyectosVacio">
@@ -603,76 +597,97 @@
                 <div class="py-escena" aria-hidden="true">
                   <svg viewBox="0 0 360 240" fill="none">
                     <g class="py-capa" style="--p:6">
-                      <circle class="py-fondo" cx="180" cy="128" r="98" fill="#e8ecdf"/>
-                      <circle class="py-sol" cx="262" cy="60" r="15" fill="#f3dfae"/>
-                      <g class="py-nube n1" fill="#fff"><ellipse cx="94" cy="66" rx="18" ry="8"/><ellipse cx="106" cy="60" rx="12" ry="9"/></g>
-                      <g class="py-nube n2" fill="#fff"><ellipse cx="292" cy="104" rx="14" ry="6"/><ellipse cx="301" cy="99" rx="9" ry="7"/></g>
+                      <circle class="py-fondo" cx="180" cy="122" r="100" fill="#e8ecdf"/>
+                      <circle class="py-sol" cx="268" cy="44" r="14" fill="#f3dfae"/>
+                      <g class="py-nube n1" fill="#fff"><ellipse cx="92" cy="58" rx="18" ry="8"/><ellipse cx="104" cy="52" rx="12" ry="9"/></g>
+                      <g class="py-nube n2" fill="#fff"><ellipse cx="226" cy="64" rx="14" ry="6"/><ellipse cx="235" cy="59" rx="9" ry="7"/></g>
                     </g>
                     <g class="py-capa" style="--p:10">
-                      <ellipse cx="180" cy="200" rx="132" ry="12" fill="#d8e2cf"/>
-                      <g class="py-estaca e1"><path d="M118 202v-22" stroke="#8a6a2e" stroke-width="2.5" stroke-linecap="round"/><path class="py-banderin" d="M118 180l9 3-9 3z" fill="#b24b32"/></g>
-                      <g class="py-estaca e2"><path d="M242 202v-22" stroke="#8a6a2e" stroke-width="2.5" stroke-linecap="round"/><path class="py-banderin" d="M242 180l9 3-9 3z" fill="#b24b32"/></g>
-                      <path d="M118 196h124" stroke="#b24b32" stroke-opacity=".5" stroke-width="1.2" stroke-dasharray="3 3"/>
+                      <ellipse cx="180" cy="208" rx="150" ry="10" fill="#d8e2cf"/>
+                      <path d="M14 190h332" stroke="#8a6a2e" stroke-width="5" stroke-linecap="round"/>
+                      <path d="M42 192v14M318 192v14" stroke="#8a6a2e" stroke-width="4" stroke-linecap="round"/>
+                      <g fill="#cfd9c4"><ellipse cx="48" cy="186" rx="20" ry="2.5"/><ellipse cx="114" cy="186" rx="20" ry="2.5"/><ellipse cx="180" cy="186" rx="20" ry="2.5"/><ellipse cx="246" cy="186" rx="20" ry="2.5"/><ellipse cx="312" cy="186" rx="20" ry="2.5"/></g>
                     </g>
-                    <g class="py-capa" style="--p:14">
-                      <g class="py-casa">
-                        <path class="py-relleno" d="M140 136h80v58h-80z" fill="#f6f5ef"/>
-                        <path class="py-relleno" d="M132 138 180 100l48 38z" fill="#b24b32"/>
-                        <path class="py-plano" d="M132 138 180 100l48 38M140 138v56h80v-56" stroke="#234e40" stroke-width="2.5" stroke-dasharray="6 5" stroke-linecap="round" stroke-linejoin="round"/>
-                        <path class="py-trazo" pathLength="1" d="M132 138 180 100l48 38" stroke="#234e40" stroke-width="3" stroke-linejoin="round"/>
-                        <path class="py-trazo t2" pathLength="1" d="M140 138v56h80v-56" stroke="#234e40" stroke-width="3" stroke-linejoin="round"/>
-                        <rect class="py-ventana" x="148" y="148" width="16" height="14" rx="2" fill="#bfd6e8" stroke="#234e40" stroke-width="2"/>
-                        <rect class="py-ventana v2" x="196" y="148" width="16" height="14" rx="2" fill="#bfd6e8" stroke="#234e40" stroke-width="2"/>
-                        <rect class="py-puerta" x="172" y="166" width="16" height="28" rx="2" fill="#234e40"/>
-                        <g class="py-bandera"><path d="M180 100V80" stroke="#234e40" stroke-width="2" stroke-linecap="round"/><path d="M180 80l15 5-15 5z" fill="#c29540"/></g>
-                      </g>
-                    </g>
-                    <g class="py-capa" style="--p:22">
-                      <rect x="58" y="194" width="34" height="8" rx="2" fill="#8a6a2e"/>
-                      <rect x="69" y="52" width="12" height="142" stroke="#c29540" stroke-width="3"/>
-                      <path d="M70 190l10-12-10-12 10-12-10-12 10-12-10-12 10-12-10-12 10-12-10-12 10-12" stroke="#c29540" stroke-width="1.6" stroke-linejoin="round"/>
-                      <path d="M75 50V32M75 32 50 50M75 32l185 18" stroke="#c29540" stroke-width="1.6" stroke-linecap="round"/>
-                      <path d="M46 50h222" stroke="#c29540" stroke-width="4" stroke-linecap="round"/>
-                      <rect x="44" y="50" width="16" height="11" rx="1.5" fill="#53665e"/>
-                      <rect x="66" y="53" width="18" height="12" rx="2" fill="#234e40"/>
-                      <rect x="70" y="56" width="10" height="5" rx="1" fill="#bfd6e8"/>
-                      <rect x="246" y="51" width="12" height="5" rx="1" fill="#234e40"/>
-                      <g class="py-colgante">
-                        <path class="py-cable" d="M252 56v30" stroke="#203e35" stroke-width="1.5"/>
-                        <g class="py-carga">
-                          <path d="M252 86v4a3 3 0 1 1-3 3" stroke="#203e35" stroke-width="1.8" stroke-linecap="round"/>
-                          <rect x="240" y="96" width="24" height="12" rx="2" fill="#c46443"/>
-                          <path d="M240 102h24M252 96v6M246 102v6M258 102v6" stroke="#f3e2d6" stroke-width="1"/>
+                    <g class="py-capa py-tarjetas" style="--p:16">
+                      <!-- Casa -->
+                      <g transform="translate(18 120)"><g class="py-flota" style="--f:0s"><g class="py-tarjeta" style="--c:#b24b32; --d:0s">
+                        <rect class="py-marco" width="60" height="60" rx="12"/><rect class="py-tinte" width="60" height="60" rx="12"/>
+                        <g class="py-icono">
+                          <path d="M14 31 30 17l16 14" stroke="#b24b32" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                          <path d="M18 29v16h24V29" stroke="#234e40" stroke-width="2.5" stroke-linejoin="round"/>
+                          <rect x="27" y="35" width="7" height="10" rx="1.5" fill="#234e40"/>
                         </g>
-                      </g>
-                    </g>
-                    <g class="py-capa" style="--p:18">
-                      <g class="py-letrero">
-                        <path d="M302 200v-32" stroke="#8a6a2e" stroke-width="3" stroke-linecap="round"/>
-                        <rect x="278" y="148" width="48" height="22" rx="3" fill="#fff" stroke="#234e40" stroke-width="2"/>
-                        <text x="302" y="163" text-anchor="middle" font-family="DM Mono, monospace" font-size="9" font-weight="600" fill="#234e40">LOTE 1</text>
-                      </g>
+                        <g class="py-ok"><circle cx="54" cy="6" r="7"/><path d="M51 6l2 2 4-4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+                      </g></g></g>
+                      <!-- Carro solar -->
+                      <g transform="translate(84 102)"><g class="py-flota" style="--f:-.6s"><g class="py-tarjeta" style="--c:#3a6fa8; --d:.1s">
+                        <rect class="py-marco" width="60" height="60" rx="12"/><rect class="py-tinte" width="60" height="60" rx="12"/>
+                        <g class="py-icono">
+                          <circle cx="49" cy="11" r="3.5" fill="#f3c969"/>
+                          <path d="M20 22l3-8h14l3 8z" fill="#3a6fa8" stroke="#234e40" stroke-width="1.5" stroke-linejoin="round"/>
+                          <path d="M30 14v8M21.5 18h17" stroke="#bfd6e8" stroke-width="1"/>
+                          <path d="M30 22v4" stroke="#234e40" stroke-width="2"/>
+                          <path d="M9 40v-5l7-3 5-6h18l5 6 7 3v5z" fill="#fff" stroke="#234e40" stroke-width="2.5" stroke-linejoin="round"/>
+                          <circle cx="19" cy="41" r="4.5" fill="#234e40"/><circle cx="41" cy="41" r="4.5" fill="#234e40"/>
+                        </g>
+                        <g class="py-ok"><circle cx="54" cy="6" r="7"/><path d="M51 6l2 2 4-4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+                      </g></g></g>
+                      <!-- Puente -->
+                      <g transform="translate(150 94)"><g class="py-flota" style="--f:-1.2s"><g class="py-tarjeta" style="--c:#c29540; --d:.2s">
+                        <rect class="py-marco" width="60" height="60" rx="12"/><rect class="py-tinte" width="60" height="60" rx="12"/>
+                        <g class="py-icono">
+                          <path d="M12 36c6-16 30-16 36 0" stroke="#c29540" stroke-width="2.5"/>
+                          <path d="M20 36v-8M30 36v-11M40 36v-8" stroke="#c29540" stroke-width="1.8"/>
+                          <path d="M8 36h44" stroke="#234e40" stroke-width="3" stroke-linecap="round"/>
+                          <path d="M14 36v9M46 36v9" stroke="#234e40" stroke-width="3" stroke-linecap="round"/>
+                          <path d="M7 48c5-3 9 3 15 0s10-3 16 0 10 3 15 0" stroke="#7fb0d6" stroke-width="2" stroke-linecap="round"/>
+                        </g>
+                        <g class="py-ok"><circle cx="54" cy="6" r="7"/><path d="M51 6l2 2 4-4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+                      </g></g></g>
+                      <!-- Planta / invernadero -->
+                      <g transform="translate(216 102)"><g class="py-flota" style="--f:-1.8s"><g class="py-tarjeta" style="--c:#2f8f5b; --d:.3s">
+                        <rect class="py-marco" width="60" height="60" rx="12"/><rect class="py-tinte" width="60" height="60" rx="12"/>
+                        <g class="py-icono">
+                          <path d="M30 36V21" stroke="#234e40" stroke-width="2.5" stroke-linecap="round"/>
+                          <path d="M30 29c-9 0-12-6-12-9 7 0 12 4 12 9z" fill="#2f8f5b"/>
+                          <path d="M30 24c0-7 5-11 12-11 0 7-5 11-12 11z" fill="#5cc48c"/>
+                          <path d="M21 36h18l-3 12H24z" fill="#c46443" stroke="#234e40" stroke-width="2" stroke-linejoin="round"/>
+                        </g>
+                        <g class="py-ok"><circle cx="54" cy="6" r="7"/><path d="M51 6l2 2 4-4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+                      </g></g></g>
+                      <!-- Robot -->
+                      <g transform="translate(282 120)"><g class="py-flota" style="--f:-2.4s"><g class="py-tarjeta" style="--c:#7a5a96; --d:.4s">
+                        <rect class="py-marco" width="60" height="60" rx="12"/><rect class="py-tinte" width="60" height="60" rx="12"/>
+                        <g class="py-icono">
+                          <path d="M30 17v-5" stroke="#234e40" stroke-width="2" stroke-linecap="round"/><circle cx="30" cy="10" r="2.5" fill="#7a5a96"/>
+                          <rect x="16" y="17" width="28" height="22" rx="6" fill="#fff" stroke="#234e40" stroke-width="2.5"/>
+                          <circle cx="24" cy="27" r="3" fill="#7a5a96"/><circle cx="36" cy="27" r="3" fill="#7a5a96"/>
+                          <path d="M24 34h12" stroke="#234e40" stroke-width="2" stroke-linecap="round"/>
+                          <path d="M21 39v7M39 39v7" stroke="#234e40" stroke-width="2.5" stroke-linecap="round"/>
+                        </g>
+                        <g class="py-ok"><circle cx="54" cy="6" r="7"/><path d="M51 6l2 2 4-4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+                      </g></g></g>
                     </g>
                     <g class="py-capa" style="--p:30">
-                      <path class="py-destello d1" d="M108 116l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#c29540"/>
-                      <path class="py-destello d2" d="M300 26l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#3a6fa8"/>
-                      <path class="py-destello d3" d="M36 132l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#7a5a96"/>
-                      <path class="py-destello d4" d="M330 128l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill="#234e40"/>
+                      <path class="py-destello d1" d="M128 64l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#c29540"/>
+                      <path class="py-destello d2" d="M306 22l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#3a6fa8"/>
+                      <path class="py-destello d3" d="M40 92l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#7a5a96"/>
+                      <path class="py-destello d4" d="M330 90l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill="#234e40"/>
                     </g>
                   </svg>
                 </div>
-                <h3>Tu terreno está listo para construir</h3>
-                <p>Aún no estás inscrito en ningún proyecto. Elige uno del catálogo o pide a tu docente que te asigne a un curso.</p>
+                <h3>Tu mesa de proyectos está lista</h3>
+                <p>Aún no estás inscrito en ningún proyecto. Elige uno del catálogo (una casa, un carro solar y más) o pide a tu docente que te asigne a un curso.</p>
                 <ol class="cv-pasos">
                   <li><i class="ic ic-mapa" aria-hidden="true"></i> Explora el catálogo</li>
                   <li><i class="ic ic-check-circulo" aria-hidden="true"></i> Inscríbete</li>
-                  <li><i class="ic ic-casa" aria-hidden="true"></i> Construye tu casa en 3D</li>
+                  <li><i class="ic ic-obra" aria-hidden="true"></i> Construye tu proyecto en 3D</li>
                 </ol>
                 <div class="cv-acciones">
                   <a class="cv-btn" href="proyectos.html"><i class="ic ic-mapa" aria-hidden="true"></i> Explorar proyectos <span class="py-flecha" aria-hidden="true">→</span></a>
                   <a class="cv-btn sec" href="learn.html"><i class="ic ic-libro" aria-hidden="true"></i> Repasar lecciones</a>
                 </div>
-                <p class="cv-pista"><i class="ic ic-obra" aria-hidden="true"></i> Pasa el cursor por el terreno o tócalo</p>
+                <p class="cv-pista"><i class="ic ic-obra" aria-hidden="true"></i> Pasa el cursor por la mesa o tócala</p>
               </div>
             </template>
           </div>

@@ -91,7 +91,16 @@ test('B12 · alumno.html?tab=ajustes abre Ajustes directamente (así llegan los 
   await expect(page.locator('#nav-ajustes')).toHaveClass(/active/);
 });
 
-for (const pagina of ['learn.html', 'mis-calificaciones.html', 'cuestionario.html?proyecto=1']) {
+// learn.html y mis-calificaciones.html ya no tienen enlace «Ajustes» (se quitó a petición).
+for (const pagina of ['learn.html', 'mis-calificaciones.html']) {
+  test(`B12 · ${pagina} ya no muestra el enlace «Ajustes»`, async ({ page }) => {
+    await simular(page);
+    await page.goto('/' + pagina);
+    await expect(page.locator('a[href="alumno.html?tab=ajustes"]')).toHaveCount(0);
+  });
+}
+
+for (const pagina of ['cuestionario.html?proyecto=1']) {
   test(`B12 · desde ${pagina.split('?')[0]}: un clic en «Ajustes» lleva a la pestaña de ajustes`, async ({ page }) => {
     await simular(page);
     await page.goto('/' + pagina);

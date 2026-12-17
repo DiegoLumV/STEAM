@@ -270,6 +270,19 @@ html[data-tema="oscuro"] .ajm-boton--suave { color: var(--t-texto, #e7efea); }
 .ajm-msg--error { --ajm-msg-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l10 18H2L12 3z'/%3E%3Cpath d='M12 10v5'/%3E%3Cpath d='M12 18h.01'/%3E%3C/svg%3E"); }
 .ajm-fila.sacudir, .ajm-seccion.sacudir { animation: ajm-sacudir .4s ease; }
 
+/* Ancho de cada campo según lo que cabe en él (antes todos ocupaban el ancho completo del modal).
+   En pantallas angostas vuelven al 100 % (ver @media de abajo). */
+.ajm-fila[data-campo="Nombre"] .ajm-control { max-width: 400px; }
+.ajm-fila[data-campo="Edad"] .ajm-control { max-width: 130px; }
+.ajm-fila[data-campo="Genero"] .ajm-control { max-width: 280px; }
+.ajm-fila[data-campo="Carrera"] .ajm-control,
+.ajm-fila[data-campo="Carrera"] .ajm-otra { max-width: 420px; }
+.ajm-fila[data-campo="Email"] .ajm-control { max-width: 380px; }
+.ajm-control--pass { max-width: 340px; }
+@media (max-width: 520px) {
+  .ajm-fila .ajm-control, .ajm-fila .ajm-otra, .ajm-control--pass { max-width: none !important; }
+}
+
 /* Barra flotante «Guardar cambios»: sale desde abajo cuando hay cambios sin guardar (ajustes.js → actualizarBarra) */
 .ajm-modal { position: relative; }
 .ajm-modal.con-cambios .ajm-cuerpo { padding-bottom: 92px; }      /* que la barra no tape lo último del formulario */

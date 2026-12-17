@@ -120,6 +120,8 @@ function enlaceAviso(e) {
 
 /* ── NAVEGACIÓN ENTRE TABS ── */
 window.switchTab = function (tabId) {
+  // «Pendientes» se quitó del menú: lo que antes llevaba ahí (tarjeta de metas, «Ver mi progreso», buscador) va a «Mis proyectos».
+  if (tabId === 'tab-pendientes') tabId = 'tab-mis-proyectos';
   document.querySelectorAll('.dash-view').forEach(view => view.classList.remove('active'));
   const target = document.getElementById(tabId);
   if (target) target.classList.add('active');
@@ -140,7 +142,7 @@ document.querySelectorAll('.classroom-sidebar .nav-item-btn[data-tab]').forEach(
   });
 });
 
-// alumno.html?tab=ajustes abre Ajustes directamente (enlace «Ajustes» de learn, mis-calificaciones y cuestionario)
+// alumno.html?tab=ajustes abre Ajustes directamente (enlace «Ajustes» de cuestionario)
 if (new URLSearchParams(location.search).get('tab') === 'ajustes') window.switchTab('tab-ajustes');
 // El logo del menú lleva al mismo lugar que «Inicio» (antes llevaba a la portada pública, index.html)
 document.getElementById('logoInicio')?.addEventListener('click', e => {

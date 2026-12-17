@@ -1,0 +1,2 @@
+:HL["/simuladores/dron/_next/static/chunks/0w-oo0e9plpr9.css","style"]
+0:{"tree":{"name":"","param":null,"prefetchHints":4176,"slots":{"children":{"name":"__PAGE__","param":null,"prefetchHints":4256,"slots":null}}},"staleTime":300,"buildId":"VQMEbuj8eZWvp3OEwmt3S"}

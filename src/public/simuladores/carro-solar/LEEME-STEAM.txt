@@ -1,0 +1,16 @@
+Carro Solar STEAM (vitrina) — simulador del equipo de Angel Alexander Muñoz Rios (repositorio Angel-Alex18/Carro_solar, v2.0.0).
+
+Qué es esta carpeta
+- Es la COMPILACIÓN (dist) del simulador, hecha aparte con su propio Vite 8 y Babylon 9.32.1 (no usa node_modules de STEAM).
+- Se compiló solo index.html (sin sus páginas de demostración sesion.html/catalogo.html).
+- vitrina-steam.js (agregado por STEAM): hace que el simulador use su modo «sin servidor».
+- catalogo.html (agregado por STEAM): sus botones «← Catálogo» y «Mi panel» regresan a /proyectos.html.
+
+Limitaciones (opción «vitrina»)
+- No guarda en la base de STEAM, no hay entrega ni calificación ni vista del maestro; el avance queda en el navegador.
+- Para integrarlo de verdad hay que implementar globalThis.STEAM.puerto (ver docs/INTEGRACION_STEAM.md del proyecto original).
+
+Cómo actualizarlo
+- En una copia del repositorio original: npm ci --ignore-scripts y compilar solo index.html con base "./".
+- Reemplazar el contenido de esta carpeta y volver a agregar vitrina-steam.js, catalogo.html y la línea
+  <script src="./vitrina-steam.js"></script> en index.html, antes del script del simulador.

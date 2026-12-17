@@ -1,0 +1,14 @@
+Simulador de Drones (vitrina dentro de STEAM)
+=============================================
+Origen: proyecto Next.js «proyecto-STEAM-main» (Babylon.js 9.27, Havok).
+Esta carpeta es la exportación estática (next build con output "export" y
+basePath "/simuladores/dron"); no se edita a mano: se vuelve a generar desde el original.
+
+Cambios hechos solo en la copia que se compiló (el original no se tocó):
+- next.config.js: output "export", basePath "/simuladores/dron", images.unoptimized.
+- Rutas absolutas ajustadas: /scene/, /lecciones.json, /objectives.json, /rubrics.json.
+- Se quitaron sus rutas de servidor (src/app/api) y la fuente de Google (sin red al compilar).
+- vitrina-steam.js: corta /api/progress, /api/events y /api/flight-log; el progreso
+  queda solo en este navegador (localStorage), como respaldo que ya traía el simulador.
+
+Entrada en el catálogo (tabla proyectos): url_simulador = /simuladores/dron/index.html

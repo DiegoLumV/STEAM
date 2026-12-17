@@ -160,7 +160,7 @@ function sigueAlPuntero(tarjeta, inclinar) {
 /* ── 5. Tarjetas de números: al hacer clic (o Enter) llevan a la sección donde está el detalle ── */
 const DESTINOS = {
   statAlumnoProyectos: 'tab-mis-proyectos',
-  statAlumnoObjetivos: 'tab-pendientes',
+  statAlumnoObjetivos: 'tab-mis-proyectos',   // antes «Pendientes», que se quitó del menú
   statAlumnoEstadoExamen: 'tab-calificaciones',
   statAlumnoCalif: 'tab-calificaciones',
 };

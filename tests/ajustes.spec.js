@@ -1,6 +1,7 @@
 // Ajustes de la cuenta (navegador) · alumno, maestro y admin comparten el mismo modal «Ajustes de cuenta» (scripts/ajustes.js):
 //   · se abre desde la barra lateral y tiene tres secciones: Datos personales, Cuenta (correo y contraseña) y Foto de perfil
-//   · cada campo se guarda con su propio botón (no hay «Guardar todo»)
+//   · no hay un botón por campo: al cambiar algo aparece la barra flotante «Guardar cambios», que guarda todo junto
+//     (si un campo está mal no se manda nada); la foto se guarda al momento, como antes
 //   · el nombre y la foto se reflejan al instante en la barra lateral y en la superior, sin recargar
 //   · una contraseña actual incorrecta NO cierra la sesión (el servidor responde 400, nunca 401)
 //   · la foto se achica a 200×200 en el navegador y no se acepta un archivo de más de 1 MB
@@ -107,6 +108,8 @@ async function pngBuffer(page, ancho = 400, alto = 300) {
   return Buffer.from(url.split(',')[1], 'base64');
 }
 const mensaje = (page, id) => page.locator(`#${id}`);
+const barra = page => page.locator('#ajmBarra');
+const guardarCambios = page => page.locator('#ajmGuardarCambios').click();
 
 /* ═════════════ A1–A3 · el modal existe en los tres roles ═════════════ */
 
@@ -122,9 +125,15 @@ for (const [clave, rol, id] of [['A1', 'alumno', 'alumno'], ['A2', 'maestro', 'm
     // se rellena con lo que el servidor tiene
     await expect(page.locator('#ajmNombre')).toHaveValue('Prueba Usuario');
     await expect(page.locator('#ajmEmail')).toHaveValue('prueba@example.test');
-    // cada campo guarda por separado
-    for (const b of ['ajmGuardarNombre', 'ajmGuardarEmail', 'ajmGuardarPass', 'ajmSubirFoto']) await expect(page.locator(`#${b}`)).toBeVisible();
-    await expect(modal.getByRole('button', { name: /guardar todo/i })).toHaveCount(0);
+    // ya no hay botón por campo; la barra «Guardar cambios» solo aparece cuando algo cambió
+    for (const b of ['ajmGuardarNombre', 'ajmGuardarEmail', 'ajmGuardarPass']) await expect(page.locator(`#${b}`)).toHaveCount(0);
+    await expect(page.locator('#ajmSubirFoto')).toBeVisible();
+    await expect(barra(page)).not.toHaveClass(/visible/);
+    await page.locator('#ajmNombre').fill('Otro Nombre');
+    await expect(barra(page)).toHaveClass(/visible/);
+    await expect(page.locator('#ajmBarraTxt')).toContainText('1 cambio');
+    await page.locator('#ajmNombre').fill('Prueba Usuario');           // volver al valor original quita el cambio
+    await expect(barra(page)).not.toHaveClass(/visible/);
     // el consentimiento para compartir datos es solo del alumno
     await expect(page.locator('#ajmConsentimiento')).toHaveCount(rol === 'alumno' ? 1 : 0);
     expect(ctx.errores).toEqual([]);
@@ -144,15 +153,15 @@ test('A3b · el modal se cierra con la X y con Esc, y el foco vuelve al botón q
   await expect(page.locator('#btnAjustesCuenta')).toBeFocused();
 });
 
-/* ═════════════ A4 · datos personales: un botón por campo ═════════════ */
+/* ═════════════ A4 · datos personales: un solo «Guardar cambios» ═════════════ */
 
 for (const rol of ['alumno', 'maestro', 'admin']) {
   test(`A4 · ${rol}: guardar el nombre manda SOLO el nombre y barra lateral, barra superior y token se ponen al día sin recargar`, async ({ page }) => {
     const ctx = await abrirPagina(page, rol);
     await abrirModal(page);
     await page.locator('#ajmNombre').fill('  Ana María Núñez  ');
-    await page.locator('#ajmGuardarNombre').click();
-    await expect(mensaje(page, 'ajmMsgNombre')).toContainText('Nombre guardado');
+    await guardarCambios(page);
+    await expect(page.locator('#ajmBarraTxt')).toContainText('Cambios guardados');
     expect(ctx.me).toEqual([{ nombre_completo: 'Ana María Núñez' }]);
     await expect(page.locator('.sidebar-footer .user-name-text, .sidebar-footer .user-details strong').first()).toHaveText('Ana María Núñez');
     await expect(page.locator('#topbarUserName')).toHaveText('Ana María Núñez');
@@ -163,36 +172,52 @@ for (const rol of ['alumno', 'maestro', 'admin']) {
   });
 }
 
-test('A4b · un nombre vacío no se manda; edad, género, carrera y consentimiento (alumno) se guardan cada uno por separado', async ({ page }) => {
+test('A4b · un nombre vacío o una edad fuera de rango no se mandan; edad, género, carrera y consentimiento (alumno) se guardan juntos', async ({ page }) => {
   const ctx = await abrirPagina(page, 'alumno');
   await abrirModal(page);
   await page.locator('#ajmNombre').fill('   ');
-  await page.locator('#ajmGuardarNombre').click();
+  await guardarCambios(page);
   await expect(mensaje(page, 'ajmMsgNombre')).toContainText('Escribe tu nombre');
   expect(ctx.me).toEqual([]);
+  await page.locator('#ajmNombre').fill('Prueba Usuario');
 
   await page.locator('#ajmEdad').fill('4');
-  await page.locator('#ajmGuardarEdad').click();
+  await guardarCambios(page);
   await expect(mensaje(page, 'ajmMsgEdad')).toContainText('entre 5 y 120');
   expect(ctx.me).toEqual([]);
+
   await page.locator('#ajmEdad').fill('20');
-  await page.locator('#ajmGuardarEdad').click();
-  await expect(mensaje(page, 'ajmMsgEdad')).toContainText('Edad guardada');
-
   await page.locator('#ajmGenero').fill('No binario');
-  await page.locator('#ajmGuardarGenero').click();
-  await expect(mensaje(page, 'ajmMsgGenero')).toContainText('Género guardado');
-
   await page.locator('#ajmCarrera').selectOption('otra');
   await page.locator('#ajmCarreraOtra').fill('Arquitectura');
-  await page.locator('#ajmGuardarCarrera').click();
-  await expect(mensaje(page, 'ajmMsgCarrera')).toContainText('Carrera guardada');
-
   await page.locator('#ajmConsentimiento').check();
-  await page.locator('#ajmGuardarConsentimiento').click();
-  await expect(mensaje(page, 'ajmMsgConsentimiento')).toContainText('guardad');
+  await expect(page.locator('#ajmBarraTxt')).toContainText('4 cambios');
+  await guardarCambios(page);
+  await expect(page.locator('#ajmBarraTxt')).toContainText('Cambios guardados');
 
-  expect(ctx.me).toEqual([{ edad: 20 }, { genero: 'No binario' }, { carrera: 'Arquitectura' }, { autoriza_compartir_datos: true }]);
+  expect(ctx.me).toEqual([{ edad: 20, genero: 'No binario', carrera: 'Arquitectura', autoriza_compartir_datos: true }]);
+});
+
+test('A4c · si un campo está mal no se manda NADA, aunque otros estén bien', async ({ page }) => {
+  const ctx = await abrirPagina(page, 'maestro');
+  await abrirModal(page);
+  await page.locator('#ajmNombre').fill('');
+  await page.locator('#ajmEmail').fill('nuevo@example.test');
+  await expect(page.locator('#ajmBarraTxt')).toContainText('2 cambios');
+  await guardarCambios(page);
+  await expect(mensaje(page, 'ajmMsgNombre')).toContainText('Escribe tu nombre');
+  await expect(page.locator('#ajmBarraTxt')).toContainText('Revisa el campo marcado');
+  expect(ctx.me).toEqual([]);
+  expect(ctx.email).toEqual([]);
+});
+
+test('A4d · Enter dentro de un campo guarda los cambios (igual que el botón)', async ({ page }) => {
+  const ctx = await abrirPagina(page, 'admin');
+  await abrirModal(page);
+  await page.locator('#ajmNombre').fill('Ana Admin');
+  await page.locator('#ajmNombre').press('Enter');
+  await expect(page.locator('#ajmBarraTxt')).toContainText('Cambios guardados');
+  expect(ctx.me).toEqual([{ nombre_completo: 'Ana Admin' }]);
 });
 
 /* ═════════════ A5–A7 · correo ═════════════ */
@@ -201,8 +226,8 @@ test('A5 · cambiar el correo manda el correo nuevo, avisa «Correo actualizado�
   const ctx = await abrirPagina(page, 'maestro');
   await abrirModal(page);
   await page.locator('#ajmEmail').fill('  Nuevo.Correo@Example.test ');
-  await page.locator('#ajmGuardarEmail').click();
-  await expect(mensaje(page, 'ajmMsgEmail')).toContainText('Correo actualizado');
+  await guardarCambios(page);
+  await expect(page.locator('#ajmBarraTxt')).toContainText('Cambios guardados');
   expect(ctx.email).toEqual([{ nuevo_email: 'Nuevo.Correo@Example.test' }]);
   expect(emailDelToken(await page.evaluate(() => localStorage.getItem('token')))).toBe('Nuevo.Correo@Example.test');
   await expect(page).toHaveURL(/maestro\.html/);                // no se cerró la sesión
@@ -213,7 +238,7 @@ test('A6 · un correo que ya usa otra persona muestra el aviso del servidor y no
   const antes = await page.evaluate(() => localStorage.getItem('token'));
   await abrirModal(page);
   await page.locator('#ajmEmail').fill('ocupado@example.test');
-  await page.locator('#ajmGuardarEmail').click();
+  await guardarCambios(page);
   await expect(mensaje(page, 'ajmMsgEmail')).toContainText('Email ya registrado');
   expect(ctx.email.length).toBe(1);
   expect(await page.evaluate(() => localStorage.getItem('token'))).toBe(antes);
@@ -225,12 +250,11 @@ test('A7 · un correo sin formato válido, vacío o igual al actual NO se manda 
   await abrirModal(page);
   for (const malo of ['abc', 'a@b', 'a b@c.com', '']) {
     await page.locator('#ajmEmail').fill(malo);
-    await page.locator('#ajmGuardarEmail').click();
+    await guardarCambios(page);
     await expect(mensaje(page, 'ajmMsgEmail')).toContainText(/correo/i);
   }
-  await page.locator('#ajmEmail').fill('prueba@example.test');     // el mismo que ya tiene
-  await page.locator('#ajmGuardarEmail').click();
-  await expect(mensaje(page, 'ajmMsgEmail')).toContainText('ya es tu correo');
+  await page.locator('#ajmEmail').fill('prueba@example.test');     // el mismo que ya tiene: no cuenta como cambio
+  await expect(barra(page)).not.toHaveClass(/visible/);
   expect(ctx.email).toEqual([]);
 });
 
@@ -242,8 +266,8 @@ test('A8 · cambiar la contraseña con la actual correcta → «Contraseña actu
   await page.locator('#ajmPassActual').fill(CLAVE_ACTUAL);
   await page.locator('#ajmPassNueva').fill('Otra-clave-99');
   await page.locator('#ajmPassConfirmar').fill('Otra-clave-99');
-  await page.locator('#ajmGuardarPass').click();
-  await expect(mensaje(page, 'ajmMsgPass')).toContainText('Contraseña actualizada');
+  await guardarCambios(page);
+  await expect(page.locator('#ajmBarraTxt')).toContainText('Cambios guardados');
   expect(ctx.password).toEqual([{ password_actual: CLAVE_ACTUAL, password_nuevo: 'Otra-clave-99' }]);
   for (const id of ['ajmPassActual', 'ajmPassNueva', 'ajmPassConfirmar']) await expect(page.locator(`#${id}`)).toHaveValue('');
 });
@@ -255,7 +279,7 @@ test('A9 · contraseña actual incorrecta → «Contraseña actual incorrecta» 
   await page.locator('#ajmPassActual').fill('incorrecta-123');
   await page.locator('#ajmPassNueva').fill('Otra-clave-99');
   await page.locator('#ajmPassConfirmar').fill('Otra-clave-99');
-  await page.locator('#ajmGuardarPass').click();
+  await guardarCambios(page);
   await expect(mensaje(page, 'ajmMsgPass')).toContainText('Contraseña actual incorrecta');
   expect(ctx.password.length).toBe(1);
   expect(await page.evaluate(() => localStorage.getItem('token'))).toBe(antes);
@@ -270,7 +294,7 @@ test('A9b · faltan campos, la nueva es corta, no coincide o es igual a la actua
     await page.locator('#ajmPassActual').fill(actual);
     await page.locator('#ajmPassNueva').fill(nueva);
     await page.locator('#ajmPassConfirmar').fill(conf);
-    await page.locator('#ajmGuardarPass').click();
+    await guardarCambios(page);
     await expect(mensaje(page, 'ajmMsgPass')).toContainText(texto);
   };
   await probar('', 'Otra-clave-99', 'Otra-clave-99', 'contraseña actual');

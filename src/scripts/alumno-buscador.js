@@ -1,6 +1,6 @@
 // Panel del alumno: buscador superior con resultados al instante, tolerante a acentos y errores de escritura
 // (la misma idea que el del Panel Administrativo, scripts/panel-buscador.js).
-// Busca secciones y páginas, tus proyectos, metas pendientes, calificaciones, actividad y las lecciones del curso.
+// Busca secciones y páginas, tus proyectos, calificaciones, actividad y las lecciones del curso («Pendientes» se quitó del panel).
 // No pide datos nuevos al servidor: lee lo que alumno.js ya pintó en la página, y los módulos y lecciones
 // directamente de learn.html (así siempre coinciden con esa página). Al elegir un resultado usa window.switchTab
 // (de alumno.js) y resalta lo encontrado, o abre la página. Estilos en Css/alumno-animaciones.css (sección "Buscador").
@@ -16,9 +16,9 @@ const textoDe = (el, selector) => limpiar(el.querySelector(selector)?.textConten
 const SECCIONES = [
   { titulo: 'Inicio', sub: 'Resumen de tu avance', claves: 'inicio resumen panel principal tablero graficas', icono: 'seccion', accion: () => ir('tab-inicio') },
   { titulo: 'Mis proyectos', sub: 'Proyectos en los que estás inscrito', claves: 'mis proyectos cursos inscrito inscripcion', icono: 'seccion', accion: () => ir('tab-mis-proyectos') },
-  { titulo: 'Pendientes', sub: 'Metas para la entrega final', claves: 'pendientes metas objetivos tareas requisitos muros puertas ventanas', icono: 'seccion', accion: () => ir('tab-pendientes') },
   { titulo: 'Mis calificaciones', sub: 'Notas y actividad reciente', claves: 'calificaciones notas boleta resultados historial actividad evaluacion', icono: 'seccion', accion: () => ir('tab-calificaciones') },
   { titulo: 'Mi perfil', sub: 'Tus datos en la plataforma', claves: 'perfil cuenta correo carrera datos privacidad', icono: 'seccion', accion: () => ir('tab-perfil') },
+  { titulo: 'Ajustes', sub: 'Tu cuenta, contraseña, foto y preferencias', claves: 'ajustes configuracion configurar preferencias opciones cuenta contrasena password clave foto avatar nombre edad genero carrera correo', icono: 'seccion', accion: () => ir('tab-ajustes') },
   { titulo: 'Abrir Simulador 3D', sub: 'Construye y entrega tu casa', claves: 'simulador 3d construir casa examen obra entrega', icono: 'pagina', accion: () => abrir('sandbox.html') },
   { titulo: 'Ir a Lecciones', sub: 'Módulos del curso', claves: 'lecciones curso modulos aprender estudiar clases', icono: 'pagina', accion: () => abrir('learn.html') },
   { titulo: 'Explorar proyectos', sub: 'Catálogo de proyectos STEAM', claves: 'explorar catalogo inscribirme nuevos proyectos retos', icono: 'seccion', accion: () => ir('tab-explorar') },
@@ -54,16 +54,6 @@ function deLaPagina() {
       sub: [textoDe(tarjeta, '.course-status-badge'), avance && `Avance ${avance}`].filter(Boolean).join(' · '),
       textos: [titulo, textoDe(tarjeta, '.course-desc')],
       accion: () => verEn('tab-mis-proyectos', tarjeta, 'tarjeta-destacada'),
-    });
-  });
-  document.querySelectorAll('#objetivosListaContainer .mt-meta').forEach((meta) => {
-    const titulo = textoDe(meta, '.mt-titulo');
-    if (!titulo) return;
-    items.push({
-      grupo: 'Pendientes', titulo, icono: 'pendiente',
-      sub: [textoDe(meta, '.mt-estado'), textoDe(meta, '.mt-pie span')].filter(Boolean).join(' · '),
-      textos: [titulo, textoDe(meta, '.mt-texto')],
-      accion: () => verEn('tab-pendientes', meta, 'tarjeta-destacada'),
     });
   });
   document.querySelectorAll('#calificacionesTableBody .cf-item').forEach((item) => {
@@ -126,7 +116,7 @@ function cargarLecciones() {
 }
 
 /* ── Búsqueda ── */
-const LIMITE_POR_GRUPO = { 'Secciones y páginas': 4, 'Mis proyectos': 4, Pendientes: 3, Lecciones: 5, Calificaciones: 3, Actividad: 3 };
+const LIMITE_POR_GRUPO = { 'Secciones y páginas': 4, 'Mis proyectos': 4, Lecciones: 5, Calificaciones: 3, Actividad: 3 };
 
 function buscar(consultaOriginal) {
   const consulta = normalizar(consultaOriginal);
