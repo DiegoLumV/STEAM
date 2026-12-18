@@ -1433,7 +1433,7 @@ body.day-mode::after {
 #color-picker-popup {
   position: fixed;
   bottom: 90px;
-  left: 172px;
+  left: 192px;                      /* 18 dic: antes 172 px; el catálogo mide 14 + 172 = 186 px de ancho y el popup le tapaba el borde derecho */
   background: rgba(5, 12, 40, .97);
   border: 1px solid rgba(80, 150, 255, .40);
   border-radius: 14px;
@@ -4023,4 +4023,143 @@ body:has(#measure-panel) #aviso-colocacion {
 #cmat-aviso:not(:empty)::before {
   -webkit-mask-image: var(--ic-gota);
   mask-image: var(--ic-gota);
+}
+
+/* ── Vistas de cámara (18 dic) ──
+   Barra flotante abajo al centro, encima de #tip (que mide hasta ~3 líneas). Ahí no hay otros paneles: el selector de color vive abajo a la
+   izquierda (left 172–392 px), el aviso de colocación y los botones de guardar/reiniciar abajo a la derecha. */
+#cam-dock {
+  position: fixed;
+  bottom: 100px;
+  left: calc(50% + 4px);         /* a 1280 px: entre el selector de color (left 192 + 220 de ancho = 412 px) y el aviso de colocación (empieza en ~875 px) */
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 7px;
+  max-width: calc(100vw - 460px);
+  flex-wrap: wrap;
+  justify-content: center;
+  background: rgba(4, 10, 30, .82);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(50, 110, 255, .28);
+  border-radius: 14px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .4);
+}
+
+#cam-dock .cam-ico {
+  display: inline-flex;
+  color: rgba(155, 195, 255, .75);
+  margin-right: 2px;
+}
+
+#cam-dock .cam-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 3px;
+  background: rgba(100, 160, 255, .25);
+}
+
+#cam-dock button {
+  padding: 5px 7px;
+  background: rgba(10, 22, 60, .8);
+  color: #7aacff;
+  border: 1px solid rgba(50, 110, 220, .35);
+  border-radius: 14px;
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: .04em;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s;
+}
+
+#cam-dock button:hover,
+#cam-dock button:focus-visible {
+  background: rgba(30, 70, 160, .7);
+  border-color: rgba(100, 160, 255, .7);
+  color: #cfe0ff;
+  outline: none;
+}
+
+/* Tamaño de puertas y ventanas (18 dic): sección extra del popup de color, solo para piezas sueltas de ese tipo */
+#tamano-vano {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(80, 150, 255, .28);
+}
+
+#tamano-vano .tv-titulo {
+  color: rgba(140, 200, 255, .9);
+  font-size: 11px;
+  letter-spacing: .10em;
+  text-transform: uppercase;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+#tamano-vano .tv-fila {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: rgba(190, 215, 255, .9);
+  font-size: 12px;
+}
+
+#tamano-vano .tv-fila label {
+  width: 36px;
+  flex: none;
+}
+
+#tamano-vano input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  accent-color: #5b9bff;
+  cursor: pointer;
+}
+
+#tamano-vano input[type="number"] {
+  width: 56px;
+  flex: none;
+  padding: 3px 4px;
+  background: rgba(10, 22, 60, .85);
+  color: #cfe0ff;
+  border: 1px solid rgba(80, 150, 255, .4);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 12px;
+  text-align: right;
+}
+
+#tamano-vano .tv-u {
+  flex: none;
+  color: rgba(140, 190, 255, .7);
+}
+
+#tamano-vano .tv-reset {
+  width: 100%;
+  margin-top: 10px;
+  padding: 5px 8px;
+  background: rgba(10, 22, 60, .8);
+  color: #7aacff;
+  border: 1px solid rgba(50, 110, 220, .35);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: .04em;
+  cursor: pointer;
+}
+
+#tamano-vano .tv-reset:hover:not(:disabled),
+#tamano-vano .tv-reset:focus-visible {
+  background: rgba(30, 70, 160, .7);
+  border-color: rgba(100, 160, 255, .7);
+  color: #cfe0ff;
+  outline: none;
+}
+
+#tamano-vano .tv-reset:disabled {
+  opacity: .45;
+  cursor: default;
 }

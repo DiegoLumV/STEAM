@@ -839,8 +839,13 @@ function configurarCamaraLibre() {
   // El objetivo no baja del nivel del terreno, así la cámara nunca queda bajo el suelo.
   scene.registerBeforeRender(() => {
     if (camera.target.y < 0) camera.target.y = 0;
+    // El zoom hacia el puntero también mueve el objetivo: se mantiene dentro del mismo radio que el desplazamiento con botón central.
+    const t = camera.target;
+    const d = Math.hypot(t.x, t.z);
+    if (d > CAMARA_F1.desplazamientoMaximo) { const k = CAMARA_F1.desplazamientoMaximo / d; t.x *= k; t.z *= k; }
   });
   crearBotonRayosX();
+  iniciarVistasCamara();
 }
 
 function sincronizarColisionesCamara() {
@@ -880,6 +885,164 @@ function crearBotonRayosX() {
   btn.addEventListener('click', toggleRayosX);
   ref.insertAdjacentElement('afterend', btn);
   actualizarBotonRayosX();
+}
+
+// ── Vistas de cámara (18 dic): enfocar una pieza, ver toda la casa y vistas fijas ──────────────────────────
+// Antes el zoom de la rueda iba siempre al centro de la órbita: al acercarse, la pieza salía de la vista. Ahora la rueda
+// acerca hacia el puntero (zoomToMouseLocation) y hay atajos para llevar la cámara a una pieza o a una vista fija.
+// Solo mueve la cámara: no toca piezas, guardado ni cálculos.
+let animCamara = null; // { t0, ms, desde, hasta, dAlpha } mientras la cámara viaja a una vista; null si no hay viaje
+
+const VISTAS_CAMARA = Object.freeze({
+  planta: { etiqueta: 'Planta', corta: 'Planta', tecla: '1', alpha: -Math.PI / 2, beta: 0.18, titulo: 'Vista desde arriba' },
+  frente: { etiqueta: 'Frente', corta: 'Frente', tecla: '2', alpha: -Math.PI / 2, beta: 1.25, titulo: 'Vista de frente' },
+  atras: { etiqueta: 'Atrás', corta: 'Atrás', tecla: '3', alpha: Math.PI / 2, beta: 1.25, titulo: 'Vista por detrás' },
+  izquierda: { etiqueta: 'Izquierda', corta: 'Izq.', tecla: '4', alpha: Math.PI, beta: 1.25, titulo: 'Vista desde la izquierda' },
+  derecha: { etiqueta: 'Derecha', corta: 'Der.', tecla: '5', alpha: 0, beta: 1.25, titulo: 'Vista desde la derecha' },
+  isometrica: { etiqueta: 'Isométrica', corta: '3D', tecla: '6', alpha: -Math.PI / 4, beta: 1.0, titulo: 'Vista en perspectiva desde una esquina' },
+});
+
+// Caja que envuelve a los nodos dados ({min, max}) o null si no tienen mallas.
+function cajaDeNodos(nodos) {
+  let min = null, max = null;
+  nodos.forEach(n => {
+    if (!n) return;
+    const b = n.getHierarchyBoundingVectors(true);
+    if (![b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].every(Number.isFinite)) return;
+    min = min ? Vector3.Minimize(min, b.min) : b.min.clone();
+    max = max ? Vector3.Maximize(max, b.max) : b.max.clone();
+  });
+  return min ? { min, max } : null;
+}
+
+// Distancia de cámara a la que la caja cabe entera en pantalla (esfera que la envuelve), dentro de los límites de la cámara.
+function distanciaParaCaja(caja, margen) {
+  const r = Vector3.Distance(caja.min, caja.max) / 2;
+  const d = (r / Math.sin((camera.fov || 0.8) / 2)) * margen;
+  return Math.min(camera.upperRadiusLimit || 60, Math.max(camera.lowerRadiusLimit + 1.3, d));
+}
+
+// Lleva la cámara a la pose dada con una transición corta. Cualquier gesto del usuario la cancela (ver iniciarVistasCamara).
+function viajarCamara({ alpha, beta, radius, target }, ms = 520) {
+  if (!camera) return;
+  camera.inertialAlphaOffset = 0; camera.inertialBetaOffset = 0; camera.inertialRadiusOffset = 0;
+  camera.inertialPanningX = 0; camera.inertialPanningY = 0;
+  const desde = { alpha: camera.alpha, beta: camera.beta, radius: camera.radius, x: camera.target.x, y: camera.target.y, z: camera.target.z };
+  const lim = (v, a, b) => Math.min(b, Math.max(a, v));
+  const hasta = {
+    alpha: alpha ?? desde.alpha,
+    beta: lim(beta ?? desde.beta, camera.lowerBetaLimit, camera.upperBetaLimit),
+    radius: lim(radius ?? desde.radius, camera.lowerRadiusLimit, camera.upperRadiusLimit),
+    x: target ? target.x : desde.x,
+    y: target ? Math.max(0, target.y) : desde.y,
+    z: target ? target.z : desde.z,
+  };
+  const dAlpha = Math.atan2(Math.sin(hasta.alpha - desde.alpha), Math.cos(hasta.alpha - desde.alpha)); // por el camino corto
+  animCamara = { t0: performance.now(), ms, desde, hasta, dAlpha };
+}
+
+function avanzarViajeCamara() {
+  if (!animCamara || !camera) return;
+  const a = animCamara;
+  const k = Math.min(1, (performance.now() - a.t0) / a.ms);
+  const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; // suave al salir y al llegar
+  camera.alpha = a.desde.alpha + a.dAlpha * e;
+  camera.beta = a.desde.beta + (a.hasta.beta - a.desde.beta) * e;
+  camera.radius = a.desde.radius + (a.hasta.radius - a.desde.radius) * e;
+  camera.target.set(a.desde.x + (a.hasta.x - a.desde.x) * e, a.desde.y + (a.hasta.y - a.desde.y) * e, a.desde.z + (a.hasta.z - a.desde.z) * e);
+  if (k >= 1) animCamara = null;
+}
+
+// Acerca la cámara a una pieza (la seleccionada por defecto) sin cambiar desde dónde se mira.
+function enfocarSeleccion(nodo = selectedMesh) {
+  const caja = cajaDeNodos([nodo]);
+  if (!caja) {
+    setTip(icono('info') + ' Selecciona una pieza para enfocarla (clic sobre ella o en la lista «Colocados»).');
+    return false;
+  }
+  viajarCamara({ target: caja.min.add(caja.max).scale(0.5), radius: distanciaParaCaja(caja, 1.05) });
+  return true;
+}
+
+// Encuadra todo lo construido; sin piezas vuelve a la vista inicial.
+function verTodo() {
+  const caja = cajaDeNodos(objList.map(o => o.node));
+  if (!caja) { viajarCamara({ alpha: -Math.PI / 2, beta: 0.95, radius: 30, target: Vector3.Zero() }); return; }
+  viajarCamara({ target: caja.min.add(caja.max).scale(0.5), radius: distanciaParaCaja(caja, 0.9) });
+}
+
+// Vista fija. Si hay una pieza seleccionada la vista se centra en ella; si no, en toda la casa.
+function vistaCamara(nombre) {
+  const v = VISTAS_CAMARA[nombre];
+  if (!v) return;
+  const caja = cajaDeNodos(selectedMesh ? [selectedMesh] : objList.map(o => o.node));
+  const pose = { alpha: v.alpha, beta: v.beta };
+  if (caja) {
+    pose.target = caja.min.add(caja.max).scale(0.5);
+    pose.radius = selectedMesh ? Math.max(6, distanciaParaCaja(caja, 1.5)) : distanciaParaCaja(caja, 0.9);
+  } else {
+    pose.target = Vector3.Zero();
+    pose.radius = 30;
+  }
+  viajarCamara(pose);
+}
+
+function iniciarVistasCamara() {
+  if (document.getElementById('cam-dock')) return;
+  scene.registerBeforeRender(avanzarViajeCamara);
+  camera.zoomToMouseLocation = true; // la rueda acerca hacia el puntero (el objetivo de la órbita se desplaza con él)
+
+  // Un gesto del usuario (clic, rueda o flechas) cancela el viaje para no pelear con él.
+  const cancelar = () => { animCamara = null; };
+  canvas.addEventListener('pointerdown', cancelar);
+  canvas.addEventListener('wheel', cancelar, { passive: true });
+  window.addEventListener('keydown', e => { if (e.code.startsWith('Arrow')) cancelar(); });
+
+  // Doble clic sobre una pieza: la enfoca (el primer clic ya la seleccionó). No en «Quitar bloques» (cada clic quita un bloque).
+  canvas.addEventListener('dblclick', () => {
+    if (quitarBloquesNodo || !selectedMesh) return;
+    const hit = scene.pick(scene.pointerX, scene.pointerY);
+    let nodo = hit?.pickedMesh;
+    while (nodo && !nodo.userData?.type) nodo = nodo.parent;
+    if (nodo && nodo === selectedMesh) enfocarSeleccion(nodo);
+  });
+
+  // Barra de cámaras (se crea desde aquí para no tocar sandbox.html; el estilo está en casa.css).
+  const botones = [
+    ['enfocar', 'Enfocar', 'Acerca la cámara a la pieza seleccionada (tecla C, o doble clic sobre la pieza o en la lista «Colocados»)'],
+    ['todo', 'Ver todo', 'Encuadra todo lo construido (tecla 0)'],
+    null,
+    ...Object.entries(VISTAS_CAMARA).map(([id, v]) => [id, v.corta, `${v.titulo} (tecla ${v.tecla})`]),
+  ];
+  const dock = document.createElement('div');
+  dock.id = 'cam-dock';
+  dock.setAttribute('role', 'toolbar');
+  dock.setAttribute('aria-label', 'Cámaras');
+  dock.title = 'Rueda del ratón: acerca hacia el puntero. Con una pieza seleccionada, las vistas se centran en ella.';
+  dock.innerHTML = '<span class="cam-ico" aria-hidden="true">' + icono('ojo') + '</span>' + botones.map(b => b
+    ? `<button type="button" data-vista="${b[0]}" title="${b[2]}" aria-label="${b[2]}">${b[1]}</button>`
+    : '<span class="cam-sep" aria-hidden="true"></span>').join('');
+  document.body.appendChild(dock);
+
+  const ir = nombre => {
+    if (nombre === 'enfocar') enfocarSeleccion();
+    else if (nombre === 'todo') verTodo();
+    else vistaCamara(nombre);
+  };
+  dock.addEventListener('click', e => {
+    const b = e.target.closest('button[data-vista]');
+    if (b) { ir(b.dataset.vista); b.blur(); } // sin foco: las flechas del teclado siguen girando la cámara
+  });
+  // Atajos: 0 ver todo · 1-6 vistas fijas. No con modal abierto, escribiendo ni con Ctrl/Alt/Meta/Mayús (como el resto de atajos de cámara).
+  window.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    const t = e.target;
+    if (t?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t?.tagName)) return;
+    if (document.querySelector('[id$="-overlay"].open')) return;
+    if (e.code === 'Digit0') { verTodo(); e.preventDefault(); return; }
+    const vista = Object.entries(VISTAS_CAMARA).find(([, v]) => e.code === 'Digit' + v.tecla);
+    if (vista) { vistaCamara(vista[0]); e.preventDefault(); }
+  });
 }
 
 // ── F2.2 · Avisos de colocación (solo informativos) ───────────────────────────
@@ -1601,8 +1764,12 @@ function setupGizmos() {
     switch (e.code) {
       case 'KeyC':
         if (selectedMesh && !e.repeat) {
-          const bounds = selectedMesh.getHierarchyBoundingVectors(true);
-          camera.setTarget(bounds.min.add(bounds.max).scale(0.5));
+          // Antes solo centraba el objetivo: camera.setTarget(centro). Ahora también acerca la cámara a la pieza (enfocarSeleccion).
+          if (typeof enfocarSeleccion === 'function') enfocarSeleccion(selectedMesh);
+          else {
+            const bounds = selectedMesh.getHierarchyBoundingVectors(true);
+            camera.setTarget(bounds.min.add(bounds.max).scale(0.5));
+          }
           handled = true;
         }
         break;
@@ -1830,7 +1997,7 @@ function updateObjListUI() {
       : motivoNoDuplicar
           ? `<span class="obj-clone-hint obj-clone-off" title="${motivoNoDuplicar}" onclick="event.stopPropagation();cloneObj(${o.id})">${icono('copiar')}</span>`
           : `<span class="obj-clone-hint" onclick="event.stopPropagation();cloneObj(${o.id})">${icono('copiar')}</span>`;
-    return `<div class="obj-item ${isSel ? 'sel' : ''}" title="Clic para seleccionar" onclick="selectFromList(${o.id})">
+    return `<div class="obj-item ${isSel ? 'sel' : ''}" title="Clic para seleccionar · doble clic para enfocar" onclick="selectFromList(${o.id})" ondblclick="enfocarDesdeLista(${o.id})">
       <span>${icono(o.emoji)}</span><span>${o.label}${num}</span>${actionBtn}
     </div>`;
   }).join('');
@@ -1872,6 +2039,14 @@ function selectFromList(id) {
       setTip(`<b>${icono(e.emoji)} ${e.label}</b> seleccionado · Arrastra flechas de colores para mover · Q/E para rotar`);
     }
   }
+}
+
+// Doble clic en la lista «Colocados»: selecciona la pieza y lleva la cámara hasta ella.
+function enfocarDesdeLista(id) {
+  const e = objList.find(o => o.id === id);
+  if (!e) return;
+  if (selectedMesh !== e.node) selectFromList(id);
+  enfocarSeleccion(e.node);
 }
 
 function cloneObj(id) {
@@ -1973,6 +2148,7 @@ function cloneObj(id) {
     });
   } else if (BUILDERS[baseType]) {
     BUILDERS[baseType](root);
+    if (TAMANO_VANO[baseType]) root.scaling.copyFrom(src.node.scaling); // 18 dic: la copia de una puerta/ventana conserva su tamaño
     const srcChildrenSimple = src.node.getChildMeshes();
     root.getChildMeshes().forEach((m, i) => {
       if (shadowGen) shadowGen.addShadowCaster(m, false);
@@ -2951,6 +3127,7 @@ function openColorPicker(node) {
   if (!COLORABLE_TYPES.includes(baseType)) return;
   colorPickerTarget = node;
   document.getElementById('color-picker-popup').style.display = 'block';
+  actualizarPanelTamano(node); // 18 dic: puertas y ventanas sueltas muestran además sus medidas
 }
 function closeColorPicker() {
   document.getElementById('color-picker-popup').style.display = 'none';
@@ -2988,6 +3165,105 @@ function confirmColorPicker() {
   closeColorPicker();
   setTip(icono('paleta') + ' Color aplicado · Selecciona otro elemento para cambiar su color');
   marcarSucio();
+}
+
+/* ── Tamaño de puertas y ventanas (18 dic) ──
+   Las piezas sueltas «Puerta» y «Ventana» (las del catálogo) se pueden agrandar o achicar desde el mismo panel del color.
+   El tamaño es la escala X/Y del nodo (el grosor en Z no cambia): se guarda con el campo «s» que ya existía en el guardado,
+   así que no hay columnas ni formato nuevos, y al restaurar, duplicar o evaluar la colocación (hitbox) ya se respeta.
+   Las puertas/ventanas de una pared hecha con «Construir» siguen atadas al hueco de bloques: esas no se redimensionan. */
+const TAMANO_VANO = Object.freeze({
+  //            medidas del marco a escala 1 · límites razonables (m)
+  puerta:  Object.freeze({ ancho: 1.0, alto: 2.5, minAncho: 0.6, maxAncho: 1.6, minAlto: 1.8, maxAlto: 3.0 }),
+  ventana: Object.freeze({ ancho: 1.2, alto: 1.4, minAncho: 0.6, maxAncho: 2.4, minAlto: 0.6, maxAlto: 2.0 }),
+});
+const esVanoRedimensionable = node => !!node && !node.userData?.embeddedInWall && !!TAMANO_VANO[node.userData?.type];
+const redondear05 = n => Math.round(n / 0.05) * 0.05;
+const limitarTamano = (v, mn, mx) => Math.min(mx, Math.max(mn, v));
+
+function medidasVano(node) {
+  const t = TAMANO_VANO[node.userData.type];
+  return { ancho: Math.round(t.ancho * node.scaling.x * 100) / 100, alto: Math.round(t.alto * node.scaling.y * 100) / 100 };
+}
+
+// Cambia el tamaño (en metros) de una puerta/ventana suelta. Devuelve las medidas finales o null si la pieza no se puede redimensionar.
+function ponerTamanoVano(node, ancho, alto) {
+  if (!esVanoRedimensionable(node)) return null;
+  const t = TAMANO_VANO[node.userData.type];
+  const a = limitarTamano(redondear05(Number.isFinite(ancho) ? ancho : t.ancho), t.minAncho, t.maxAncho);
+  const h = limitarTamano(redondear05(Number.isFinite(alto) ? alto : t.alto), t.minAlto, t.maxAlto);
+  node.scaling.x = a / t.ancho;
+  node.scaling.y = h / t.alto;
+  node.computeWorldMatrix(true);
+  clampToZone(node);                       // si se agranda junto al borde del terreno, no se sale
+  actualizarPanelTamano(node);
+  evaluarAvisoTrasFrame();                 // el aviso de colocación se reevalúa con el tamaño nuevo
+  marcarSucio();
+  return medidasVano(node);
+}
+
+function crearPanelTamano() {
+  let panel = document.getElementById('tamano-vano');
+  if (panel) return panel;
+  const popup = document.getElementById('color-picker-popup');
+  if (!popup) return null;
+  panel = document.createElement('div');
+  panel.id = 'tamano-vano';
+  panel.style.display = 'none';
+  panel.innerHTML =
+    '<div class="tv-titulo">Tamaño</div>' +
+    ['ancho', 'alto'].map(k =>
+      `<div class="tv-fila"><label for="tamano-${k}">${k === 'ancho' ? 'Ancho' : 'Alto'}</label>` +
+      `<input type="range" id="tamano-${k}-rng" step="0.05" aria-label="${k === 'ancho' ? 'Ancho' : 'Alto'} (deslizador)">` +
+      `<input type="number" id="tamano-${k}" step="0.05" inputmode="decimal"><span class="tv-u">m</span></div>`).join('') +
+    '<button type="button" id="tamano-reset" class="tv-reset">Tamaño original</button>';
+  popup.appendChild(panel);
+  const aplicar = (origen) => {
+    const n = colorPickerTarget;
+    if (!esVanoRedimensionable(n)) return;
+    const num = id => parseFloat(document.getElementById(id).value);
+    const actual = medidasVano(n);
+    const a = origen === 'ancho-rng' ? num('tamano-ancho-rng') : num('tamano-ancho');
+    const h = origen === 'alto-rng' ? num('tamano-alto-rng') : num('tamano-alto');
+    const m = ponerTamanoVano(n, Number.isFinite(a) ? a : actual.ancho, Number.isFinite(h) ? h : actual.alto);
+    if (m && origen.endsWith('-num')) { // al confirmar un número se muestra el valor ya ajustado a los límites
+      document.getElementById('tamano-ancho').value = m.ancho.toFixed(2);
+      document.getElementById('tamano-alto').value = m.alto.toFixed(2);
+    }
+  };
+  for (const k of ['ancho', 'alto']) {
+    document.getElementById(`tamano-${k}-rng`).addEventListener('input', () => aplicar(`${k}-rng`));
+    const num = document.getElementById(`tamano-${k}`);
+    num.addEventListener('change', () => aplicar(`${k}-num`));
+    num.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); aplicar(`${k}-num`); num.blur(); } });
+  }
+  document.getElementById('tamano-reset').addEventListener('click', () => {
+    const n = colorPickerTarget;
+    if (!esVanoRedimensionable(n)) return;
+    const t = TAMANO_VANO[n.userData.type];
+    ponerTamanoVano(n, t.ancho, t.alto);
+  });
+  return panel;
+}
+
+// Muestra u oculta el panel según la pieza seleccionada y sincroniza sus valores con las medidas reales.
+function actualizarPanelTamano(node) {
+  const panel = crearPanelTamano();
+  if (!panel) return;
+  if (!esVanoRedimensionable(node)) { panel.style.display = 'none'; return; }
+  const t = TAMANO_VANO[node.userData.type];
+  const m = medidasVano(node);
+  panel.style.display = 'block';
+  const poner = (k, valor, mn, mx) => {
+    const rng = document.getElementById(`tamano-${k}-rng`), num = document.getElementById(`tamano-${k}`);
+    rng.min = num.min = mn; rng.max = num.max = mx;
+    rng.value = valor;
+    if (document.activeElement !== num) num.value = valor.toFixed(2);
+  };
+  poner('ancho', m.ancho, t.minAncho, t.maxAncho);
+  poner('alto', m.alto, t.minAlto, t.maxAlto);
+  const reset = document.getElementById('tamano-reset');
+  reset.disabled = Math.abs(m.ancho - t.ancho) < 0.005 && Math.abs(m.alto - t.alto) < 0.005;
 }
 
 // construye una pared de bloques o madera con las dimensiones elegidas
@@ -3662,14 +3938,14 @@ function buildRoofGeometry(root, id, shape, matKey, w, d, h) {
 
     const slopeLMesh = MeshBuilder.CreateBox('roof_sl_l_' + id, { width: slopeL + overhang, height: slabT, depth: d + overhang * 2 }, scene);
     slopeLMesh.position.set(-hw / 2, h / 2, 0);
-    slopeLMesh.rotation.z = -theta;
+    slopeLMesh.rotation.z = theta; // sube hacia la cumbrera (antes -theta: quedaba en V invertida)
     slopeLMesh.material = mat;
     slopeLMesh.parent = root;
     meshes.push(slopeLMesh);
 
     const slopeRMesh = MeshBuilder.CreateBox('roof_sl_r_' + id, { width: slopeL + overhang, height: slabT, depth: d + overhang * 2 }, scene);
     slopeRMesh.position.set(hw / 2, h / 2, 0);
-    slopeRMesh.rotation.z = theta;
+    slopeRMesh.rotation.z = -theta; // baja desde la cumbrera hacia afuera
     slopeRMesh.material = mat;
     slopeRMesh.parent = root;
     meshes.push(slopeRMesh);
@@ -3689,14 +3965,14 @@ function buildRoofGeometry(root, id, shape, matKey, w, d, h) {
       for (let z = -d / 2; z <= d / 2; z += step) {
         const ribL = MeshBuilder.CreateBox('roof_rbl_' + id + '_' + z.toFixed(1), { width: slopeL, height: 0.03, depth: 0.03 }, scene);
         ribL.position.set(-hw / 2, h / 2 + 0.08, z);
-        ribL.rotation.z = -theta;
+        ribL.rotation.z = theta;
         ribL.material = MAT.metal;
         ribL.parent = root;
         meshes.push(ribL);
 
         const ribR = MeshBuilder.CreateBox('roof_rbr_' + id + '_' + z.toFixed(1), { width: slopeL, height: 0.03, depth: 0.03 }, scene);
         ribR.position.set(hw / 2, h / 2 + 0.08, z);
-        ribR.rotation.z = theta;
+        ribR.rotation.z = -theta;
         ribR.material = MAT.metal;
         ribR.parent = root;
         meshes.push(ribR);
@@ -3768,23 +4044,43 @@ function buildRoofGeometry(root, id, shape, matKey, w, d, h) {
   return meshes;
 }
 
-function createGableWall(root, id, side, hw, h, zPos, zThick, mat, meshes) {
-  const mesh = new Mesh('roof_gw_' + side + '_' + id, scene);
-  const z1 = zPos;
-  const z2 = zPos + zThick;
-  const positions = [
-    -hw, 0, z1,   hw, 0, z1,   0, h, z1,
-    -hw, 0, z2,   hw, 0, z2,   0, h, z2,
-  ];
-  const indices = [
-    0, 1, 2,  0, 2, 1,
-    3, 5, 4,  3, 4, 5,
-    0, 3, 4,  0, 4, 1,
-    0, 2, 5,  0, 5, 3,
-    1, 4, 5,  1, 5, 2
-  ];
+// Malla sólida convexa con sombreado plano (cada cara con su propia normal, apuntando hacia afuera).
+// Antes cada cara se repetía con el giro contrario y VertexData.ComputeNormals las sumaba: las normales quedaban
+// en cero y el techo a cuatro aguas se veía negro y los frontones borrosos.
+// vertices: [[x,y,z], ...] · caras: lista de listas de índices (triángulo o cuadrilátero, en orden alrededor de la cara).
+function crearMallaSolida(nombre, vertices, caras, root, mat, meshes) {
+  const mesh = new Mesh(nombre, scene);
+  const n = vertices.length;
+  const cx = vertices.reduce((t, v) => t + v[0], 0) / n;
+  const cy = vertices.reduce((t, v) => t + v[1], 0) / n;
+  const cz = vertices.reduce((t, v) => t + v[2], 0) / n;
+  const positions = [];
   const normals = [];
-  VertexData.ComputeNormals(positions, indices, normals);
+  const indices = [];
+  caras.forEach(cara => {
+    for (let i = 1; i < cara.length - 1; i++) {
+      const a = vertices[cara[0]];
+      let b = vertices[cara[i]];
+      let c = vertices[cara[i + 1]];
+      // misma convención que VertexData.ComputeNormals: (a - b) × (c - b)
+      const normal = (p, q, r) => {
+        const ux = p[0] - q[0], uy = p[1] - q[1], uz = p[2] - q[2];
+        const vx = r[0] - q[0], vy = r[1] - q[1], vz = r[2] - q[2];
+        return [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+      };
+      let nf = normal(a, b, c);
+      const largo = Math.hypot(nf[0], nf[1], nf[2]);
+      if (largo < 1e-9) continue; // triángulo degenerado
+      const mx = (a[0] + b[0] + c[0]) / 3 - cx;
+      const my = (a[1] + b[1] + c[1]) / 3 - cy;
+      const mz = (a[2] + b[2] + c[2]) / 3 - cz;
+      if (nf[0] * mx + nf[1] * my + nf[2] * mz < 0) { const t = b; b = c; c = t; nf = normal(a, b, c); }
+      const k = Math.hypot(nf[0], nf[1], nf[2]);
+      const base = positions.length / 3;
+      [a, b, c].forEach(v => { positions.push(v[0], v[1], v[2]); normals.push(nf[0] / k, nf[1] / k, nf[2] / k); });
+      indices.push(base, base + 1, base + 2);
+    }
+  });
   const vd = new VertexData();
   vd.positions = positions;
   vd.indices = indices;
@@ -3793,92 +4089,47 @@ function createGableWall(root, id, side, hw, h, zPos, zThick, mat, meshes) {
   mesh.material = mat;
   mesh.parent = root;
   meshes.push(mesh);
+  return mesh;
+}
+
+function createGableWall(root, id, side, hw, h, zPos, zThick, mat, meshes) {
+  const z1 = zPos;
+  const z2 = zPos + zThick;
+  crearMallaSolida('roof_gw_' + side + '_' + id, [
+    [-hw, 0, z1], [hw, 0, z1], [0, h, z1],
+    [-hw, 0, z2], [hw, 0, z2], [0, h, z2],
+  ], [[0, 1, 2], [3, 4, 5], [0, 1, 4, 3], [0, 2, 5, 3], [1, 2, 5, 4]], root, mat, meshes);
 }
 
 function createShedSideWall(root, id, side, xPos, hd, h, mat, meshes) {
-  const mesh = new Mesh('roof_sw_' + side + '_' + id, scene);
   const x1 = xPos - 0.06;
   const x2 = xPos + 0.06;
-  const positions = [
-    x1, 0, hd,   x1, 0, -hd,   x1, h, -hd,
-    x2, 0, hd,   x2, 0, -hd,   x2, h, -hd
-  ];
-  const indices = [
-    0, 1, 2,  0, 2, 1,
-    3, 5, 4,  3, 4, 5,
-    0, 3, 4,  0, 4, 1,
-    1, 4, 5,  1, 5, 2,
-    0, 2, 5,  0, 5, 3
-  ];
-  const normals = [];
-  VertexData.ComputeNormals(positions, indices, normals);
-  const vd = new VertexData();
-  vd.positions = positions;
-  vd.indices = indices;
-  vd.normals = normals;
-  vd.applyToMesh(mesh);
-  mesh.material = mat;
-  mesh.parent = root;
-  meshes.push(mesh);
+  crearMallaSolida('roof_sw_' + side + '_' + id, [
+    [x1, 0, hd], [x1, 0, -hd], [x1, h, -hd],
+    [x2, 0, hd], [x2, 0, -hd], [x2, h, -hd],
+  ], [[0, 1, 2], [3, 4, 5], [0, 1, 4, 3], [0, 2, 5, 3], [1, 2, 5, 4]], root, mat, meshes);
 }
 
 function createHipRoofMesh(root, id, hw, hd, h, mat, meshes) {
-  const mesh = new Mesh('roof_hip_' + id, scene);
-  let positions = [];
-  let indices = [];
-
+  let vertices;
+  let caras;
   if (hd >= hw) {
     const rL = Math.max(0.2, (hd - hw) * 1.4);
-    positions = [
-      -hw, 0, -hd,
-       hw, 0, -hd,
-       hw, 0,  hd,
-      -hw, 0,  hd,
-        0, h, -rL / 2,
-        0, h,  rL / 2
+    vertices = [
+      [-hw, 0, -hd], [hw, 0, -hd], [hw, 0, hd], [-hw, 0, hd],
+      [0, h, -rL / 2], [0, h, rL / 2],
     ];
-    indices = [
-      0, 1, 4,   0, 4, 1,
-      2, 3, 5,   2, 5, 3,
-      3, 0, 4,   3, 4, 0,
-      3, 4, 5,   3, 5, 4,
-      1, 2, 5,   1, 5, 2,
-      1, 5, 4,   1, 4, 5,
-      0, 3, 2,   0, 2, 3,
-      0, 2, 1,   0, 1, 2
-    ];
+    // base, faldón frontal, faldón trasero, faldón izquierdo, faldón derecho
+    caras = [[0, 1, 2, 3], [0, 1, 4], [2, 3, 5], [3, 0, 4, 5], [1, 2, 5, 4]];
   } else {
     const rL = Math.max(0.2, (hw - hd) * 1.4);
-    positions = [
-      -hw, 0, -hd,
-       hw, 0, -hd,
-       hw, 0,  hd,
-      -hw, 0,  hd,
-      -rL / 2, h, 0,
-       rL / 2, h, 0
+    vertices = [
+      [-hw, 0, -hd], [hw, 0, -hd], [hw, 0, hd], [-hw, 0, hd],
+      [-rL / 2, h, 0], [rL / 2, h, 0],
     ];
-    indices = [
-      3, 0, 4,   3, 4, 0,
-      1, 2, 5,   1, 5, 2,
-      0, 1, 5,   0, 5, 1,
-      0, 5, 4,   0, 4, 5,
-      2, 3, 4,   2, 4, 3,
-      2, 4, 5,   2, 5, 4,
-      0, 3, 2,   0, 2, 3,
-      0, 2, 1,   0, 1, 2
-    ];
+    caras = [[0, 1, 2, 3], [3, 0, 4], [1, 2, 5], [0, 1, 5, 4], [2, 3, 4, 5]];
   }
-
-  const normals = [];
-  VertexData.ComputeNormals(positions, indices, normals);
-  const vd = new VertexData();
-  vd.positions = positions;
-  vd.indices = indices;
-  vd.normals = normals;
-  vd.applyToMesh(mesh);
-  mesh.material = mat;
-  mesh.parent = root;
-  meshes.push(mesh);
+  crearMallaSolida('roof_hip_' + id, vertices, caras, root, mat, meshes);
 }
 
 function createPerimeterFascia(root, id, width, depth, height, mat) {
@@ -6994,13 +7245,14 @@ Object.assign(window, {
   deleteSelected, toggleQuitarBloques, devolverBloques, toggleNight, openConcretoModal, closeConcretoModal,
   openMatematicasModal, openMatematicasModalGuarded, closeMatematicasModal, validarMatematicas,
   openWallBuilder, closeWallBuilder, openProgramar, closeProgramar,
-  toggleCatalog, addObjIfAllowed, selectFromList, cloneObj,
+  toggleCatalog, addObjIfAllowed, selectFromList, enfocarDesdeLista, cloneObj,
   wbSelectMat, wbUpdate, buildWall,
   wpSelectMat, wpSelectSize, wpSelectColor, wpSelectCustomColor, wpTogglePalette, wpUpdate, buildFloor,
   switchWallTab,
   concretoActualizarBarra, concretoMezclar, concretoMedidaUpdate, concretoFinalizar,
   dropBlock, dropBlockNew, runProgram, runProgramNew, clearProgram, removeProgBlock, deleteRule,
   openColorPicker, closeColorPicker, setSwatchColor, applyColorPicker, confirmColorPicker,
+  ponerTamanoVano,
   wbSelectMode, wbSetVentCount, renderWallPreview, updateModeCardStates,
   updateOpeningCounters,
   roofSelectShape, roofSelectMat, roofAutoFit, roofUpdate, buildRoof,
@@ -7065,7 +7317,7 @@ if (new URLSearchParams(location.search).get('steamTest') === '1') {
       posicion: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
       colision: camera.checkCollisions, rayosX: rayosXActivo,
       radioMinimo: camera.lowerRadiusLimit, betaMaximo: camera.upperBetaLimit,
-      enMovimiento: Math.abs(camera.inertialAlphaOffset) + Math.abs(camera.inertialBetaOffset) +
+      enMovimiento: !!animCamara || Math.abs(camera.inertialAlphaOffset) + Math.abs(camera.inertialBetaOffset) +
         Math.abs(camera.inertialRadiusOffset) + Math.abs(camera.inertialPanningX) + Math.abs(camera.inertialPanningY) > 1e-4,
     }),
     // ÚNICA escritura del gancho: coloca la cámara para preparar un caso de prueba (solo con ?steamTest=1).
@@ -7078,6 +7330,20 @@ if (new URLSearchParams(location.search).get('steamTest') === '1') {
       if (radius !== undefined) camera.radius = radius;
     },
     seleccionado: () => selectedMesh?.userData?.id ?? null,
+    // 18 dic · forma del techo (solo lectura): esquinas en el mundo y normales de la primera malla cuyo nombre empieza por `prefijo`.
+    datosMalla: prefijo => {
+      const m = scene && scene.meshes.find(x => x.name.startsWith(prefijo));
+      if (!m) return null;
+      m.computeWorldMatrix(true);
+      const nrm = m.getVerticesData('normal') || [];
+      let nulas = 0;
+      for (let i = 0; i + 2 < nrm.length; i += 3) if (Math.hypot(nrm[i], nrm[i + 1], nrm[i + 2]) < 0.5) nulas++;
+      return {
+        nombre: m.name,
+        esquinas: m.getBoundingInfo().boundingBox.vectorsWorld.map(v => ({ x: v.x, y: v.y, z: v.z })),
+        normales: { total: nrm.length / 3, nulas },
+      };
+    },
     // Act. 15/12 · bloques de una pared (solo lectura): nombre, posición local y ancho de cada pieza directa de la pared.
     bloquesPared: id => {
       const e = objList.find(o => o.id === id);
@@ -7537,7 +7803,7 @@ const init = () => {
   camera.inputs.remove(camera.inputs.attached.mousewheel);
   camera.inputs.add(new ArcRotateCameraMouseWheelInput());
   camera.wheelDeltaPercentage = 0.008;
-  configurarCamaraLibre();
+  configurarCamaraLibre(); // incluye camera.zoomToMouseLocation (la rueda acerca hacia el puntero) y las vistas de cámara
 
   P(18, 'Luces…');
   sunLight = new DirectionalLight('sun', new Vector3(-1, -2.2, -0.8), scene);
