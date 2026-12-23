@@ -102,6 +102,33 @@ export function calcularPiezasMuro(w, h, modo, cantVentanas) {
   return Math.max(0, w * h - huecos);
 }
 
+// Huecos de una pared del constructor: cualquier cantidad de puertas (4 filas) y ventanas (2 filas), una por columna.
+export const ALTURA_VISTA_NINO = 1.1; // m, altura de ojos orientativa de un niño de primaria; por encima se avisa
+export function columnasMinimas(vanos) {
+  return vanos <= 0 ? 1 : vanos === 1 ? 3 : vanos === 2 ? 5 : vanos + 2;
+}
+export function disponerVanos(w, h, puertas, ventanas, antepecho) {
+  const np = Math.max(0, Math.floor(puertas) || 0), nv = Math.max(0, Math.floor(ventanas) || 0), n = np + nv;
+  const maxAntepecho = Math.max(1, h - 3);
+  const silla = antepecho == null || !Number.isFinite(Number(antepecho)) ? maxAntepecho : Math.min(maxAntepecho, Math.max(1, Math.floor(antepecho)));
+  if (w < columnasMinimas(n)) {
+    return { ok: false, motivo: `Con ${n} vanos la pared necesita al menos ${columnasMinimas(n)} columnas (tiene ${w}).`, puertas: [], ventanas: [], huecos: new Set(), antepecho: silla };
+  }
+  // 1 o 2 vanos: posiciones de siempre; con más, repartidos sin usar las columnas de las esquinas.
+  const columna = i => n <= 2 ? Math.floor((i + 0.5) * w / n) : 1 + Math.floor((i + 0.5) * (w - 2) / n);
+  const turnos = new Set(Array.from({ length: np }, (_, k) => Math.round((k + 0.5) * n / np - 0.5)));
+  const colsPuerta = [], colsVentana = [], huecos = new Set();
+  for (let i = 0; i < n; i++) (turnos.has(i) ? colsPuerta : colsVentana).push(columna(i));
+  return { ok: true, motivo: '', puertas: colsPuerta, ventanas: colsVentana, huecos: huecosDeVanos(h, { p: colsPuerta, v: colsVentana, s: silla }), antepecho: silla };
+}
+// Celdas "col,fila" que ocupan puertas (columnas p, 4 filas) y ventanas (columnas v, 2 filas desde la fila s).
+export function huecosDeVanos(h, { p = [], v = [], s = 1 } = {}) {
+  const huecos = new Set();
+  p.forEach(c => { for (let f = 0; f < Math.min(4, h); f++) huecos.add(`${c},${f}`); });
+  v.forEach(c => { for (let f = s; f <= Math.min(s + 1, Math.max(1, h - 2)); f++) huecos.add(`${c},${f}`); });
+  return huecos;
+}
+
 // Disposición de las piezas de una pared (Act. 15: aparejo trabado).
 // w columnas × h filas; `huecos` es un Set de "col,fila" (fila 0 = abajo) con las celdas libres de puertas/ventanas.
 // Devuelve [{ fila, x0, x1 }] con x0/x1 en metros desde el borde izquierdo de la pared (la pieza entera mide 1 m).
@@ -172,6 +199,46 @@ export function calcularTotalConcreto(vals) {
 }
 export function porcentajeBarra(valor, totalReferencia) {
   return Math.min((valor / totalReferencia) * 100, 100);
+}
+
+// ── Concreto: losa a la medida ──────────────────────────────────────────────
+// La losa cabe en el terreno de 20 × 20 m. El espesor admitido (0.05 a 0.5 m) es un límite del SIMULADOR, no una norma.
+export const LOSA_LIMITES = Object.freeze({ lado: Object.freeze({ min: 1, max: 20 }), espesor: Object.freeze({ min: 0.05, max: 0.5 }) });
+export const LOSA_DEFECTO = Object.freeze({ largo: 20, ancho: 20, espesor: 0.2 });
+const cent = n => Math.round(n * 100) / 100;
+
+export function volumenLosa(largo, ancho, espesor) {
+  return Math.round(largo * ancho * espesor * 1000) / 1000;
+}
+
+export function validarLosa(entradas) {
+  const errores = [], valores = {};
+  const campos = [['largo', 'Largo', LOSA_LIMITES.lado], ['ancho', 'Ancho', LOSA_LIMITES.lado], ['espesor', 'Espesor', LOSA_LIMITES.espesor]];
+  for (const [clave, nombre, lim] of campos) {
+    const texto = String(entradas?.[clave] ?? '').trim();
+    const n = texto === '' ? NaN : Number(texto);
+    if (!Number.isFinite(n) || n < lim.min || n > lim.max) errores.push(`${nombre} de la losa: escribe una medida entre ${lim.min} y ${lim.max} m.`);
+    else valores[clave] = n;
+  }
+  return { ok: errores.length === 0, errores, valores: errores.length ? null : valores };
+}
+
+// Proporción didáctica del ejercicio: 6 partes (1 cemento : 2 arena : 3 grava) reparten el volumen; agua = 10 % del volumen.
+export function mezclaRecomendada(volumen) {
+  return { cemento: cent(volumen / 6), arena: cent(volumen * 2 / 6), grava: cent(volumen * 3 / 6), agua: cent(volumen * 0.1) };
+}
+
+// Tolera el redondeo a una cifra decimal (0.5 %, con un mínimo de 0.02 m³).
+export function mezclaCoincide(valores, recomendada) {
+  return ['cemento', 'arena', 'grava', 'agua'].every(k =>
+    Number.isFinite(valores?.[k]) && Math.abs(valores[k] - recomendada[k]) <= Math.max(0.02, recomendada[k] * 0.005) + 1e-9);
+}
+
+// Saldo frente al volumen de la losa: negativo = falta material, positivo = sobra. El agua no suma volumen.
+export function balanceConcreto(valores, volumen) {
+  const usado = cent(['cemento', 'arena', 'grava'].reduce((t, k) => t + (Number.isFinite(valores?.[k]) ? valores[k] : 0), 0));
+  const diferencia = cent(usado - volumen);
+  return { usado, diferencia: Math.abs(diferencia) < 0.05 ? 0 : diferencia };
 }
 
 // ── Concreto: validación del modo libre (?libre=1) ──────────────────────────

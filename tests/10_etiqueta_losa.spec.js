@@ -26,7 +26,7 @@ test('F4-LOSA construir: al mezclar el concreto correcto la losa aparece con emo
     progreso: { ...c.progreso, buildPhase: 1, matematicasValidadas: true },
   });
   await page.evaluate(() => openConcretoModal());
-  for (const [m, v] of [['cemento', '1000'], ['arena', '2000'], ['grava', '3000'], ['agua', '600']])
+  for (const [m, v] of [['cemento', '13.33'], ['arena', '26.67'], ['grava', '40'], ['agua', '8']])
     await page.locator(`#inp-${m}`).fill(v);
   await page.locator('#btn-mezclar').click();
   await page.waitForFunction(() => window.__steamTest.resumenEscena().objetos.some(o => o.type === 'concreto_slab_20'), null, { timeout: 60_000 });

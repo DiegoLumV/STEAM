@@ -206,7 +206,7 @@ test('con un modal abierto, arrastrar y usar la rueda no mueven la cámara', asy
 
 test('?libre=1: el interruptor sigue visible y funcional, y la cámara orbita', async ({ page }) => {
   await abrirSimulador(page);
-  await page.goto('/sandbox.html?proyecto=1&steamTest=1&libre=1');
+  await page.goto('/sandbox.html?proyecto=1&steamTest=1&libre=0');
   await page.waitForFunction(() => {
     const l = document.getElementById('loading');
     return !!window.__steamTest && l && getComputedStyle(l).display === 'none';

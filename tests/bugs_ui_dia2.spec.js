@@ -412,14 +412,14 @@ test('U7 · insertar texto de golpe (pegar, arrastrar, IME) «1e5», «-3», «+
   expect(errores(reg)).toEqual([]);
 });
 
-test('U7 · la mezcla correcta 1000 / 2000 / 3000 / 600 sigue funcionando: la barra se actualiza y se crea la losa', async ({ page }) => {
+test('U7 · la mezcla correcta de la losa 20 × 20 × 0.2 (13.33 / 26.67 / 40 / 8) sigue funcionando: la barra se actualiza y se crea la losa', async ({ page }) => {
   const reg = await abrirConcreto(page);
   const total = () => page.locator('#cmat-total-val').innerText();
-  for (const [id, v] of [['inp-cemento', '1000'], ['inp-arena', '2000'], ['inp-grava', '3000'], ['inp-agua', '600']]) {
+  for (const [id, v] of [['inp-cemento', '13.33'], ['inp-arena', '26.67'], ['inp-grava', '40'], ['inp-agua', '8']]) {
     await page.locator('#' + id).focus();
     await page.locator('#' + id).pressSequentially(v);
   }
-  expect((await total()).replace(/\D/g, ''), 'la suma se actualiza al escribir').toBe('6600');
+  expect(await total(), 'la suma se actualiza al escribir').toBe('88');
   await page.locator('#btn-mezclar').click();
   await expect(page.locator('#cmat-error')).toBeHidden();
   const losas = await page.evaluate(() => window.__steamTest.resumenEscena().objetos.filter(o => o.type === 'concreto_slab_20').length);

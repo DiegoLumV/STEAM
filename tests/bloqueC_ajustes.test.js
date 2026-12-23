@@ -41,7 +41,7 @@ before(async () => {
   verificada = true;
 
   jwt = (await import('jsonwebtoken')).default;
-  bcrypt = (await import('bcrypt')).default;
+  bcrypt = (await import('bcryptjs')).default;
   const express = (await import('express')).default;
   const auth = (await import('../server/routes/auth.js')).default;
   const app = express();

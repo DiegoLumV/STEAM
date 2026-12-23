@@ -1,0 +1,154 @@
+/* Instalación eléctrica: entrada del catálogo, panel de cables, ayuda flotante de terminales.
+   Mantiene el tema oscuro del simulador; el cian (#34E0F0) marca lo que se está haciendo, igual que en el modelado. */
+#cat-elec { border-top: 1px solid rgba(50, 110, 255, .22); }
+#cat-elec-titulo {
+  padding: 8px 14px 6px;
+  color: rgba(255, 190, 90, .85);
+  font-size: 10.5px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#cat-elec .cat-item { font-size: 11.5px; line-height: 1.15; }
+#cat-elec .cat-item .ic { color: #ffb347; }
+
+#el-panel {
+  position: fixed;
+  left: 14px;
+  top: 60px;
+  width: 262px;
+  max-height: calc(100vh - 190px);
+  display: flex;
+  flex-direction: column;
+  background: rgba(4, 10, 30, .94);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(52, 224, 240, .32);
+  border-radius: 14px;
+  box-shadow: 0 8px 40px rgba(0, 8, 50, .6);
+  color: rgba(190, 218, 255, .92);
+  font-size: 12px;
+  z-index: 26;
+  overflow: hidden;
+}
+body.el-modo #catalog { display: none; }
+#el-panel[hidden] { display: none; }
+#el-panel .el-cuerpo[hidden] { display: none; }
+
+#el-panel .el-tabs { display: flex; border-bottom: 1px solid rgba(52, 224, 240, .22); }
+#el-panel .el-tabs button {
+  flex: 1;
+  padding: 10px 6px;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: rgba(150, 190, 255, .75);
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+#el-panel .el-tabs button:hover { color: #fff; background: rgba(30, 70, 200, .25); }
+#el-panel .el-tabs button.on { color: #34E0F0; border-bottom-color: #34E0F0; }
+#el-panel .el-tabs button[data-salir] { flex: 0 0 38px; border-left: 1px solid rgba(52, 224, 240, .15); font-size: 13px; }
+
+#el-panel .el-cuerpo { padding: 10px 12px 12px; overflow-y: auto; }
+#el-panel .el-tit { color: #34E0F0; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 6px; }
+#el-panel .el-tit-lista { margin-top: 12px; }
+#el-panel .el-tit small { color: rgba(170, 205, 255, .6); text-transform: none; letter-spacing: 0; margin-left: 6px; }
+#el-panel .el-sub { margin: 9px 0 5px; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: rgba(150, 190, 255, .6); }
+
+#el-panel .el-estado {
+  padding: 8px 10px;
+  border: 1px dashed rgba(150, 190, 255, .3);
+  border-radius: 8px;
+  color: rgba(170, 205, 255, .7);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+#el-panel .el-estado.activo { border: 1px solid #34E0F0; background: rgba(52, 224, 240, .1); color: #e8fbff; }
+#el-panel .el-estado b { letter-spacing: .1em; color: #34E0F0; font-size: 11px; }
+
+#el-panel .el-colores { display: flex; gap: 6px; flex-wrap: wrap; }
+#el-panel .el-colores button {
+  width: 28px; height: 28px; padding: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, .18);
+  background: var(--c);
+  cursor: pointer;
+  position: relative;
+}
+#el-panel .el-colores button i {
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  font-style: normal; font-size: 10px; font-weight: 700;
+  color: #fff; mix-blend-mode: difference;
+}
+#el-panel .el-colores button:hover { border-color: #fff; }
+#el-panel .el-colores button.on { border-color: #34E0F0; box-shadow: 0 0 0 2px rgba(52, 224, 240, .45); transform: scale(1.08); }
+
+#el-panel .el-ruta { display: flex; gap: 6px; }
+#el-panel .el-ruta button, #el-panel .el-principal, #el-panel .el-pastillas button {
+  padding: 6px 12px;
+  background: rgba(30, 70, 200, .22);
+  border: 1px solid rgba(80, 150, 255, .3);
+  border-radius: 8px;
+  color: #cfe0ff;
+  font: inherit;
+  cursor: pointer;
+}
+#el-panel .el-ruta button { flex: 1; }
+#el-panel .el-ruta button:hover, #el-panel .el-principal:hover, #el-panel .el-pastillas button:hover { background: rgba(40, 90, 220, .45); }
+#el-panel .el-ruta button.on { border-color: #34E0F0; color: #34E0F0; background: rgba(52, 224, 240, .12); }
+
+#el-panel .el-lista { display: flex; flex-direction: column; gap: 3px; max-height: 190px; overflow-y: auto; }
+#el-panel .el-fila {
+  display: flex; align-items: center; gap: 7px;
+  padding: 5px 7px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  cursor: default;
+}
+#el-panel .el-fila[data-cable] { cursor: pointer; }
+#el-panel .el-fila[data-cable]:hover { background: rgba(30, 70, 200, .3); }
+#el-panel .el-fila.sel { border-color: #34E0F0; background: rgba(52, 224, 240, .1); }
+#el-panel .el-fila i { width: 10px; height: 10px; border-radius: 50%; flex: none; border: 1px solid rgba(255, 255, 255, .3); }
+#el-panel .el-fila span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#el-panel .el-fila em { color: rgba(170, 205, 255, .65); font-style: normal; font-size: 11px; white-space: nowrap; }
+#el-panel .el-fila button { background: none; border: 0; color: rgba(255, 150, 150, .8); cursor: pointer; font-size: 13px; padding: 0 2px; }
+#el-panel .el-fila button:hover { color: #ff6b6b; }
+#el-panel .el-vacio { padding: 8px 4px; color: rgba(170, 205, 255, .5); font-style: italic; }
+
+#el-panel .el-linea { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0; }
+#el-panel .el-principal.on { background: rgba(47, 191, 90, .28); border-color: #2fbf5a; color: #b9ffd0; }
+#el-panel .el-pastillas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 4px 0 8px; }
+#el-panel .el-pastillas button { padding: 6px 2px; display: flex; flex-direction: column; align-items: center; gap: 1px; font-weight: 700; }
+#el-panel .el-pastillas button small { font-weight: 400; font-size: 9.5px; opacity: .8; }
+#el-panel .el-pastillas button.on { background: rgba(47, 191, 90, .28); border-color: #2fbf5a; color: #b9ffd0; }
+#el-panel .el-pastillas button.disp { background: rgba(255, 159, 28, .28); border-color: #ff9f1c; color: #ffe0ad; }
+#el-panel .el-fila.est-encendido i { background: #ffe27a; box-shadow: 0 0 8px #ffd54a; }
+#el-panel .el-fila.est-tenue i { background: #b99a3c; }
+#el-panel .el-fila.est-apagado i { background: #2a3144; }
+
+#el-tooltip {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+  padding: 7px 10px;
+  background: rgba(4, 10, 30, .95);
+  border: 1px solid rgba(52, 224, 240, .6);
+  border-radius: 8px;
+  color: #e8fbff;
+  font-size: 12px;
+  box-shadow: 0 4px 18px rgba(0, 8, 50, .6);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 260px;
+}
+#el-tooltip[hidden] { display: none; }
+#el-tooltip span { color: rgba(190, 218, 255, .75); font-size: 11px; }
+@media (max-width: 900px) { #el-panel { width: 224px; } }

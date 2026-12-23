@@ -4,10 +4,17 @@ import { checkTutorial, startTutorial } from './tutorial.js';
 import { iniciarAutoguardado, marcarSucio, cargar, serializarEscena, reiniciar, haySinGuardar, iniciarSyncMaestro, asegurarGuardado } from './guardado.js';
 import { MATERIALES } from './materiales.js';
 import { icono } from './iconos.js';   // iconos SVG (Css/iconos.css) en lugar de emojis
+// Modelado estilo Blender (G/R/S, ejes, números, deshacer…). Módulo aparte; casa.js solo le entrega un contexto (ver iniciarBlender más abajo).
+import * as Blender from './blender.js';
+import * as BlenderNav from './blender_nav.js';        // órbita con botón central, vistas con el teclado numérico
+import * as BlenderPanel from './blender_panel.js';    // panel N: ubicación, rotación y dimensiones
+// Instalación eléctrica (centro de carga, apagadores, cables, prueba con corriente). Lógica pura en electricidad.js; escena e interfaz en electricidad_ui.js.
+import * as Electricidad from './electricidad_ui.js';
+import * as Obra from './obra_ui.js';                  // guía de obra: suelo, medidas, materiales exactos y cierre
 // F2.1 / F2.2: clasificación pura de la colocación de una pieza (solo se importa; no se modifica).
 import { clasificarColocacion, buscarApoyo, limitesCaja, desplazamientoParaApoyar } from './manipulacion.js';
 // Cálculos puros extraídos (Fase 1). Las fórmulas originales quedan comentadas junto a cada uso.
-import { calcularAreaTecho, calcularExcavacion, redondearCentesimas, calcularPiezasMuro, calcularDimensionesMuro, disponerBloquesPared, sumarAreaPisos, calcularCoberturaPiso, calcularTotalConcreto, porcentajeBarra, calcularDimensionCubierta, validarMezclaConcretoLibre, convertirCantidadConcreto, COMPONENTES_CONCRETO } from './calculos.js';
+import { calcularAreaTecho, calcularExcavacion, redondearCentesimas, calcularPiezasMuro, disponerVanos, huecosDeVanos, ALTURA_VISTA_NINO, calcularDimensionesMuro, disponerBloquesPared, sumarAreaPisos, calcularCoberturaPiso, calcularTotalConcreto, porcentajeBarra, calcularDimensionCubierta, validarMezclaConcretoLibre, convertirCantidadConcreto, COMPONENTES_CONCRETO, LOSA_DEFECTO, volumenLosa, validarLosa, mezclaRecomendada, mezclaCoincide, balanceConcreto } from './calculos.js';
 // F3: suelo y volqueta de la excavación. Funciones puras en calculos.js; los datos (A.1, volqueta) vienen de referencia.js (solo lectura).
 import { volumenSuelto, viajesVolqueta, factorBancoSuelto, SUELO_POR_DEFECTO, PORCENTAJE_RETIRO_POR_DEFECTO } from './calculos.js';
 import { A1_FACTORES_SUELO, PARAMETROS } from './referencia.js';
@@ -106,7 +113,7 @@ let buildPhase = 0;
 let matematicasValidadas = false;
 
 // Fase 3: modo de construcción libre. Solo de sesión (nunca se guarda ni se serializa).
-// Solo existe el interruptor si la URL trae ?libre=1; sin eso queda siempre en false.
+// El simulador abre con cantidades libres (se enciende al cargar); ?libre=0 o el interruptor dan el modo guiado.
 let modoLibreActivo = false;
 
 // (estado del modal de concreto ahora se maneja por inputs numéricos)
@@ -118,15 +125,16 @@ let wpMat = 'block';
 const COLORABLE_TYPES = ['block', 'madera', 'puerta', 'vitropiso', 'ventana', 'roof', 'lamina'];
 let colorPickerTarget = null;
 
-// límites de puertas y ventanas
-const MAX_PUERTAS = 2;
-const MAX_VENTANAS = 3;
+// Puertas y ventanas: sin tope. Estas cifras son el mínimo que pide el curso (server/routes/alumno.js), solo para marcar avance.
+const OBJETIVO_PUERTAS = 2;
+const OBJETIVO_VENTANAS = 3;
 let puertas_colocadas = 0;
 let ventanas_colocadas = 0;
 
 // tipo de pared seleccionado en el modal: 'simple' | 'puerta' | 'ventana'
 let wbWallMode = 'simple';
-let wbVentanasCount = 1; // cuántas ventanas quiere (1 o 2)
+let wbVentanasCount = 1; // última cantidad de ventanas elegida
+let wbNumPuertas = 0, wbNumVentanas = 0, wbAntepecho = null; // huecos de la pared que se está diseñando (null = altura de siempre)
 
 // actualiza la barra de progreso y el mensaje durante la carga
 const P = (p, msg) => {
@@ -362,6 +370,9 @@ const BUILDERS = {
     const lpt = new PointLight('focoL' + objIdCounter, new Vector3(0, 0.22, 0), scene);
     lpt.intensity = 0.9; lpt.range = 8; lpt.diffuse = new Color3(1, 0.92, 0.65); lpt.parent = root;
   },
+  centro_carga(root) { Electricidad.construir('centro_carga', root); },
+  apagador(root) { Electricidad.construir('apagador', root); },
+  bloque_terminales(root) { Electricidad.construir('bloque_terminales', root); },
   puerta(root) {
     box('pta_fr', 1.0, 2.5, 0.2, 0, 1.25, 0, MAT.trim).parent = root;
     box('pta_leaf', 0.9, 2.3, 0.08, 0, 1.25, 0.07, MAT.doorMat).parent = root;
@@ -426,6 +437,8 @@ const BUILDERS = {
 // EMOJIS y la propiedad .emoji conservan su nombre histórico, pero ahora guardan el NOMBRE del icono (p. ej. 'ladrillo'); se pinta con icono().
 const LABELS = Object.fromEntries(Object.entries(MATERIALES).map(([k, m]) => [k, m.label]));
 const EMOJIS = Object.fromEntries(Object.entries(MATERIALES).map(([k, m]) => [k, m.icono]));
+// Piezas eléctricas nuevas: sus etiquetas e iconos viven en electricidad_ui.js (MATERIALES no se toca: su prueba fija las 12 claves originales).
+Object.entries(Electricidad.MATERIALES_ELECTRICOS).forEach(([k, m]) => { LABELS[k] = m.label; EMOJIS[k] = m.icono; });
 const RESISTANCE = Object.fromEntries(Object.entries(MATERIALES).filter(([, m]) => m.resistencia !== null).map(([k, m]) => [k, m.resistencia]));
 
 // límites de la zona de construcción y mínimo en Y
@@ -696,7 +709,7 @@ function aplicarEstadoBotonesEtapas() {
   };
   fijar('btnConcreto', !slab,                                              // 14 dic (act. 2): ya no exige Calcular Área
     'Ya tienes el concreto creado. Elimínalo primero para poder crearlo de nuevo.',
-    'Crear el concreto 20×20 (la losa de base)');                          // el mismo texto que trae sandbox.html: no se pierde al reactivarlo
+    'Crear la losa de concreto');                          // el mismo texto que trae sandbox.html: no se pierde al reactivarlo
   fijar('btnWall', modoLibreActivo || concretoUnlocked, 'Crea el concreto primero');
   if (modoLibreActivo || buildPhase >= 4) {
     fijar('btnProgramar', true, '');
@@ -733,15 +746,6 @@ function countWalls() {
 }
 
 function addObjIfAllowed(type) {
-  // Solo una lámpara; la existente se puede seleccionar y mover.
-  if (type === 'lampara') {
-    const existing = objList.find(o => o.type === 'lampara');
-    if (existing) {
-      selectObject(existing.node);
-      setTip(icono('lampara') + ' Ya tienes una lámpara · Arrastra las flechas de colores para moverla');
-      return;
-    }
-  }
   addObj(type);
 }
 
@@ -751,7 +755,7 @@ function addObjIfAllowed(type) {
 // cuyo alféizar baja 6,5 cm del origen sigue naciendo con el origen en la cota de apoyo.
 // Tipos afectados (los que el catálogo envía a addObj): lista cerrada. barillas (sin botón), duplicar, floor_vitropiso (ya usa
 // 0,21), muros, techos y cerchas no pasan por aquí.
-const TIPOS_NACIMIENTO = ['block', 'madera', 'lamina', 'foco', 'puerta', 'ventana', 'lampara', 'vitropiso', 'concreto'];
+const TIPOS_NACIMIENTO = ['block', 'madera', 'lamina', 'foco', 'puerta', 'ventana', 'lampara', 'vitropiso', 'concreto', 'centro_carga', 'apagador', 'bloque_terminales'];
 // Soportes del nacimiento: la losa y las piezas sueltas. Los muros no cuentan (una puerta nacida dentro de un muro no debe
 // subirse a su corona a 2,8 m); en esa posición solo vale la losa o el suelo, como antes.
 const TIPOS_SOPORTE_NACIMIENTO = ['concreto_slab_20', 'concreto', 'block', 'madera', 'lamina'];
@@ -1042,6 +1046,153 @@ function iniciarVistasCamara() {
     if (e.code === 'Digit0') { verTodo(); e.preventDefault(); return; }
     const vista = Object.entries(VISTAS_CAMARA).find(([, v]) => e.code === 'Digit' + v.tecla);
     if (vista) { vistaCamara(vista[0]); e.preventDefault(); }
+  });
+}
+
+// ── Modelado estilo Blender ───────────────────────────────────────────────────
+// blender.js hace las operaciones (G/R/S, ejes, números, Shift+D, X, Ctrl+Z); aquí solo se le dice con qué escena y funciones trabaja.
+function iniciarModeladoBlender() {
+  if (vistaAlumnoId) return; // en la vista de maestro no se edita (igual que los gizmos)
+  Blender.iniciarBlender({
+    scene, engine, canvas, camera,
+    vistaAlumno: !!vistaAlumnoId,
+    getSel: () => selectedMesh,
+    getObjList: () => objList,
+    getShadowGen: () => shadowGen,
+    selectObject: n => selectObject(n),
+    deleteSelected: o => deleteSelected(o),
+    cloneObj: id => cloneObj(id),
+    reinsertar: (entradas, indices) => reinsertarEntradas(entradas, indices),
+    evaluarAviso: () => { if (typeof evaluarAvisoTrasFrame === 'function') evaluarAvisoTrasFrame(); },
+    marcarSucio: () => marcarSucio(),
+    setTip: html => setTip(html),
+    refrescarTip: () => {
+      if (selectedMesh && selectedMesh.userData?.type !== 'concreto_slab_20') setTip(tipSeleccionPieza(selectedMesh));
+    },
+    icono,
+    puedeAtajos: () => !quitarBloquesNodo && !planoAbierto(),
+    vano: {
+      esRedimensionable: esVanoRedimensionable,
+      base: n => TAMANO_VANO[n.userData.type],
+      limitar: limitarMedidasVano,
+      poner: (n, a, h) => ponerTamanoVano(n, a, h),
+      panel: n => actualizarPanelTamano(n),
+    },
+  });
+  const enModal = () => !!Blender.estadoPrueba().modal;
+  BlenderNav.iniciarNavegacion({
+    camera, canvas,
+    activo: () => Blender.activo(),
+    enModal,
+    puedeAtajos: () => !quitarBloquesNodo && !planoAbierto(),
+    vistaCamara: nombre => vistaCamara(nombre),
+    verTodo: () => verTodo(),
+    enfocarSeleccion: () => enfocarSeleccion(),
+    cancelarViaje: () => { animCamara = null; },
+    botonDesplazar: CAMARA_F1.botonDesplazar,
+  });
+  BlenderPanel.iniciarPanelN({
+    scene,
+    activo: () => Blender.activo(),
+    enModal,
+    puedeAtajos: () => !quitarBloquesNodo && !planoAbierto(),
+    getSel: () => selectedMesh,
+    instantanea: n => Blender.instantanea(n),
+    registrarCambio: (n, antes, etiqueta) => Blender.registrarCambio(n, antes, etiqueta),
+    evaluarAviso: () => { if (typeof evaluarAvisoTrasFrame === 'function') evaluarAvisoTrasFrame(); },
+    marcarSucio: () => marcarSucio(),
+    limiteXZ: n => (n.userData?.type === 'lampara' || n.userData?.isLampara ? GROUND_HALF_SIZE : BUILD_ZONE),
+  });
+}
+
+// ── Instalación eléctrica ─────────────────────────────────────────────────────
+function iniciarElectricidad() {
+  // En la vista del docente (vistaAlumnoId) solo se evalúan y muestran las luces del circuito guardado; el modo Instalar/Probar no se abre.
+  Electricidad.iniciarElectricidad({
+    scene, engine, canvas, camera,
+    vistaAlumno: !!vistaAlumnoId,
+    getObjList: () => objList,
+    marcarSucio: () => marcarSucio(),
+    setTip: html => setTip(html),
+    mensaje: html => showLockedMessage(html),
+    icono,
+    esNoche: () => isNight,
+    tipPorDefecto: () => (selectedMesh ? tipSeleccionPieza(selectedMesh) : 'Haz clic en un material del panel izquierdo para colocarlo · Scroll = zoom · Flechas ← → ↑ ↓ = rotar cámara'),
+    cerrarEditores: () => { try { closeColorPicker(); } catch (e) { } },
+  });
+}
+function toggleElectricidad() { Electricidad.ponerModo(Electricidad.modo() === 'off' ? 'instalar' : 'off'); }
+
+// ── Guía de obra (Suelo → Terreno y medidas → Plano → Materiales → Construcción → Cierre) ───────────────────────
+// La lógica está en obra_flujo.js / obra_suelos.js / obra_materiales.js (puras). Aquí solo se conecta con lo que ya existe: el suelo y el lote
+// viven en el plano guardado (progreso.plano.suelo / .lote); lo propio de la guía va en progreso.obra (JSON aditivo, sin tablas nuevas).
+// Con ?steamTest=1 la guía está apagada (las pruebas anteriores no la conocen); ?steamTest=1&guia=1 la enciende.
+function obraGuiaActiva() {
+  const q = new URLSearchParams(location.search);
+  return q.get('steamTest') !== '1' || q.get('guia') === '1';
+}
+function obraBasePlano() {
+  const base = sanearPlano({ ...(planoGuardado || planoVacio()), rejilla: { ...prefRejilla } });
+  delete base.materializado;
+  return base;
+}
+function obraFijarSuelo(id) {
+  if (factorBancoSuelto(id) === null) return;
+  planoGuardado = sanearPlano({ ...obraBasePlano(), suelo: id, rejilla: { ...prefRejilla } });
+  delete planoGuardado.materializado;
+  if (planoTrab) planoTrab.suelo = id;
+  if (cimZ === null) { const s = document.getElementById('cim-suelo'); if (s) s.value = id; }   // las zanjas nuevas parten del suelo elegido
+  marcarSucio();
+}
+function obraFijarLote(ancho, largo) {
+  planoGuardado = sanearPlano({ ...obraBasePlano(), lote: { ancho, largo }, rejilla: { ...prefRejilla } });
+  delete planoGuardado.materializado;
+  if (planoTrab) planoTrab.lote = { ancho, largo };
+  marcarSucio();
+}
+function obraConstruido() {
+  const ventanasPorMuro = new Map();
+  for (const o of objList) if (o.type === 'ventana' && o.node?.userData?.embeddedInWall != null) ventanasPorMuro.set(o.node.userData.embeddedInWall, (ventanasPorMuro.get(o.node.userData.embeddedInWall) || 0) + 1);
+  let piezas = 0, puertas = 0, ventanas = 0;
+  for (const o of objList) {
+    if (o.type === 'wall_block' && o.node?.userData?.vanos) piezas += o.node.userData.w * o.node.userData.h - huecosDeVanos(o.node.userData.h, o.node.userData.vanos).size;
+    else if (o.type === 'wall_block') piezas += calcularPiezasMuro(o.w ?? o.node?.userData?.w ?? 0, o.d ?? o.node?.userData?.h ?? 0, o.node?.userData?.wallMode || 'simple', ventanasPorMuro.get(o.id) || 1);
+    else if (o.type === 'puerta') puertas++;
+    else if (o.type === 'ventana') ventanas++;
+  }
+  return {
+    piezasConstruidas: piezas, puertasColocadas: puertas, ventanasColocadas: ventanas,
+    excavacionHecha: !!excavacionData?.activa, zanjas: cimHayZanjas(), concretoColocado: concretoUnlocked || buildPhase >= 2,
+  };
+}
+const obraCimentacion = () => (cimZ ? { profM: cimZ.prof / 1000, anchoM: cimZ.ancho / 1000, pisos: cimZ.pisos } : null);
+function obraElectricidad() {
+  const e = Electricidad.estadoPrueba();
+  const cargas = Object.values(e.cargas || {});
+  return { cables: e.cables.length, focos: cargas.length, probada: cargas.some(c => c.estado === 'encendido') };
+}
+function iniciarObra() {
+  Obra.iniciarObra({
+    scene, engine, canvas, camera,
+    guiaActiva: obraGuiaActiva(), vistaAlumno: !!vistaAlumnoId,
+    getObjList: () => objList,
+    marcarSucio: () => marcarSucio(),
+    setTip: html => setTip(html),
+    mensaje: html => showLockedMessage(html),
+    confirmar: (o, t) => confirmarSimulador(o, t),
+    getPlanoGuardado: () => planoGuardado,
+    getPlanoVivo: () => planoTrab || planoGuardado,
+    planoAbierto: () => planoAbierto(),
+    setSuelo: obraFijarSuelo, setLote: obraFijarLote,
+    abrirPlano: () => openPlanoEditor(),
+    cerrarPlano: () => { if (planoAbierto()) planoCerrarYa(); },
+    refrescarPlano: () => { if (planoAbierto()) planoRefrescar(); },
+    abrirExcavacion: () => openExcavacionModal(),
+    abrirConcreto: () => openConcretoModal(),
+    aplicarTexturaTerreno: tex => { texTierra = tex; if (MAT.ground) MAT.ground.albedoColor = new Color3(1, 1, 1); aplicarTexturasExistentes(); },
+    getConstruido: obraConstruido, getCimentacion: obraCimentacion, getElectricidad: obraElectricidad,
+    getLuces: () => ({ sun: sunLight, hemi: hemiLight }), esNoche: () => isNight,
+    entregarCasa: () => entregarCasa(),
   });
 }
 
@@ -1713,7 +1864,10 @@ function setupGizmos() {
   gizmoMgr.rotationGizmoEnabled = false;
   gizmoMgr.scaleGizmoEnabled = false;
 
+  // tests/integracion.test.js ejecuta setupGizmos aislada (sin imports): por eso Blender se toma con typeof.
+  const bl = typeof Blender !== 'undefined' ? Blender : null;
   gizmoMgr.gizmos.positionGizmo?.onDragEndObservable.add(() => marcarSucio());
+  bl?.enlazarGizmo(gizmoMgr); // historial de Ctrl+Z para lo que se arrastra con las flechas de colores y huella cian mientras se arrastra
   // F2.2: al soltar el gizmo se reevalúa el aviso de colocación (informativo; no mueve ni bloquea nada).
   gizmoMgr.gizmos.positionGizmo?.onDragEndObservable.add(() => { if (typeof evaluarAvisoTrasFrame === 'function') evaluarAvisoTrasFrame(); });
 
@@ -1760,7 +1914,10 @@ function setupGizmos() {
       e.preventDefault();
       return;
     }
+    // Atajos de Blender: R/G/X (y F/T) ya no inclinan ni enderezan; los atiende blender.js (R rotar, G mover, X eliminar). Q/E siguen girando 15°.
+    if (bl?.activo() && /^Key[RFTGX]$/.test(e.code)) return;
     let handled = false;
+    const antesTecla = bl && selectedMesh && /^Key[QERFTGX]$/.test(e.code) ? bl.instantanea(selectedMesh) : null; // para Ctrl+Z
     switch (e.code) {
       case 'KeyC':
         if (selectedMesh && !e.repeat) {
@@ -1782,9 +1939,16 @@ function setupGizmos() {
       case 'KeyX': if (selectedMesh && selectedMesh.userData?.type !== 'concreto_slab_20') { selectedMesh.rotation.x = 0; selectedMesh.rotation.z = 0; handled = true; marcarSucio(); } break;
     }
     if (handled) e.preventDefault();
+    if (handled && antesTecla) bl.registrarCambio(selectedMesh, antesTecla, e.code === 'KeyX' ? 'Enderezar' : 'Girar');
     // F2.2: tras girar con teclado. El typeof mantiene autónoma a setupGizmos (tests/integracion.test.js la ejecuta aislada).
     if (handled && /^Key[QERFTGX]$/.test(e.code) && typeof evaluarAvisoTrasFrame === 'function') evaluarAvisoTrasFrame();
   });
+}
+
+// Consejo de la barra inferior al seleccionar una pieza: teclas de Blender (chips) o el texto de siempre en modo «clásico».
+function tipSeleccionPieza(node) {
+  return Blender.tipSeleccion(node) ||
+    icono('destellos') + ' Arrastra flechas para mover · <b>Q/E</b> rotar · <b>R/F</b> inclinar eje X · <b>T/G</b> inclinar eje Z · <b>X</b> enderezar';
 }
 
 // selecciona o deselecciona un objeto, maneja el highlight y los gizmos
@@ -1816,10 +1980,10 @@ function selectObject(node) {
   }
   if (node.userData?.type === 'concreto_slab_20') {
     gizmoMgr.attachToMesh(null);
-    setTip(icono('concreto') + ' Concreto 20×20 · Estático — solo se puede eliminar desde la lista de objetos');
+    setTip(icono('concreto') + ' Losa de concreto · Estática — solo se puede eliminar desde la lista de objetos');
   } else {
     gizmoMgr.attachToNode(node);
-    setTip(icono('destellos') + ' Arrastra flechas para mover · <b>Q/E</b> rotar · <b>R/F</b> inclinar eje X · <b>T/G</b> inclinar eje Z · <b>X</b> enderezar');
+    setTip(tipSeleccionPieza(node));
   }
   document.getElementById('btnDel').style.display = 'inline-block';
   document.getElementById('xinfo').style.display = 'block';
@@ -1923,8 +2087,11 @@ function devolverBloques() {
 }
 
 // elimina el objeto seleccionado de la escena y de la lista
-function deleteSelected() {
+// opts.suave (solo lo usa Blender.eliminar, con X/Supr): la pieza se oculta y sale de la lista pero NO se destruye, para que Ctrl+Z la devuelva.
+// Sin opciones (botón «Eliminar» y resto de llamadas) todo sigue igual que siempre: la pieza se destruye.
+function deleteSelected(opts) {
   if (!selectedMesh) return;
+  const suave = opts?.suave === true;
   // El concreto 20x20 NO se puede eliminar con el botón ✕
   if (selectedMesh.userData?.type === 'concreto_slab_20') {
     showLockedMessage(icono('concreto') + ' El concreto no se puede eliminar directamente. Usa el botón "Eliminar concreto" en la lista de objetos si deseas rehacerlo.');
@@ -1939,9 +2106,9 @@ function deleteSelected() {
   gizmoMgr.attachToMesh(null);
   selectedMesh.getChildMeshes().forEach(m => {
     if (shadowGen) try { shadowGen.removeShadowCaster(m); } catch (e) { }
-    m.dispose();
+    if (!suave) m.dispose();
   });
-  selectedMesh.dispose();
+  if (suave) selectedMesh.setEnabled(false); else selectedMesh.dispose();
   // Si lo eliminado era una pared, sus puertas/ventanas embebidas ya
   // perdieron su nodo 3D (eran hijos de esta malla) — hay que sacarlas
   // también de objList o quedarían fantasmas contando de más.
@@ -1957,8 +2124,21 @@ function deleteSelected() {
   marcarSucio();
 }
 
+// Ctrl+Z sobre «eliminar» (Blender): devuelve a la lista las entradas de la pieza quitada, en su lugar de antes.
+function reinsertarEntradas(entradas, indices) {
+  entradas.forEach((en, i) => {
+    if (objList.includes(en)) return;
+    objList.splice(Math.min(indices[i] ?? objList.length, objList.length), 0, en);
+  });
+  updateObjListUI();
+  recalcularObjetivos();
+  marcarSucio();
+}
+
 // funciones auxiliares de la interfaz: lista de objetos, tooltip, etc.
 function updateObjListUI() {
+  Electricidad.sincronizar(); // piezas eléctricas nuevas/quitadas: terminales y cables
+  Obra.refrescarSuave();      // la guía recalcula el avance de la construcción
   sincronizarColisionesCamara(); // F1: los muros y piezas sólidas nuevas bloquean la cámara
   actualizarBotonQuitarBloques(); // Act. 12: «Quitar bloques» / «Devolver bloques» según la pared seleccionada
   const panel = document.getElementById('objlist');
@@ -1981,17 +2161,14 @@ function updateObjListUI() {
     const num = labelTotal[o.label] > 1 ? ` (${labelIndex[i]})` : '';
     const isSel = selectedMesh?.userData?.id === o.id;
     const isSlab = o.type === 'concreto_slab_20';
-    const isLamp = o.type === 'lampara';
-    const isWallWithOpening = (o.type === 'wall_block' || o.type === 'wall_madera') &&
-      (o.node?.userData?.wallMode === 'puerta' || o.node?.userData?.wallMode === 'ventana');
+    const isWallWithOpening = (o.type === 'wall_block' || o.type === 'wall_madera' || o.type === 'wall_lamina') &&
+      !!o.node?.userData?.wallMode && o.node.userData.wallMode !== 'simple';
     // Concreto: botón especial para eliminar (re-habilita modal). Resto: botón clonar.
-    // Lámpara (solo se permite una) y pared con hueco de puerta/ventana (la copia no reproduce el hueco) no se duplican: el botón se
-    // muestra atenuado y su texto explica el motivo (antes no aparecía nada y parecía que unas piezas sí se duplicaban y otras no).
-    const motivoNoDuplicar = isLamp
-      ? 'No se puede duplicar: solo se permite una lámpara. Puedes moverla con las flechas de colores.'
-      : isWallWithOpening
-        ? `No se puede duplicar: la copia no reproduce el hueco de ${o.node.userData.wallMode}.`
-        : '';
+    // Una pared con hueco de puerta/ventana no se duplica (la copia no reproduce el hueco): el botón se muestra atenuado
+    // y su texto explica el motivo.
+    const motivoNoDuplicar = isWallWithOpening
+      ? `No se puede duplicar: la copia no reproduce el hueco de ${o.node.userData.wallMode === 'mixto' ? 'puertas y ventanas' : o.node.userData.wallMode}.`
+      : '';
     const actionBtn = isSlab
       ? `<span class="obj-clone-hint" style="color:rgba(255,100,100,.8)" title="Eliminar concreto" onclick="event.stopPropagation();deleteConcreto(${o.id})">${icono('basura')}</span>`
       : motivoNoDuplicar
@@ -2009,6 +2186,7 @@ function updateObjListUI() {
   if (buildPhase >= 2 && buildPhase < 4 && countWalls() >= 4) unlockAll();
 
   if (buildPhase >= 4 || modoLibreActivo) checkAndUpdateProgramarBtn();
+  updateOpeningCounters();
 
   // Actualizar contador de paredes en topbar
   const wallBadge = document.getElementById('wall-counter-badge');
@@ -2052,23 +2230,19 @@ function enfocarDesdeLista(id) {
 function cloneObj(id) {
   const src = objList.find(o => o.id === id);
   if (!src) return;
-  // Solo se permite una lámpara (igual que en addObjIfAllowed): la regla estaba en el catálogo y en la lista, pero no aquí.
-  if (src.type === 'lampara') {
-    showLockedMessage('Solo se permite una lámpara en la construcción. Puedes moverla con las flechas de colores.');
-    return;
-  }
   // El concreto 20×20 no se puede duplicar
   if (src.type === 'concreto_slab_20') {
-    showLockedMessage(icono('concreto') + ' El concreto 20×20 no se puede duplicar. Si quieres uno nuevo, elimina el actual primero.');
+    showLockedMessage(icono('concreto') + ' La casa lleva una sola losa. Si quieres otra medida, elimina la actual primero.');
     return;
   }
   // Paredes con puerta o hueco de puerta NO se pueden duplicar
-  if ((src.type === 'wall_block' || src.type === 'wall_madera') && src.node.userData?.wallMode === 'puerta') {
+  const esParedConstruida = src.type === 'wall_block' || src.type === 'wall_madera' || src.type === 'wall_lamina';
+  if (esParedConstruida && (src.node.userData?.wallMode === 'puerta' || src.node.userData?.wallMode === 'mixto')) {
     showLockedMessage(icono('puerta') + ' Las paredes con puerta o hueco de puerta no se pueden duplicar.');
     return;
   }
   // Paredes con ventana o hueco de ventana NO se pueden duplicar
-  if ((src.type === 'wall_block' || src.type === 'wall_madera') && src.node.userData?.wallMode === 'ventana') {
+  if (esParedConstruida && src.node.userData?.wallMode === 'ventana') {
     showLockedMessage(icono('ventana') + ' Las paredes con ventana o hueco de ventana no se pueden duplicar.');
     return;
   }
@@ -2271,6 +2445,7 @@ function toggleNight() {
   } else {
     execRulesByTriggerNew('es_dia');
   }
+  Electricidad.refrescarLuces(); // las luces del circuito brillan más de noche
   try { registrar('cambio_noche', { contexto: { es_noche: isNight } }); } catch (e) { }
 }
 function applyLighting() {
@@ -2292,7 +2467,7 @@ function applyLighting() {
 // toda la lógica del modal de mezcla de concreto con inputs numéricos
 function openConcretoModal() {
   try { registrar('modal_abierto', { contexto: { modal: 'concreto' } }); } catch (e) { }
-  // Verificar si ya existe la losa 20×20
+  // Verificar si ya existe la losa
   const slabExists = objList.some(o => o.type === 'concreto_slab_20');
   if (slabExists) {
     showLockedMessage(icono('concreto') + ' ¡Ya tienes el concreto creado! Si quieres poner uno nuevo, elimínalo primero para poder volver a crearlo.');
@@ -2307,9 +2482,11 @@ function openConcretoModal() {
   document.getElementById('concreto-resultado').style.display = 'none';
   const errEl = document.getElementById('cmat-error');
   if (errEl) errEl.style.display = 'none';
-  aplicarTextosModalConcreto(); // Fase 3: textos del modo vigente (en modo normal restaura los originales)
+  losaProponerMedidas();
+  aplicarTextosModalConcreto(); // textos del modo vigente, con el volumen de la losa elegida
   concretoActualizarBarra();
   document.getElementById('concreto-overlay').classList.add('open');
+  ['largo', 'ancho', 'espesor'].forEach(k => { const inp = document.getElementById('inp-losa-' + k); if (inp) inp.oninput = losaActualizar; });
 
   // escuchar cambios en los inputs para actualizar la barra en tiempo real
   ['cemento', 'arena', 'grava', 'agua'].forEach(m => {
@@ -2324,9 +2501,29 @@ function closeConcretoModal(e) {
   document.getElementById('concreto-overlay').classList.remove('open');
 }
 
-// Valores correctos basados en 6000 m³ total con proporciones 1:2:3 + 10% agua
-const CONCRETO_CORRECTO = { cemento: 1000, arena: 2000, grava: 3000, agua: 600 };
-const CONCRETO_TOTAL = 6600; // 1000+2000+3000+600
+// La mezcla se calcula sobre el volumen de la losa que el alumno decide (largo × ancho × espesor), 1:2:3 + 10 % de agua.
+const fmtM = n => Number(n).toLocaleString('es-MX', { maximumFractionDigits: 2 });
+const losaEntradas = () => ({ largo: document.getElementById('inp-losa-largo')?.value, ancho: document.getElementById('inp-losa-ancho')?.value, espesor: document.getElementById('inp-losa-espesor')?.value });
+// Medidas vigentes: lo escrito en el modal; si no hay nada escrito (llamada directa), la losa por defecto.
+function losaElegida() {
+  const e = losaEntradas();
+  if (Object.values(e).every(v => !String(v ?? '').trim())) return { ok: true, errores: [], valores: { ...LOSA_DEFECTO } };
+  return validarLosa(e);
+}
+const volumenDe = l => volumenLosa(l.largo, l.ancho, l.espesor);
+// Al abrir el modal se proponen las medidas del lote del plano (si caben en el terreno de 20 × 20); el alumno las cambia.
+function losaProponerMedidas() {
+  const lote = (planoTrab && planoTrab.lote) || (planoGuardado && planoGuardado.lote) || null;
+  const lado = v => Math.min(20, Math.max(1, Number(v) || 20));
+  const d = { largo: lote ? lado(lote.largo) : LOSA_DEFECTO.largo, ancho: lote ? lado(lote.ancho) : LOSA_DEFECTO.ancho, espesor: LOSA_DEFECTO.espesor };
+  for (const k of ['largo', 'ancho', 'espesor']) { const inp = document.getElementById('inp-losa-' + k); if (inp) inp.value = d[k]; }
+}
+function losaActualizar() {
+  aplicarTextosModalConcreto();
+  concretoActualizarBarra();
+  const errEl = document.getElementById('cmat-error');
+  if (errEl) errEl.style.display = 'none';
+}
 
 function concretoActualizarBarra() {
   if (modoLibreActivo) { concretoActualizarBarraLibre(); return; } // Fase 3: rama del modo libre (el modo normal sigue abajo, sin cambios)
@@ -2341,8 +2538,9 @@ function concretoActualizarBarra() {
 
   ['cemento', 'arena', 'grava', 'agua'].forEach(m => {
     const seg = document.getElementById('cmat-bar-' + m);
-    // Original: Math.min((vals[m] / CONCRETO_TOTAL) * 100, 100) + '%'
-    if (seg) seg.style.width = porcentajeBarra(vals[m], CONCRETO_TOTAL) + '%';
+    // La barra se llena respecto al total que pide la losa elegida (6 partes + 10 % de agua).
+    const losa = losaElegida();
+    if (seg) seg.style.width = (losa.ok ? porcentajeBarra(vals[m], volumenDe(losa.valores) * 1.1) : 0) + '%';
   });
 }
 
@@ -2353,20 +2551,17 @@ function concretoMezclar() {
     vals[m] = parseFloat(document.getElementById('inp-' + m)?.value);
   });
 
+  const losa = losaElegida();
+  if (!losa.ok) return; // el motivo ya está a la vista junto a las medidas
+  const volumen = volumenDe(losa.valores), rec = mezclaRecomendada(volumen);
   const errores = [];
-  if (isNaN(vals.cemento) || vals.cemento !== CONCRETO_CORRECTO.cemento) {
-    errores.push(`${icono('x-circulo')} Cemento: debes ingresar <b>${CONCRETO_CORRECTO.cemento} m³</b> (1/6 de 6,000 m³)`);
+  if (!mezclaCoincide(vals, rec)) {
+    const partes = [['cemento', 'Cemento', '1/6'], ['arena', 'Arena', '2/6'], ['grava', 'Grava', '3/6'], ['agua', 'Agua', '10%']];
+    for (const [k, nombre, parte] of partes) {
+      if (mezclaCoincide({ ...rec, [k]: vals[k] }, rec)) continue;
+      errores.push(`${icono('x-circulo')} ${nombre}: para ${fmtM(volumen)} m³ de losa van <b>${fmtM(rec[k])} m³</b> (${parte} de ${fmtM(volumen)})`);
+    }
   }
-  if (isNaN(vals.arena) || vals.arena !== CONCRETO_CORRECTO.arena) {
-    errores.push(`${icono('x-circulo')} Arena: debes ingresar <b>${CONCRETO_CORRECTO.arena} m³</b> (2/6 de 6,000 m³)`);
-  }
-  if (isNaN(vals.grava) || vals.grava !== CONCRETO_CORRECTO.grava) {
-    errores.push(`${icono('x-circulo')} Grava: debes ingresar <b>${CONCRETO_CORRECTO.grava} m³</b> (3/6 de 6,000 m³)`);
-  }
-  if (isNaN(vals.agua) || vals.agua !== CONCRETO_CORRECTO.agua) {
-    errores.push(`${icono('x-circulo')} Agua: debes ingresar <b>${CONCRETO_CORRECTO.agua} m³</b> (10% de 6,000 m³)`);
-  }
-
   const errEl = document.getElementById('cmat-error');
   if (errores.length > 0) {
     try {
@@ -2391,7 +2586,7 @@ function concretoMezclar() {
       }
     });
   } catch (e) { }
-  // validación exitosa → crear concreto 20×20 automáticamente
+  // validación exitosa → crear la losa
   concretoFinalizar();
 }
 
@@ -2426,12 +2621,24 @@ function concretoActualizarBarraLibre() {
     const seg = document.getElementById('cmat-bar-' + m);
     if (seg) seg.style.width = (hayTotal ? porcentajeBarra(vals[m], total) : 0) + '%';
   });
+  // Consecuencia en vez de obligación: cuánto falta o sobra para la losa elegida (cemento + arena + grava).
+  const saldoEl = document.getElementById('cmat-saldo'), losa = losaElegida();
+  if (saldoEl) {
+    saldoEl.style.display = hayTotal && losa.ok ? 'block' : 'none';
+    if (hayTotal && losa.ok) saldoEl.textContent = textoSaldo(vals, volumenDe(losa.valores));
+  }
   const avisoEl = document.getElementById('cmat-aviso');
   if (avisoEl) {
     const { avisos } = validarMezclaConcretoLibre(entradas);
     avisoEl.textContent = avisos.map(a => a.mensaje).join(' ');
     avisoEl.style.display = avisos.length ? 'block' : 'none';
   }
+}
+
+function textoSaldo(valores, volumen) {
+  const { usado, diferencia } = balanceConcreto(valores, volumen);
+  const base = `Tu losa pide ${fmtM(volumen)} m³ de mezcla y llevas ${fmtM(usado)} m³: `;
+  return base + (diferencia === 0 ? 'justo lo necesario.' : diferencia < 0 ? `faltan ${fmtM(-diferencia)} m³.` : `sobran ${fmtM(diferencia)} m³.`);
 }
 
 function concretoMezclarLibre() {
@@ -2458,6 +2665,9 @@ function concretoMezclarLibre() {
     errEl.innerHTML = r.errores.map(e => icono('x-circulo') + ' ' + e.mensaje).join('<br>');
     return;
   }
+  const losa = losaElegida();
+  if (!losa.ok) return; // el motivo ya está a la vista junto a las medidas
+  const saldo = textoSaldo(r.valores, volumenDe(losa.valores));
   errEl.style.display = 'none';
   try {
     registrar('concreto_intento', {
@@ -2468,36 +2678,47 @@ function concretoMezclarLibre() {
       }
     });
   } catch (e) { }
-  concretoFinalizar(); // flujo actual de creación (losa fija 20×20)
+  concretoFinalizar();
+  setTip(icono('concreto') + ' Losa creada. ' + saldo);
 }
 
-// Textos del modal según el modo vigente. Los originales (modo normal) se guardan tal cual la primera vez y se restauran siempre.
-let textosConcretoOriginales = null;
+// Textos del modal según el modo vigente y el volumen de la losa elegida.
 function aplicarTextosModalConcreto() {
-  const ids = ['concreto-nota-volumen', 'concreto-sub-division', 'concreto-nota-division', 'cmat-total-ref'];
-  const hints = COMPONENTES_CONCRETO.map(m => document.querySelector('#cmat-' + m + ' .cmat-hint'));
-  if (!textosConcretoOriginales) {
-    textosConcretoOriginales = {
-      ids: ids.map(id => document.getElementById(id)?.innerHTML),
-      hints: hints.map(h => h?.textContent)
-    };
-  }
+  const losa = losaElegida();
   const libre = modoLibreActivo;
-  const nuevos = [
-    icono('escuadra') + ' <b>Cantidad de material</b><br><span style="color:rgba(100,220,255,.9); font-size:16px; font-weight:700;">La eliges tú</span><br>' +
-    '<span style="font-size:10px; opacity:.7;">En construcción libre no hay un volumen obligatorio</span>',
-    'Tú decides las cantidades',
-    'Escribe cuántos m³ de cemento, arena, grava y agua quieres mezclar.<br><br>' +
-    '— Cemento, arena y grava deben ser mayores que 0<br>— El agua puede ser 0 (verás un aviso)<br>— No hay proporciones obligatorias',
-    ''
-  ];
-  ids.forEach((id, i) => {
-    const el = document.getElementById(id);
-    if (el) el.innerHTML = libre ? nuevos[i] : textosConcretoOriginales.ids[i];
+  const vol = losa.ok ? volumenDe(losa.valores) : null;
+  const poner = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+  const volumenEl = document.getElementById('losa-volumen');
+  if (volumenEl) volumenEl.textContent = vol === null ? '' : `Volumen: ${fmtM(vol)} m³`;
+  const errLosa = document.getElementById('losa-error');
+  if (errLosa) { errLosa.style.display = losa.ok ? 'none' : 'block'; errLosa.textContent = losa.errores.join(' '); }
+  const cifra = vol === null ? '—' : `${fmtM(vol)} m³`;
+  const grande = t => `<span style="color:rgba(100,220,255,.9); font-size:20px; font-weight:700;">${t}</span>`;
+  const nota = t => `<span style="font-size:10px; opacity:.7;">${t}</span>`;
+  if (libre) {
+    poner('concreto-nota-volumen', icono('escuadra') + ' <b>Cantidad de material</b><br>' + grande('La eliges tú') + '<br>' +
+      nota(`Tu losa ocupa ${cifra}; te decimos si falta o sobra`));
+    poner('concreto-sub-division', 'Tú decides las cantidades');
+    poner('concreto-nota-division', 'Escribe cuántos m³ de cemento, arena, grava y agua quieres mezclar.<br><br>' +
+      '— Cemento, arena y grava deben ser mayores que 0<br>— El agua puede ser 0 (verás un aviso)<br>— No hay proporciones obligatorias');
+  } else {
+    const parte = vol === null ? '—' : fmtM(vol / 6);
+    poner('concreto-nota-volumen', icono('escuadra') + ' <b>Volumen de tu losa:</b><br>' + grande(cifra) + '<br>' + nota('largo × ancho × espesor'));
+    poner('concreto-sub-division', '¿Cómo se divide el volumen?');
+    poner('concreto-nota-division', `La mezcla usa proporciones <b>1 : 2 : 3</b><br>— eso son <b>6 partes</b> en total —<br><br>
+      Divide ${vol === null ? 'el volumen' : fmtM(vol)} ÷ 6 = <b>${parte} m³</b> por parte<br><br>
+      ${icono('saco')} Cemento → <b>1</b> parte<br>${icono('arena')} Arena &nbsp;&nbsp;→ <b>2</b> partes<br>
+      ${icono('grava')} Grava &nbsp;&nbsp;→ <b>3</b> partes<br>${icono('gota')} Agua &nbsp;&nbsp;&nbsp;→ <b>10%</b> del total`);
+  }
+  poner('cmat-total-ref', libre || vol === null ? '' : ` / ${fmtM(vol * 1.1)} m³`);
+  const hintsLibre = ['cantidad que quieras', 'cantidad que quieras', 'cantidad que quieras', 'puede ser 0'];
+  const hintsGuiado = ['1 parte del total', '2 partes del total', '3 partes del total', '10% del volumen total'];
+  COMPONENTES_CONCRETO.forEach((m, i) => {
+    const hint = document.querySelector('#cmat-' + m + ' .cmat-hint');
+    if (hint) hint.textContent = (libre ? hintsLibre : hintsGuiado)[i];
   });
-  hints.forEach((h, i) => {
-    if (h) h.textContent = libre ? (COMPONENTES_CONCRETO[i] === 'agua' ? 'Cantidad libre (puede ser 0)' : 'Cantidad libre (mayor que 0)') : textosConcretoOriginales.hints[i];
-  });
+  const saldoEl = document.getElementById('cmat-saldo');
+  if (saldoEl && !libre) saldoEl.style.display = 'none';
   const avisoEl = document.getElementById('cmat-aviso');
   if (avisoEl && !libre) { avisoEl.textContent = ''; avisoEl.style.display = 'none'; }
 }
@@ -2506,20 +2727,29 @@ function concretoMedidaUpdate() {
   // ya no se usa - el concreto es automático 20×20
 }
 
-function concretoFinalizar() {
-  // Crear losa 20×20 automáticamente
-  const id = objIdCounter++;
-  const root = new TransformNode('obj_' + id + '_concreto_slab', scene);
-  root.position.set(0, 0, 0);
-  const slab = MeshBuilder.CreateBox('con_slab_' + id, { width: 20, height: 0.2, depth: 20 }, scene);
+// Losa principal: malla y entrada de objList. La usan la creación y la restauración del guardado.
+function crearLosaPrincipal(root, id, { largo, ancho, espesor }) {
+  const slab = MeshBuilder.CreateBox('con_slab_' + id, { width: ancho, height: espesor, depth: largo }, scene);
   slab.material = MAT.concreto;
   slab.receiveShadows = true;
-  slab.position.set(0, 0.1, 0);
+  slab.position.set(0, espesor / 2, 0);
   if (shadowGen) shadowGen.addShadowCaster(slab, false);
   slab.parent = root;
   clampToZone(root);
-  root.userData = { id, type: 'concreto_slab_20', label: `${LABELS.concreto} 20×20`, emoji: EMOJIS.concreto, isMainSlab: true };
-  objList.push({ id, type: 'concreto_slab_20', label: `${LABELS.concreto} 20×20`, emoji: EMOJIS.concreto, node: root });
+  const label = `${LABELS.concreto} ${fmtM(ancho)}×${fmtM(largo)}`;
+  root.userData = { id, type: 'concreto_slab_20', label, emoji: EMOJIS.concreto, isMainSlab: true, espesor };
+  objList.push({ id, type: 'concreto_slab_20', label, emoji: EMOJIS.concreto, node: root, w: ancho, d: largo, h: espesor, area: redondearCentesimas(ancho * largo) });
+}
+// Cara superior de la losa (0.2 m si no hay losa): sobre ella se apoya el vitropiso.
+const alturaLosa = () => objList.find(o => o.type === 'concreto_slab_20')?.node?.userData?.espesor ?? LOSA_DEFECTO.espesor;
+
+function concretoFinalizar() {
+  const losa = losaElegida();
+  if (!losa.ok) return;
+  const id = objIdCounter++;
+  const root = new TransformNode('obj_' + id + '_concreto_slab', scene);
+  root.position.set(0, 0, 0);
+  crearLosaPrincipal(root, id, losa.valores);
   updateObjListUI();
   selectObject(root);
   // Deshabilitar el botón Crear Concreto hasta que se elimine la losa
@@ -2536,32 +2766,13 @@ function concretoFinalizar() {
 
 // valida que la casa tenga los elementos mínimos antes de habilitar programar
 function validateHouse() {
-  // Requiere concreto (losa principal o slab)
-  const hasCemento = objList.some(o =>
-    o.type === 'concreto' || o.type === 'concreto_slab' || o.type === 'concreto_slab_20'
-  );
-  if (!hasCemento) return { ok: false, msg: 'La casa necesita el concreto base.' };
-
-  // Requiere al menos una pared
-  const hasParedes = objList.some(o => o.type === 'wall_block' || o.type === 'wall_madera');
-  if (!hasParedes) return { ok: false, msg: 'La casa necesita al menos una pared.' };
-
-  // Requiere al menos un color aplicado — detecta cualquier material clonado/personalizado en paredes
-  const hasColor = objList.some(o => {
-    if (o.type !== 'wall_block' && o.type !== 'wall_madera') return false;
-    const node = o.node;
-    if (!node) return false;
-    const defaultName = o.type === 'wall_block' ? 'block' : 'madera';
-    return node.getChildMeshes().some(m => {
-      const matName = m.material?.name || '';
-      // El material fue clonado (colored, clone) o tiene nombre distinto al default
-      return matName.includes('_colored_') || matName.includes('_clone_') ||
-        (matName !== defaultName && matName !== '' && !matName.startsWith('wall'));
-    });
-  });
-  if (!hasColor) return { ok: false, msg: 'La casa necesita al menos un color aplicado. Selecciona una pared y usa el selector de color.' };
-
-  return { ok: true };
+  // Para programar basta con una pared, del material que sea. La losa es una recomendación, no un requisito.
+  const paredes = objList.filter(o => o.type === 'wall_block' || o.type === 'wall_madera' || o.type === 'wall_lamina');
+  if (!paredes.length) return { ok: false, msg: 'Levanta al menos una pared para programar la casa.' };
+  const sugerencias = [];
+  if (!objList.some(o => o.type === 'concreto' || o.type === 'concreto_slab' || o.type === 'concreto_slab_20'))
+    sugerencias.push('la casa aún no tiene losa de concreto');
+  return { ok: true, sugerencia: sugerencias.join(' y ') };
 }
 
 function checkAndUpdateProgramarBtn() {
@@ -2570,7 +2781,8 @@ function checkAndUpdateProgramarBtn() {
   const btn = document.getElementById('btnProgramar');
   if (!btn) return;
   btn.disabled = !result.ok;
-  btn.title = result.ok ? '' : result.msg;
+  btn.style.opacity = result.ok ? '' : '0.45';
+  btn.title = result.ok ? (result.sugerencia ? 'Recomendación: ' + result.sugerencia + '.' : '') : result.msg;
 }
 
 // ─── NUEVO SISTEMA DE PROGRAMACIÓN POR BLOQUES ─────────────────────────────
@@ -2779,8 +2991,8 @@ function runProgramNew() {
 // Ejecutar acciones del nuevo sistema
 function execActionNew(action) {
   if (action === 'enciende_foco') {
-    // Encender focos y lámparas
-    objList.filter(o => o.type === 'foco' || o.type === 'lampara').forEach(o => {
+    // Encender focos y lámparas (los que tienen cables los gobierna el circuito eléctrico, no los bloques de programación)
+    objList.filter(o => (o.type === 'foco' || o.type === 'lampara') && !Electricidad.estaCableada(o.id)).forEach(o => {
       o.node.getChildMeshes().forEach(m => {
         if (m.material && m.material.emissiveColor) m.material.emissiveColor = new Color3(1.0, 0.95, 0.6);
       });
@@ -2794,7 +3006,7 @@ function execActionNew(action) {
     focoState = 'on';
   }
   if (action === 'apaga_foco') {
-    objList.filter(o => o.type === 'foco' || o.type === 'lampara').forEach(o => {
+    objList.filter(o => (o.type === 'foco' || o.type === 'lampara') && !Electricidad.estaCableada(o.id)).forEach(o => {
       o.node.getChildMeshes().forEach(m => {
         if (m.material && m.material.emissiveColor) m.material.emissiveColor = new Color3(0, 0, 0);
       });
@@ -3077,7 +3289,7 @@ function buildFloor() {
   floorMat.emissiveColor = new Color3(r * 0.08, g * 0.08, b * 0.08);
 
   const h = 0.06;
-  const yOffset = 0.21;
+  const yOffset = alturaLosa() + 0.01;
   const startX = -(w / 2) + 0.5;
   const startZ = -(d / 2) + 0.5;
 
@@ -3202,6 +3414,16 @@ function ponerTamanoVano(node, ancho, alto) {
   return medidasVano(node);
 }
 
+// Medidas (m) que tendría una puerta/ventana suelta con ese ancho y alto, ya ajustadas a 5 cm y a los límites. NO cambia la pieza.
+// Lo usa Blender (S) para mostrar el tamaño mientras se arrastra; ponerTamanoVano sigue siendo quien lo aplica y guarda.
+function limitarMedidasVano(node, ancho, alto) {
+  const t = TAMANO_VANO[node.userData.type];
+  return {
+    ancho: limitarTamano(redondear05(Number.isFinite(ancho) ? ancho : t.ancho), t.minAncho, t.maxAncho),
+    alto: limitarTamano(redondear05(Number.isFinite(alto) ? alto : t.alto), t.minAlto, t.maxAlto),
+  };
+}
+
 function crearPanelTamano() {
   let panel = document.getElementById('tamano-vano');
   if (panel) return panel;
@@ -3283,6 +3505,8 @@ function openWallBuilder() {
   // Resetear modo y actualizar contadores al abrir
   wbWallMode = 'simple';
   wbVentanasCount = 1;
+  wbNumPuertas = 0; wbNumVentanas = 0; wbAntepecho = null;
+  wbMostrarVanos();
   document.querySelectorAll('.wb-mode-card').forEach(c => c.classList.remove('selected'));
   const sc = document.getElementById('wb-mode-simple');
   if (sc) sc.classList.add('selected');
@@ -3318,25 +3542,70 @@ function wbUpdate() {
   //   else if (wbWallMode === 'ventana') huecos = wbVentanasCount * Math.min(2, h); // 1 col × 2 filas por ventana
   //   const piezas = Math.max(0, w * h - huecos);
   const { ancho: totalW, alto: totalH } = calcularDimensionesMuro(w, h, wbMat);
-  const piezas = calcularPiezasMuro(w, h, wbWallMode, wbVentanasCount);
+  const d = disponerVanos(w, h, wbNumPuertas, wbNumVentanas, wbAntepecho);
+  const piezas = d.ok ? w * h - d.huecos.size : calcularPiezasMuro(w, h, wbWallMode, wbVentanasCount);
   document.getElementById('wb-total').textContent = piezas + ' piezas';
   document.getElementById('wb-dims').textContent = `${totalW.toFixed(1)} m × ${totalH.toFixed(1)} m`;
 
   // Regenerar preview SVG
   renderWallPreview(w, h, wbMat, wbWallMode, wbVentanasCount);
+  wbActualizarAntepecho(h, d);
 
-  // Validar ancho mínimo para pared con puerta (necesita ≥ 3 cols)
+  const aviso = wbAvisoVanos(w, h, d);
+  document.getElementById('wb-build-btn').disabled = !!aviso;
+  document.getElementById('wb-preview-warn').textContent = aviso;
+}
+
+// Por qué no se puede construir la pared que se está diseñando ('' si sí se puede).
+function wbAvisoVanos(w, h, d) {
+  const p = wbNumPuertas, v = wbNumVentanas;
+  if (!p && !v) return '';
+  if (h < 4) return 'Con puertas o ventanas la pared necesita al menos 4 filas de alto.';
+  if (d.ok) return '';
+  if (p === 1 && !v) return 'Necesitas al menos 3 columnas para una pared con puerta.';
+  if (!p && v <= 2) return 'Necesitas más columnas para ' + v + ' ventana(s).';
+  return d.motivo;
+}
+
+// Altura a la que empieza la ventana, con aviso si un niño podría no alcanzar a ver.
+function wbActualizarAntepecho(h, d) {
+  const campo = document.getElementById('wb-antepecho-campo'), inp = document.getElementById('wb-antepecho'), aviso = document.getElementById('wb-antepecho-aviso');
+  if (!campo || !inp || !aviso) return;
+  campo.style.display = wbNumVentanas ? '' : 'none';
+  inp.max = Math.max(1, h - 3);
+  if (document.activeElement !== inp) inp.value = d.antepecho;
+  const bH = wbMat === 'block' ? 0.7 : (wbMat === 'madera' ? 0.2 : 0.5);
+  const alto = Math.round(d.antepecho * bH * 100) / 100;
+  const muyAlta = wbNumVentanas > 0 && h >= 4 && alto > ALTURA_VISTA_NINO;
+  aviso.style.display = muyAlta ? '' : 'none';
+  aviso.textContent = muyAlta ? `La ventana empieza a ${alto} m: quizá un niño no alcance a ver (orientativo). Baja las filas bajo la ventana.` : '';
+}
+
+function wbMostrarVanos() {
+  const p = document.getElementById('wb-n-puertas'), v = document.getElementById('wb-n-ventanas');
+  if (p && document.activeElement !== p) p.value = wbNumPuertas;
+  if (v && document.activeElement !== v) v.value = wbNumVentanas;
+  const atajos = document.getElementById('wb-vent-atajos');
+  if (atajos) atajos.style.display = wbWallMode === 'ventana' ? '' : 'none';
+  document.querySelectorAll('.wb-vent-btn').forEach(b => b.classList.toggle('selected', b.id === 'wb-vent-btn-' + wbNumVentanas));
+}
+
+function wbSetVanos() {
+  const leer = id => Math.min(18, Math.max(0, parseInt(document.getElementById(id)?.value) || 0));
+  wbNumPuertas = leer('wb-n-puertas');
+  wbNumVentanas = leer('wb-n-ventanas');
+  if (wbNumVentanas) wbVentanasCount = wbNumVentanas;
+  wbMostrarVanos();
   const btn = document.getElementById('wb-build-btn');
-  if (wbWallMode === 'puerta' && w < 3) {
-    btn.disabled = true;
-    document.getElementById('wb-preview-warn').textContent = 'Necesitas al menos 3 columnas para una pared con puerta.';
-  } else if (wbWallMode === 'ventana' && w < (wbVentanasCount === 2 ? 5 : 3)) {
-    btn.disabled = true;
-    document.getElementById('wb-preview-warn').textContent = 'Necesitas más columnas para ' + wbVentanasCount + ' ventana(s).';
-  } else {
-    btn.disabled = false;
-    document.getElementById('wb-preview-warn').textContent = '';
-  }
+  if (btn) btn.innerHTML = icono('flecha-arriba') + (wbNumPuertas && wbNumVentanas ? ' Construir Pared con Puertas y Ventanas'
+    : wbNumPuertas ? ' Construir Pared con Puerta' : wbNumVentanas ? ' Construir Pared con Ventana(s)' : ' Construir Pared');
+  wbUpdate();
+}
+
+function wbSetAntepecho() {
+  const n = parseInt(document.getElementById('wb-antepecho')?.value);
+  wbAntepecho = Number.isFinite(n) ? n : null;
+  wbUpdate();
 }
 
 function renderWallPreview(w, h, mat, mode, ventCount) {
@@ -3354,22 +3623,8 @@ function renderWallPreview(w, h, mat, mode, ventCount) {
   const blockStroke = mat === 'block' ? '#6b7280' : (mat === 'madera' ? '#78350f' : '#475569');
 
   // Calcular qué celdas son hueco
-  const huecos = new Set();
-  if (mode === 'puerta') {
-    const midCol = Math.floor(w / 2);
-    const doorRows = Math.min(4, h);
-    for (let r = 0; r < doorRows; r++) huecos.add(`${midCol},${r}`);
-  } else if (mode === 'ventana') {
-    const positions = ventCount === 1
-      ? [Math.floor(w / 2)]
-      : [Math.floor(w / 4), Math.floor(3 * w / 4)];
-    // Ventanas en zona alta pero con 1 bloque de dintel arriba y 1 fila libre abajo
-    const winTopRow = Math.max(1, h - 2); // deja fila (h-1) como dintel
-    const winBotRow = Math.max(1, h - 3);
-    positions.forEach(col => {
-      for (let r = winBotRow; r <= winTopRow; r++) huecos.add(`${col},${r}`);
-    });
-  }
+  const d = disponerVanos(w, h, wbNumPuertas, wbNumVentanas, wbAntepecho);
+  const huecos = d.huecos;
 
   let cells = '';
   for (let row = 0; row < h; row++) {
@@ -3380,13 +3635,14 @@ function renderWallPreview(w, h, mat, mode, ventCount) {
       const y = drawRow * cellH;
       if (isHueco) {
         // Hueco: color especial según tipo
-        const hColor = mode === 'puerta' ? '#fbbf24' : '#67e8f9';
-        const hStroke = mode === 'puerta' ? '#f59e0b' : '#06b6d4';
+        const esPuerta = d.puertas.includes(col);
+        const hColor = esPuerta ? '#fbbf24' : '#67e8f9';
+        const hStroke = esPuerta ? '#f59e0b' : '#06b6d4';
         cells += `<rect x="${x + 1}" y="${y + 1}" width="${cellW - 2}" height="${cellH - 2}" fill="${hColor}" fill-opacity="0.35" stroke="${hStroke}" stroke-width="1" rx="1"/>`;
         // Icono pequeño en el centro del hueco
-        if (mode === 'puerta' && row === 0 && col === Math.floor(w / 2)) {
+        if (esPuerta && row === 0) {
           { const s = Math.min(10, cellH - 2); cells += `<svg x="${x + (cellW - s) / 2}" y="${y + (cellH - s) / 2}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"><path d="M18 20V6a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v14M2 20h20M14 12v.01"/></svg>`; }
-        } else if (mode === 'ventana' && row === Math.max(1, h - 2)) {
+        } else if (!esPuerta && row === d.antepecho) {
           { const s = Math.min(9, cellH - 2); cells += `<svg x="${x + (cellW - s) / 2}" y="${y + (cellH - s) / 2}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="#67e8f9" stroke-width="2.5" stroke-linecap="round"><path d="M4 3h16v16H4zM12 3v16M4 11h16"/></svg>`; }
         }
       } else {
@@ -3398,31 +3654,25 @@ function renderWallPreview(w, h, mat, mode, ventCount) {
 }
 
 function wbSelectMode(mode) {
-  // Verificar límites antes de seleccionar
-  if (mode === 'puerta' && puertas_colocadas >= MAX_PUERTAS) {
-    showLockedMessage(icono('puerta') + ' Ya usaste las ' + MAX_PUERTAS + ' puertas permitidas. No puedes agregar más.');
-    return;
-  }
-  if (mode === 'ventana' && ventanas_colocadas >= MAX_VENTANAS) {
-    showLockedMessage(icono('ventana') + ' Ya usaste las ' + MAX_VENTANAS + ' ventanas permitidas. No puedes agregar más.');
-    return;
-  }
   wbWallMode = mode;
   // Actualizar tarjetas
   document.querySelectorAll('.wb-mode-card').forEach(c => c.classList.remove('selected'));
   const card = document.getElementById('wb-mode-' + mode);
   if (card) card.classList.add('selected');
 
-  // Mostrar/ocultar opciones de ventanas
+  // Cantidades de partida del modo; después se pueden cambiar en las casillas
+  wbNumPuertas = mode === 'puerta' ? 1 : 0;
+  wbNumVentanas = mode === 'ventana' ? wbVentanasCount : 0;
   const ventOpts = document.getElementById('wb-vent-count-row');
-  if (ventOpts) ventOpts.style.display = mode === 'ventana' ? 'flex' : 'none';
+  if (ventOpts) ventOpts.style.display = mode === 'simple' ? 'none' : '';
+  wbMostrarVanos();
 
   // Ajustar altura mínima: puerta necesita >= 4 filas
   const hSlider = document.getElementById('wb-height');
   if (hSlider) {
     if (mode === 'puerta') { hSlider.min = 4; if (parseInt(hSlider.value) < 4) hSlider.value = 4; }
     else if (mode === 'ventana') { hSlider.min = 4; if (parseInt(hSlider.value) < 4) hSlider.value = 4; }
-    else { hSlider.min = 2; }
+    else { hSlider.min = 1; }
   }
 
   // Actualizar etiqueta del botón
@@ -3437,9 +3687,8 @@ function wbSelectMode(mode) {
 
 function wbSetVentCount(n) {
   wbVentanasCount = n;
-  document.querySelectorAll('.wb-vent-btn').forEach(b => b.classList.remove('selected'));
-  const btn = document.getElementById('wb-vent-btn-' + n);
-  if (btn) btn.classList.add('selected');
+  if (wbWallMode === 'ventana') wbNumVentanas = n;
+  wbMostrarVanos();
   wbUpdate();
 }
 
@@ -3467,30 +3716,27 @@ function crearPiezasPared(root, id, matType, w, h, huecos, { prefijo, material, 
   }
 }
 
+const etiquetaVanos = (p, v) => (p > 1 ? ` + ${p} Puertas` : p ? ' + Puerta' : '') + (v ? ` + ${v} Ventana(s)` : '');
+// Disposición guardada de una pared; null si no la trae o no es válida (entonces se usa la de siempre).
+function vanosGuardados(v, w, h) {
+  const columnas = a => Array.isArray(a) && a.length <= w && a.every(c => Number.isInteger(c) && c >= 0 && c < w);
+  return v && columnas(v.p) && columnas(v.v) && Number.isInteger(v.s) && v.s >= 1 && v.s < h ? { p: [...v.p], v: [...v.v], s: v.s } : null;
+}
+
 function buildWall() {
   const w = parseInt(document.getElementById('wb-width').value);
   const h = parseInt(document.getElementById('wb-height').value);
   const type = wbMat;
-  const mode = wbWallMode;
+  const puertasN = wbNumPuertas, ventanasN = wbNumVentanas;
+  const mode = puertasN && ventanasN ? 'mixto' : puertasN ? 'puerta' : ventanasN ? 'ventana' : 'simple';
   const bW = 1.0;
   const bH = type === 'block' ? 0.7 : (type === 'madera' ? 0.2 : 0.5);
   const bD = type === 'block' ? 0.5 : (type === 'madera' ? 0.2 : 0.25);
 
-  // Validaciones de modo
-  if (mode === 'puerta') {
-    if (puertas_colocadas >= MAX_PUERTAS) {
-      showLockedMessage(icono('puerta') + ' Ya alcanzaste el límite de ' + MAX_PUERTAS + ' puertas.'); return;
-    }
-    if (w < 3) { showLockedMessage(icono('alerta') + ' La pared con puerta necesita al menos 3 columnas de ancho.'); return; }
-    if (h < 4) { showLockedMessage(icono('alerta') + ' La pared con puerta necesita al menos 4 filas de alto.'); return; }
-  }
-  if (mode === 'ventana') {
-    if (ventanas_colocadas >= MAX_VENTANAS) {
-      showLockedMessage(icono('ventana') + ' Ya alcanzaste el límite de ' + MAX_VENTANAS + ' ventanas.'); return;
-    }
-    const minW = wbVentanasCount === 2 ? 5 : 3;
-    if (w < minW) { showLockedMessage(icono('alerta') + ' Necesitas al menos ' + minW + ' columnas para ' + wbVentanasCount + ' ventana(s).'); return; }
-  }
+  // Huecos: si no caben se explica; la cantidad pedida no se recorta
+  const d = disponerVanos(w, h, puertasN, ventanasN, wbAntepecho);
+  const motivo = wbAvisoVanos(w, h, d);
+  if (motivo) { showLockedMessage(icono('alerta') + ' ' + motivo); return; }
 
   const id = objIdCounter++;
   const root = new TransformNode('obj_' + id + '_wall_' + type, scene);
@@ -3498,24 +3744,7 @@ function buildWall() {
   const totalW = w * bW;
   const startX = -(totalW / 2) + bW / 2;
 
-  // Calcular qué celdas son huecos
-  const huecos = new Set();
-  if (mode === 'puerta') {
-    const midCol = Math.floor(w / 2);
-    const doorRows = Math.min(4, h);
-    for (let r = 0; r < doorRows; r++) huecos.add(`${midCol},${r}`);
-  } else if (mode === 'ventana') {
-    const positions = wbVentanasCount === 1
-      ? [Math.floor(w / 2)]
-      : [Math.floor(w / 4), Math.floor(3 * w / 4)];
-    // Ventanas en la zona alta pero dejando SIEMPRE 1 fila de bloque arriba y 1 abajo
-    // hueco: filas (h-3) y (h-2), de modo que (h-1) queda como dintel encima
-    const winTopRow = Math.max(1, h - 2); // fila superior del hueco (deja 1 bloque arriba)
-    const winBotRow = Math.max(1, h - 3); // fila inferior del hueco
-    positions.forEach(col => {
-      for (let r = winBotRow; r <= winTopRow; r++) huecos.add(`${col},${r}`);
-    });
-  }
+  const huecos = d.huecos;
 
   // Construir las piezas saltando huecos (el block va en aparejo trabado; madera y lámina en pila)
   crearPiezasPared(root, id, type, w, h, huecos, { prefijo: 'wall_' + (type === 'block' ? 'blk' : type === 'madera' ? 'mad' : 'lam') + '_' });
@@ -3540,11 +3769,10 @@ function buildWall() {
   }
 
   // Colocar puertas/ventanas en los huecos automáticamente
-  if (mode === 'puerta') {
-    const midCol = Math.floor(w / 2);
+  d.puertas.forEach(col => {
     const doorId = objIdCounter++;
     const doorRoot = new TransformNode('obj_' + doorId + '_puerta', scene);
-    const px = startX + midCol * bW;
+    const px = startX + col * bW;
     doorRoot.position.set(px, 0, 0);
     doorRoot.parent = root;
     BUILDERS['puerta'](doorRoot);
@@ -3555,46 +3783,34 @@ function buildWall() {
     // Registrar la puerta en objList también
     doorRoot.userData = { id: doorId, type: 'puerta', label: LABELS.puerta, emoji: EMOJIS.puerta, embeddedInWall: id };
     objList.push({ id: doorId, type: 'puerta', label: LABELS.puerta, emoji: EMOJIS.puerta, node: doorRoot });
-    puertas_colocadas++;
-  } else if (mode === 'ventana') {
-    const positions = wbVentanasCount === 1
-      ? [Math.floor(w / 2)]
-      : [Math.floor(w / 4), Math.floor(3 * w / 4)];
-    positions.forEach((col, vi) => {
-      const winId = objIdCounter++;
-      const winRoot = new TransformNode('obj_' + winId + '_ventana', scene);
-      const px = startX + col * bW;
-      // Centrar la ventana en el hueco: filas (h-3) a (h-2)
-      // El hueco ocupa desde la base de fila (h-3) hasta el tope de fila (h-2)
-      // base del hueco = (h-3)*bH, tope = (h-3)*bH + 2*bH
-      // centro del hueco = (h-3)*bH + bH = (h-2)*bH
-      // El builder de ventana tiene su geometría centrada en y=0.7 (el marco win_fr está en y=0.7)
-      // Necesitamos que el centro geométrico de la ventana quede en el centro del hueco
-      // Centro del hueco en world Y = (h-3)*bH + bH = (h-2)*bH
-      const winBotRow = Math.max(1, h - 3);
-      const holeCenterY = winBotRow * bH + bH; // centro entre las 2 filas del hueco
-      // win_fr está centrado en y=0.7 relativo al root, así que el root debe ir en holeCenterY - 0.7
-      const py = holeCenterY - 0.7;
-      winRoot.position.set(px, py, 0);
-      winRoot.parent = root;
-      BUILDERS['ventana'](winRoot);
-      winRoot.getChildMeshes().forEach(m => {
-        m.receiveShadows = true;
-        if (shadowGen) shadowGen.addShadowCaster(m, false);
-      });
-      winRoot.userData = { id: winId, type: 'ventana', label: LABELS.ventana, emoji: EMOJIS.ventana, embeddedInWall: id };
-      objList.push({ id: winId, type: 'ventana', label: LABELS.ventana, emoji: EMOJIS.ventana, node: winRoot });
+  });
+  d.ventanas.forEach(col => {
+    const winId = objIdCounter++;
+    const winRoot = new TransformNode('obj_' + winId + '_ventana', scene);
+    const px = startX + col * bW;
+    // El marco de la ventana está centrado en y = 0.7 respecto a su raíz: se centra en las 2 filas del hueco.
+    const py = d.antepecho * bH + bH - 0.7;
+    winRoot.position.set(px, py, 0);
+    winRoot.parent = root;
+    BUILDERS['ventana'](winRoot);
+    winRoot.getChildMeshes().forEach(m => {
+      m.receiveShadows = true;
+      if (shadowGen) shadowGen.addShadowCaster(m, false);
     });
-    ventanas_colocadas += wbVentanasCount;
-  }
+    winRoot.userData = { id: winId, type: 'ventana', label: LABELS.ventana, emoji: EMOJIS.ventana, embeddedInWall: id };
+    objList.push({ id: winId, type: 'ventana', label: LABELS.ventana, emoji: EMOJIS.ventana, node: winRoot });
+  });
 
   updateOpeningCounters();
 
-  const modeTag = mode === 'puerta' ? ' + Puerta' : mode === 'ventana' ? ` + ${wbVentanasCount} Ventana(s)` : '';
+  const modeTag = etiquetaVanos(puertasN, ventanasN);
   const matName = LABELS[type];
   const label = `Pared ${matName} ${w}×${h}${modeTag}`;
   const emoji = EMOJIS[type];
   root.userData = { id, type: 'wall_' + type, label, emoji, wallMode: mode, w, h };
+  // La disposición solo se guarda cuando no es la de siempre (1 puerta, o 1-2 ventanas a la altura habitual).
+  const deSiempre = mode === 'simple' || (puertasN === 1 && !ventanasN) || (!puertasN && ventanasN <= 2 && d.antepecho === Math.max(1, h - 3));
+  if (!deSiempre) root.userData.vanos = { p: d.puertas, v: d.ventanas, s: d.antepecho };
   objList.push({ id, type: 'wall_' + type, label, emoji, node: root, w, d: h });
 
   // Medidas educativas
@@ -3614,7 +3830,7 @@ function buildWall() {
   if (buildPhase < 4 && countWalls() >= 4) unlockAll();
 
   showSuccessMessage(icono('check-circulo') + ' ¡Pared construida!<br>' + dimMsg);
-  setTip(`<b>${emoji} ${label}</b> lista · Q/E rotar · R/F inclinar · Arrastra flechas para mover` +
+  setTip(`<b>${emoji} ${label}</b> lista · ${Blender.activo() ? 'G mover · R rotar · Q/E girar 15°' : 'Q/E rotar · R/F inclinar'} · Arrastra flechas para mover` +
     (nivelSuperior !== null ? ` · Se apoyó sobre lo ya construido, a ${nivelSuperior.toFixed(1)} m de altura (segundo piso).` : ''));
   try {
     registrar('pared_construida', {
@@ -4933,7 +5149,9 @@ const MAT_UNITS = { perimetro: 'm', area: 'm2', volumen: 'm3' };
     const texto = e.data ?? e.dataTransfer?.getData('text/plain');
     if (typeof texto !== 'string') return;
     const puntos = (texto.match(/\./g) || []).length;
-    if (!/^[0-9.]*$/.test(texto) || puntos > 1 || (puntos && hayPunto(e.target))) e.preventDefault();
+    // Un número completo pegado de golpe suele sustituir al que había (p. ej. 0.15 sobre 0.2): no se bloquea por el punto anterior.
+    const numeroCompleto = texto.length > 1 && /^\d*\.?\d+$/.test(texto);
+    if (!/^[0-9.]*$/.test(texto) || puntos > 1 || (puntos && !numeroCompleto && hayPunto(e.target))) e.preventDefault();
   }, true);
 })();
 
@@ -5022,17 +5240,19 @@ function showSuccessMessage(msg) {
 // después de cualquier eliminación y al restaurar una casa guardada, para
 // que el objetivo siempre refleje lo que de verdad existe en la escena.
 function recalcularObjetivos() {
-  puertas_colocadas = objList.filter(o => o.type === 'puerta').length;
-  ventanas_colocadas = objList.filter(o => o.type === 'ventana').length;
   updateOpeningCounters();
 }
 
 function updateOpeningCounters() {
+  // Una sola fuente: lo que hay en la escena (catálogo, muros, duplicados, borrados y casas restauradas cuentan igual).
+  puertas_colocadas = objList.filter(o => o.type === 'puerta').length;
+  ventanas_colocadas = objList.filter(o => o.type === 'ventana').length;
   const badge = document.getElementById('opening-counters');
   if (badge) {
-    badge.innerHTML =
-      `<span class="${puertas_colocadas >= MAX_PUERTAS ? 'oc-done' : ''}">${icono('puerta')} ${puertas_colocadas}/${MAX_PUERTAS}</span>` +
-      `<span class="${ventanas_colocadas >= MAX_VENTANAS ? 'oc-done' : ''}">${icono('ventana')} ${ventanas_colocadas}/${MAX_VENTANAS}</span>`;
+    const ficha = (ic, n, objetivo, nombre) =>
+      `<span class="${n >= objetivo ? 'oc-done' : ''}" title="${n} ${nombre} en tu casa (el curso pide al menos ${objetivo})">${icono(ic)} ${n}</span>`;
+    badge.innerHTML = ficha('puerta', puertas_colocadas, OBJETIVO_PUERTAS, 'puertas') +
+      ficha('ventana', ventanas_colocadas, OBJETIVO_VENTANAS, 'ventanas');
   }
   updateModeCardStates();
 }
@@ -5040,15 +5260,8 @@ function updateOpeningCounters() {
 function updateModeCardStates() {
   const cp = document.getElementById('wb-counter-puerta');
   const cv = document.getElementById('wb-counter-ventana');
-  const cardP = document.getElementById('wb-mode-puerta');
-  const cardV = document.getElementById('wb-mode-ventana');
-  if (cp) cp.textContent = puertas_colocadas + '/' + MAX_PUERTAS + ' usadas';
-  if (cv) cv.textContent = ventanas_colocadas + '/' + MAX_VENTANAS + ' usadas';
-  if (cardP) cardP.classList.toggle('disabled', puertas_colocadas >= MAX_PUERTAS);
-  if (cardV) cardV.classList.toggle('disabled', ventanas_colocadas >= MAX_VENTANAS);
-  // Si el modo actual quedó lleno, volver a simple
-  if (wbWallMode === 'puerta' && puertas_colocadas >= MAX_PUERTAS) wbSelectMode('simple');
-  if (wbWallMode === 'ventana' && ventanas_colocadas >= MAX_VENTANAS) wbSelectMode('simple');
+  if (cp) cp.textContent = puertas_colocadas + ' en tu casa';
+  if (cv) cv.textContent = ventanas_colocadas + ' en tu casa';
 }
 
 // ─── BLOQUEO MÓDULO MATEMÁTICAS SI YA FUE COMPLETADO ────────────────────────
@@ -5389,6 +5602,7 @@ function openExcavacionModal() {
 
   setExcavacionInputValues(largo, ancho, prof);
   excInicializarSuelo(); // F3: selector y slider parten de lo guardado (o del suelo por defecto); cerrar sin confirmar descarta los cambios
+  Obra.mostrarSueloEn(document.getElementById('exc-instrucciones'));   // guía de obra: dificultad y herramienta del suelo elegido
   excActualizarVista();
 
   const btnDel = document.getElementById('btn-eliminar-excavacion');
@@ -5938,6 +6152,9 @@ function planoRenderPreviaHab(P, f) {
 
 function planoRender() {
   if (!planoAbierto() || !planoTrab) return;
+  const bloqueadoObra = Obra.planoBloqueado();                             // guía de obra: sin medidas del terreno el plano es un fondo vacío
+  Obra.sincronizarPlano(bloqueadoObra);
+  if (bloqueadoObra) { planoEl('plano-svg').innerHTML = ''; return; }
   const svg = planoEl('plano-svg');
   const { w, h } = planoDims();
   const base = escalaBasePlano(planoTrab.lote, w, h);
@@ -5960,7 +6177,7 @@ function planoRender() {
   planoEl('plano-svg').dataset.rejillaDibujada = prefRejilla.visible && paso * s >= PLANO_REJILLA_MIN_PX ? '1' : '0';
 
   // lote y sus cotas
-  out += `<rect class="plano-lote" data-lote="1" x="${f(a.px)}" y="${f(a.py)}" width="${f(b.px - a.px)}" height="${f(b.py - a.py)}"/>`;
+  out += `<rect class="plano-lote${Obra.lotePorAnimar() ? ' ob-trazo' : ''}"${Obra.lotePorAnimar() ? ' pathLength="1"' : ''} data-lote="1" x="${f(a.px)}" y="${f(a.py)}" width="${f(b.px - a.px)}" height="${f(b.py - a.py)}"/>`;
   out += `<text class="plano-cota lote" data-cota="lote-ancho" x="${f((a.px + b.px) / 2)}" y="${f(a.py - 8)}" text-anchor="middle">${formatearCota(LA)}</text>`;
   out += `<text class="plano-cota lote" data-cota="lote-largo" x="${f(b.px + 8)}" y="${f((a.py + b.py) / 2 + 4)}">${formatearCota(LL)}</text>`;
 
@@ -6075,9 +6292,10 @@ function planoSincronizarControles() {
   planoEl('plano-rejilla-paso').disabled = !prefRejilla.visible;
 }
 
-function planoRefrescar() { planoActualizarUI(); planoRender(); }
+function planoRefrescar() { planoActualizarUI(); planoRender(); Obra.refrescarSuave(); }
 
 function planoElegirHerramienta(h) {
+  if (Obra.planoBloqueado()) return;                                       // guía de obra: primero se miden el terreno
   if (planoSoloLectura() && h !== 'select') return;
   if (h !== 'select' && !planoSueloEfectivo()) {                          // 14 dic (act. 7)
     planoMostrarTip('Primero elige el tipo de suelo del terreno: es lo primero que se decide antes de dibujar la casa.');
@@ -6527,6 +6745,7 @@ function planoGuardarAhora() {
   planoBase0 = planoHuella(planoTrab);
   marcarSucio();
   planoActualizarUI();
+  Obra.planoGuardadoCambio();                                              // guía de obra: el lote y el suelo guardados mandan sobre la guía
 }
 
 function planoCerrarYa({ guardar = false } = {}) {
@@ -7108,9 +7327,9 @@ function cimSincronizarForm(z) {                                       // tras c
 function cimCalculos() {
   const excavado = cimZ !== null, fosa = cimFosa(), rep = repEstado();
   const z = excavado ? cimZ : crearZanjas(cimHabitaciones(), cimLeer().op);
-  const clave = JSON.stringify([excavado, z ? serializarCimentacion(z) : null, fosa, rep]);
+  const clave = JSON.stringify([excavado, z ? serializarCimentacion(z) : null, fosa, rep, Obra.activa() ? planoGuardado?.suelo ?? null : null]);
   if (clave !== cimCache.clave) {
-    cimCache = { clave, z, excavado, resumen: z ? resumenZanjas(z, fosa) : null, avisos: z ? avisosZanjas(z, { estadoReplanteo: rep }) : [] };
+    cimCache = { clave, z, excavado, resumen: z ? resumenZanjas(z, fosa) : null, avisos: z ? [...avisosZanjas(z, { estadoReplanteo: rep }), ...Obra.avisosSuelo({ profM: z.prof / 1000, anchoM: z.ancho / 1000, pisos: z.pisos })] : [] };
   }
   return cimCache;
 }
@@ -7246,12 +7465,12 @@ Object.assign(window, {
   openMatematicasModal, openMatematicasModalGuarded, closeMatematicasModal, validarMatematicas,
   openWallBuilder, closeWallBuilder, openProgramar, closeProgramar,
   toggleCatalog, addObjIfAllowed, selectFromList, enfocarDesdeLista, cloneObj,
-  wbSelectMat, wbUpdate, buildWall,
+  wbSelectMat, wbUpdate, buildWall, wbSetVanos, wbSetAntepecho,
   wpSelectMat, wpSelectSize, wpSelectColor, wpSelectCustomColor, wpTogglePalette, wpUpdate, buildFloor,
   switchWallTab,
   concretoActualizarBarra, concretoMezclar, concretoMedidaUpdate, concretoFinalizar,
   dropBlock, dropBlockNew, runProgram, runProgramNew, clearProgram, removeProgBlock, deleteRule,
-  openColorPicker, closeColorPicker, setSwatchColor, applyColorPicker, confirmColorPicker,
+  openColorPicker, closeColorPicker, setSwatchColor, applyColorPicker, confirmColorPicker, toggleElectricidad,
   ponerTamanoVano,
   wbSelectMode, wbSetVentCount, renderWallPreview, updateModeCardStates,
   updateOpeningCounters,
@@ -7291,6 +7510,8 @@ function snapshotActual(simulado = null) {   // `simulado` ({ plano }) solo lo u
   if (repEstacas.length) progreso.replanteo = serializarReplanteo(repEstacas, repOculto);   // F5 (aditivo): solo existe si el alumno replanteó
   // F6a (aditivo): solo existe si hay zanjas. Si las había guardadas (o restauradas) y se rellenaron, se envía null: el servidor fusiona el
   // progreso por claves de primer nivel y nunca borra una clave por omisión (igual que `excavacion`).
+  if (Electricidad.hayDatos() || Electricidad.habiaGuardado()) progreso.electricidad = Electricidad.serializar();   // cables y estado de interruptores (aditivo; JSON en progreso, sin tablas nuevas)
+  if (Obra.hayDatos() || Obra.habiaGuardado()) progreso.obra = Obra.serializar();   // guía de obra (aditivo; JSON en progreso, sin tablas nuevas)
   if (cimZ) progreso.cimentacion = serializarCimentacion(cimZ);
   else if (cimHabiaGuardado) progreso.cimentacion = null;
   const estado = serializarEscena({ objList, objIdCounter, progreso });
@@ -7330,6 +7551,13 @@ if (new URLSearchParams(location.search).get('steamTest') === '1') {
       if (radius !== undefined) camera.radius = radius;
     },
     seleccionado: () => selectedMesh?.userData?.id ?? null,
+    // Modelado estilo Blender (solo lectura): modo de atajos, operación en curso, tamaño del historial y si la huella cian está visible.
+    blender: () => Blender.estadoPrueba(),
+    panelN: () => BlenderPanel.estadoPanelN(),
+    // Instalación eléctrica (solo lectura): modo, cables, estados de interruptores, resultado por carga, luces.
+    electricidad: () => Electricidad.estadoPrueba(),
+    obra: () => Obra.estadoPrueba(),
+    posTerminal: clave => Electricidad.posicionTerminal(clave),
     // 18 dic · forma del techo (solo lectura): esquinas en el mundo y normales de la primera malla cuyo nombre empieza por `prefijo`.
     datosMalla: prefijo => {
       const m = scene && scene.meshes.find(x => x.name.startsWith(prefijo));
@@ -7507,6 +7735,7 @@ async function restaurarProgreso() {
       delete planoGuardado.materializado;                                          // 14 dic (act. 8): un guardado antiguo con paredes materializadas ya no las regenera
     }
     restaurarReplanteo(progreso.replanteo);                                   // F5: se lee del progreso (nivel superior)
+    Obra.restaurar(progreso.obra);                                            // guía de obra: medidas, etapas saltadas y opciones de materiales
 
     const faseGuardada = buildPhase;
     if (faseGuardada >= 1 || matematicasValidadas) unlockPhase1();
@@ -7560,15 +7789,8 @@ async function restaurarProgreso() {
       root.position.set(p[0], p[1], p[2]);
       root.rotation.set(r[0], r[1], r[2]);
       root.scaling.set(s[0], s[1], s[2]);
-      const slab = MeshBuilder.CreateBox('con_slab_' + o.id, { width: 20, height: 0.2, depth: 20 }, scene);
-      slab.material = MAT.concreto;
-      slab.receiveShadows = true;
-      slab.position.set(0, 0.1, 0);
-      if (shadowGen) shadowGen.addShadowCaster(slab, false);
-      slab.parent = root;
-      clampToZone(root);
-      root.userData = { id: o.id, type: 'concreto_slab_20', label: `${LABELS.concreto} 20×20`, emoji: EMOJIS.concreto, isMainSlab: true };
-      objList.push({ id: o.id, type: 'concreto_slab_20', label: `${LABELS.concreto} 20×20`, emoji: EMOJIS.concreto, node: root });
+      // Guardados anteriores no traen medidas: eran siempre de 20 × 20 × 0.2 m.
+      crearLosaPrincipal(root, o.id, { largo: o.d ?? 20, ancho: o.w ?? 20, espesor: o.h ?? 0.2 });
 
       const btnConcretoCreate = document.getElementById('btnConcreto');
       if (btnConcretoCreate) {
@@ -7596,7 +7818,7 @@ async function restaurarProgreso() {
       floorMat.emissiveColor = new Color3(cr * 0.08, cg * 0.08, cb * 0.08);
 
       const fh = 0.06;
-      const yOffset = 0.21;
+      const yOffset = alturaLosa() + 0.01;
       const startX = -(w / 2) + 0.5;
       const startZ = -(d / 2) + 0.5;
 
@@ -7637,8 +7859,11 @@ async function restaurarProgreso() {
       const huecos = new Set();
       const embeddedChildren = embeddedMap.get(o.id) || [];
       const ventCount = embeddedChildren.filter(c => c.type === 'ventana').length || 1;
+      const vanos = vanosGuardados(o.vanos, w, h);
 
-      if (mode === 'puerta') {
+      if (vanos) {
+        huecosDeVanos(h, vanos).forEach(k => huecos.add(k));
+      } else if (mode === 'puerta') {
         const midCol = Math.floor(w / 2);
         const doorRows = Math.min(4, h);
         for (let rIdx = 0; rIdx < doorRows; rIdx++) huecos.add(`${midCol},${rIdx}`);
@@ -7665,11 +7890,12 @@ async function restaurarProgreso() {
 
       crearPiezasPared(root, o.id, matType, w, h, huecos, { prefijo: 'wall_' + matType + '_', material: customMat, removidos: o.removidos });
 
-      const modeTag = mode === 'puerta' ? ' + Puerta' : mode === 'ventana' ? ` + ${ventCount} Ventana(s)` : '';
+      const modeTag = vanos ? etiquetaVanos(vanos.p.length, vanos.v.length) : mode === 'puerta' ? ' + Puerta' : mode === 'ventana' ? ` + ${ventCount} Ventana(s)` : '';
       const matName = LABELS[matType];
       const label = `Pared ${matName} ${w}×${h}${modeTag}`;
       const emoji = EMOJIS[matType];
       root.userData = { id: o.id, type: o.type, label, emoji, wallMode: mode, w, h };
+      if (vanos) root.userData.vanos = vanos;
       if (o.color) root.userData.color = o.color;
       if (Array.isArray(o.removidos) && o.removidos.length) root.userData.removidos = o.removidos.filter(k => typeof k === 'string');
       objList.push({ id: o.id, type: o.type, label, emoji, node: root, w, d: h });
@@ -7771,6 +7997,7 @@ async function restaurarProgreso() {
   }
 
   updateObjListUI();
+  Electricidad.restaurar(progreso?.electricidad); // cables e interruptores; las piezas ya están en la escena
   // Recalcular desde los objetos ya reconstruidos, no desde el número que
   // se guardó (pudo quedar desactualizado si venía de antes de este fix).
   recalcularObjetivos();
@@ -7804,6 +8031,9 @@ const init = () => {
   camera.inputs.add(new ArcRotateCameraMouseWheelInput());
   camera.wheelDeltaPercentage = 0.008;
   configurarCamaraLibre(); // incluye camera.zoomToMouseLocation (la rueda acerca hacia el puntero) y las vistas de cámara
+  iniciarModeladoBlender();
+  iniciarElectricidad();
+  iniciarObra();
 
   P(18, 'Luces…');
   sunLight = new DirectionalLight('sun', new Vector3(-1, -2.2, -0.8), scene);
@@ -7827,6 +8057,7 @@ const init = () => {
   restaurarProgreso().then((data) => {
     const pid = parseInt(new URLSearchParams(location.search).get('proyecto') || 1, 10);
     iniciarAutoguardado(snapshotActual, { proyecto_id: pid });
+    Obra.arrancar();                       // guía de obra: aplica el suelo guardado y, en un proyecto vacío, abre la ventana de suelo
     
     if (vistaAlumnoId) {
       // Activar modo solo lectura y sincronización
@@ -7919,11 +8150,11 @@ const init = () => {
 
   setInterval(() => { if (buildPhase >= 4 || modoLibreActivo) checkAndUpdateProgramarBtn(); }, 500);
 
-  // Fase 3: el interruptor de construcción libre solo se muestra con ?libre=1 (y arranca en OFF)
-  if (new URLSearchParams(location.search).get('libre') === '1') {
-    const btnLibre = document.getElementById('btnLibre');
-    if (btnLibre) btnLibre.style.display = '';
-  }
+  // Cantidades libres por defecto: nadie tiene que cumplir una cifra de material para construir. El interruptor queda a la
+  // vista para pasar al modo guiado; un docente puede abrir directamente en guiado con ?libre=0.
+  const btnLibre = document.getElementById('btnLibre');
+  if (btnLibre) btnLibre.style.display = '';
+  if (new URLSearchParams(location.search).get('libre') !== '0') toggleModoLibre();
   
   // Mostrar tutorial guiado al entrar (solo si es alumno y no lo ha completado)
   setTimeout(checkTutorial, 1000); // 1s delay to let UI render properly

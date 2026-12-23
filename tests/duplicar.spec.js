@@ -1,6 +1,6 @@
 // «Colocados» → botón ⧉ (duplicar). Reporte: «hay elementos que sí permiten duplicarse y otros no».
 // Revisión: se duplican block, madera, lámina, foco, puerta, ventana, vitropiso, techo y paredes sin hueco. NO se duplican, por regla o
-// por límite técnico: la lámpara (solo se permite una), las paredes con hueco de puerta/ventana (la copia reconstruye la cuadrícula
+// por límite técnico: las paredes con hueco de puerta/ventana (la copia reconstruye la cuadrícula
 // completa y no reproduce el hueco) y el concreto 20×20 (tiene su propio botón de eliminar). Antes esos casos no mostraban nada y no
 // explicaban por qué; ahora el botón aparece atenuado con el motivo y, al pulsarlo, el aviso lo explica. La API se simula.
 import { test, expect } from '@playwright/test';
@@ -59,20 +59,16 @@ test('D2 · pared con hueco de puerta o de ventana: el botón se ve atenuado, di
   expect(errores(reg)).toEqual([]);
 });
 
-test('D3 · lámpara: solo se permite una; el botón se ve atenuado con el motivo y ni por el botón ni por código se crea una segunda', async ({ page }) => {
+test('D3 · lámpara: se pueden poner las que el alumno quiera, por la lista, por código y desde el catálogo', async ({ page }) => {
   const reg = await abrir(page, 'lampara_exterior');
   const id = (await tipos(page)).find(x => x.type === 'lampara').id;
-  await expect(boton(page, id)).toHaveClass(/obj-clone-off/);
-  const titulo = await boton(page, id).getAttribute('title');
-  expect(titulo).toMatch(/no se puede duplicar/i);
-  expect(titulo).toMatch(/una l[aá]mpara/i);
-  await limpiarAviso(page); await pulsar(page, id);
-  expect(await avisoTexto(page)).toMatch(/solo se permite una l[aá]mpara/i);
-  expect(await lamparas(page)).toBe(1);
-  await page.evaluate(i => window.cloneObj(i), id);                                  // también directo: sin segunda lámpara
-  expect(await lamparas(page)).toBe(1);
-  await page.evaluate(() => window.addObjIfAllowed('lampara'));                      // y desde el catálogo (comportamiento existente)
-  expect(await lamparas(page)).toBe(1);
+  await expect(boton(page, id)).not.toHaveClass(/obj-clone-off/);
+  await pulsar(page, id);
+  expect(await lamparas(page)).toBe(2);
+  await page.evaluate(i => window.cloneObj(i), id);
+  expect(await lamparas(page)).toBe(3);
+  await page.evaluate(() => window.addObjIfAllowed('lampara'));
+  expect(await lamparas(page)).toBe(4);
   expect(errores(reg)).toEqual([]);
 });
 

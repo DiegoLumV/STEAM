@@ -13,7 +13,7 @@ import { MATERIALES } from './materiales.js';
 const ETAPAS = [
   { id: 'btnExcavacion', n: 1, nombre: 'Excavación', hecho: e => e.excavacion, opcional: true },
   { id: 'btnStorm', n: 2, nombre: 'Crear concreto', hecho: e => e.concreto },
-  { id: 'btnWall', n: 3, nombre: 'Construir', hecho: e => e.paredes >= 4, avance: e => `${Math.min(e.paredes, 4)} de 4 paredes` },
+  { id: 'btnWall', n: 3, nombre: 'Construir', hecho: e => e.paredes >= 4, avance: e => e.libre ? `${e.paredes} ${e.paredes === 1 ? 'pared' : 'paredes'}` : `${Math.min(e.paredes, 4)} de 4 paredes` },
   { id: 'btnProgramar', n: 4, nombre: 'Programar', hecho: e => e.programa },
 ];
 

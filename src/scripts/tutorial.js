@@ -137,7 +137,7 @@ const PASOS = [
     html: `<ul class="tut-lista">
       <li><span class="tut-num opc">1</span><span><b>Excavación</b> (opcional): prepara el terreno.</span></li>
       <li><span class="tut-num">2</span><span><b>Crear Concreto:</b> mezcla la losa que sirve de base.</span></li>
-      <li><span class="tut-num">3</span><span><b>Construir:</b> con <b>4 paredes</b> se desbloquea Programar.</span></li>
+      <li><span class="tut-num">3</span><span><b>Construir:</b> levanta las paredes que tu casa necesite.</span></li>
       <li><span class="tut-num">4</span><span><b>Programar:</b> enciende y apaga las luces con bloques.</span></li>
     </ul><p style="margin-top:8px">Antes, en el <b>Plano</b>, elige el suelo y dibuja la casa; ahí mismo está <b>Calcular área</b> (opcional). Cada etapa terminada se marca con <b style="color:#34c77b"><i class="ic ic-check-circulo" aria-label="una palomita"></i></b>.</p>`,
   },
@@ -149,7 +149,7 @@ const PASOS = [
   },
   {
     etiqueta: 'Paredes', titulo: 'Levanta paredes completas', ilus: 'paredes', zona: () => rectDe(id('btnWall')),
-    html: `<p>Con <b>Construir</b> eliges el material, el largo y el alto, y si la pared lleva <b>puerta</b> o <b>ventanas</b>. Se desbloquea al crear el concreto.</p>`,
+    html: `<p>Con <b>Construir</b> eliges el material, el largo y el alto, y si la pared lleva <b>puerta</b> o <b>ventanas</b>.</p>`,
   },
   {
     etiqueta: 'Mover y girar', titulo: 'Acomoda cada pieza', ilus: 'girar', zona: () => rectDe(id('btnAtajos')),

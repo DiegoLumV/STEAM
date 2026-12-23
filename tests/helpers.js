@@ -23,16 +23,21 @@ export function leerCasa(nombre) {
 /**
  * Abre sandbox.html con la API simulada.
  * @param {import('@playwright/test').Page} page
- * @param {{estado?: object|null, progreso?: object}} opciones  Guardado que "devuelve" el servidor falso
+ * @param {{estado?: object|null, progreso?: object, atajos?: 'clasico'|'blender'|null}} opciones  Guardado que "devuelve" el servidor falso.
+ *   `atajos`: modo de teclado del simulador. Por defecto 'clasico' (el de las pruebas anteriores a los atajos de Blender: R/F/T/G inclinan, X endereza);
+ *   'blender' lo fuerza; null no toca nada y deja el valor por defecto de la aplicación.
+ *   `libre`: por defecto '0' (modo guiado, el que verifican las pruebas anteriores); null abre como lo ve el alumno (cantidades libres).
+ *   `guia`: enciende la guía de obra (suelo, medidas, materiales, cierre). Por defecto está apagada en las pruebas (?steamTest=1 sin &guia=1).
  * @returns {Promise<{puts: object[], beacons: object[], errores: string[]}>}
  */
-export async function abrirSimulador(page, { estado = null, progreso = {} } = {}) {
+export async function abrirSimulador(page, { estado = null, progreso = {}, atajos = 'clasico', guia = false, libre = '0' } = {}) {
   const registro = { puts: [], beacons: [], errores: [] };
 
-  await page.addInitScript(() => {
+  await page.addInitScript(modo => {
     localStorage.setItem('token', 'token-de-prueba');
     localStorage.setItem('tutorial_completado_anon', 'true'); // evita el tutorial guiado
-  });
+    if (modo) localStorage.setItem('steam_atajos', modo);
+  }, atajos);
 
   page.on('pageerror', e => registro.errores.push(String(e.message || e)));
   page.on('console', m => {
@@ -69,7 +74,7 @@ export async function abrirSimulador(page, { estado = null, progreso = {} } = {}
     return json(200, {});
   });
 
-  await page.goto('/sandbox.html?proyecto=1&steamTest=1');
+  await page.goto('/sandbox.html?proyecto=1&steamTest=1' + (guia ? '&guia=1' : '') + (libre === null ? '' : '&libre=' + libre));
   await page.waitForFunction(() => {
     const l = document.getElementById('loading');
     return !!window.__steamTest && l && getComputedStyle(l).display === 'none';

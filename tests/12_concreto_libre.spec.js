@@ -1,4 +1,5 @@
-// Concreto en modo libre (?libre=1): la mezcla se valida con cantidades flexibles; el modo normal conserva 1000/2000/3000/600.
+// Concreto en modo libre: la mezcla se valida con cantidades flexibles; el modo guiado pide 1:2:3 sobre el volumen de la losa
+// (20 × 20 × 0.2 m = 80 m³ → 13.33 / 26.67 / 40 / 8).
 // La API se simula aquí (igual que tests/05_construccion_libre.spec.js); no hay base de datos ni backend.
 // Nota: un <input type="number"> no admite escribir texto como "12abc" con Playwright; esas entradas se cubren
 // en tests/concreto.test.js (función pura). Aquí se usan los valores que el navegador sí permite escribir.
@@ -35,7 +36,8 @@ async function abrir(page, { query = '', estado = null, progreso = {} } = {}) {
     if (ruta === '/api/sesion' && req.method() === 'POST') return json(200, { sesion_id: 1 });
     return json(200, {});
   });
-  await page.goto('/sandbox.html?proyecto=1&steamTest=1' + query);
+  // Estas pruebas parten del modo guiado y encienden el libre con el interruptor (el alumno abre ya en libre).
+  await page.goto('/sandbox.html?proyecto=1&steamTest=1' + query.replace('&libre=1', '') + '&libre=0');
   await page.waitForFunction(() => {
     const l = document.getElementById('loading');
     return !!window.__steamTest && l && getComputedStyle(l).display === 'none';
@@ -71,13 +73,13 @@ test('C-A modo normal: la mezcla original crea la losa y los textos de referenci
   expect(await modalAbierto(page)).toBe(true);
   // Textos y referencias del modo normal
   const t = await textoModal(page);
-  expect(t.toLowerCase()).toContain('6,000 m³'); // comparaciones sin distinguir mayúsculas: el CSS muestra algunos títulos en mayúsculas (text-transform)
+  expect(t.toLowerCase()).toContain('80 m³'); // comparaciones sin distinguir mayúsculas: el CSS muestra algunos títulos en mayúsculas (text-transform)
   expect(t.toLowerCase()).toContain('¿cómo se divide el volumen?');
-  expect(t.toLowerCase()).toContain('divide 6000 ÷ 6');
-  await expect(page.locator('#cmat-total-label')).toContainText('/ 6,600 m³');
+  expect(t.toLowerCase()).toContain('divide 80 ÷ 6');
+  await expect(page.locator('#cmat-total-label')).toContainText('/ 88 m³');
   await expect(page.locator('#cmat-aviso')).toBeHidden();
-  await llenar(page, { cemento: 1000, arena: 2000, grava: 3000, agua: 600 });
-  expect(await ancho(page, 'cmat-bar-cemento')).not.toBe('0%'); // la barra del modo normal sigue usando la referencia 6600
+  await llenar(page, { cemento: 13.33, arena: 26.67, grava: 40, agua: 8 });
+  expect(await ancho(page, 'cmat-bar-cemento')).not.toBe('0%'); // la barra del modo guiado se llena respecto a lo que pide la losa
   await mezclar(page);
   expect(await losas(page)).toBe(1);
   expect(await modalAbierto(page)).toBe(false);
@@ -92,10 +94,10 @@ test('C-B modo normal: una mezcla distinta (10/20/30/6) se rechaza con los mensa
   await mezclar(page);
   const err = page.locator('#cmat-error');
   await expect(err).toBeVisible();
-  await expect(err).toContainText('Cemento: debes ingresar 1000 m³ (1/6 de 6,000 m³)');
-  await expect(err).toContainText('Arena: debes ingresar 2000 m³ (2/6 de 6,000 m³)');
-  await expect(err).toContainText('Grava: debes ingresar 3000 m³ (3/6 de 6,000 m³)');
-  await expect(err).toContainText('Agua: debes ingresar 600 m³ (10% de 6,000 m³)');
+  await expect(err).toContainText('Cemento: para 80 m³ de losa van 13.33 m³ (1/6 de 80)');
+  await expect(err).toContainText('Arena: para 80 m³ de losa van 26.67 m³ (2/6 de 80)');
+  await expect(err).toContainText('Grava: para 80 m³ de losa van 40 m³ (3/6 de 80)');
+  await expect(err).toContainText('Agua: para 80 m³ de losa van 8 m³ (10% de 80)');
   expect(await losas(page)).toBe(0);
   // sin ?libre=1 tampoco acepta mezclas "flexibles" aunque sean válidas numéricamente (agua 0, decimales)
   await llenar(page, { cemento: 0.5, arena: 1, grava: 1.5, agua: 0 });
@@ -307,9 +309,9 @@ test('C-J al cambiar de modo se muestran siempre los textos del modo vigente', a
   await abrirModal(page);
   expect(await modalAbierto(page)).toBe(true);
   let t = await textoModal(page);
-  expect(t.toLowerCase()).toContain('6,000 m³'); // sin distinguir mayúsculas (text-transform en el CSS)
+  expect(t.toLowerCase()).toContain('80 m³'); // sin distinguir mayúsculas (text-transform en el CSS)
   expect(t.toLowerCase()).toContain('¿cómo se divide el volumen?');
-  await expect(page.locator('#cmat-total-label')).toContainText('/ 6,600 m³');
+  await expect(page.locator('#cmat-total-label')).toContainText('/ 88 m³');
   await expect(page.locator('#cmat-aviso')).toBeHidden();
   await expect(page.locator('#cmat-cemento .cmat-hint')).toHaveText('1 parte del total');
   await expect(page.locator('#cmat-agua .cmat-hint')).toHaveText('10% del volumen total');

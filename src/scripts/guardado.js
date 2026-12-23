@@ -41,6 +41,7 @@ export function serializarObjeto(o) {
   if (ud.color) e.color = ud.color;
   if (ud.cutFactor != null && ud.cutFactor < 1) e.cutFactor = ud.cutFactor;
   if (ud.wallMode) e.wallMode = ud.wallMode;
+  if (ud.vanos) e.vanos = ud.vanos; // puertas/ventanas de una pared, cuando no es la disposición de siempre
   // Act. 12: bloques que el alumno quitó de una pared hecha con «Construir» (claves "fila:x0"); campo aditivo y opcional.
   if (Array.isArray(ud.removidos) && ud.removidos.length) e.removidos = ud.removidos.filter(k => typeof k === 'string').slice(0, 600);
   if (ud.embeddedInWall) e.embeddedInWall = ud.embeddedInWall;

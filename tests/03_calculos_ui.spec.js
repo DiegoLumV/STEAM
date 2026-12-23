@@ -73,7 +73,7 @@ async function medir(page) {
 
   // ── Concreto: total y barras ──
   out.concreto = {};
-  for (const v of [[0, 0, 0, 0], [1000, 2000, 3000, 600], [500, 0, 0, 0], [7000, 0, 0, 0], [123.5, 77.25, 10, 0.5], [1000, 2000, 3000, 601]]) {
+  for (const v of [[0, 0, 0, 0], [13.33, 26.67, 40, 8], [6.5, 0, 0, 0], [95, 0, 0, 0], [1.5, 1.25, 10, 0.5], [13.33, 26.67, 40, 9]]) {
     out.concreto[v.join('|')] = await page.evaluate(vals => {
       ['cemento', 'arena', 'grava', 'agua'].forEach((m, i) => { document.getElementById('inp-' + m).value = vals[i]; });
       window.concretoActualizarBarra();

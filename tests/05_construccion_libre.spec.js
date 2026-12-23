@@ -32,7 +32,8 @@ async function abrir(page, { query = '', estado = null, progreso = {} } = {}) {
     if (ruta === '/api/entrega' && req.method() === 'POST') { reg.entregas.push(JSON.parse(req.postData() || '{}')); return json(200, { ok: true }); }
     return json(200, {});
   });
-  await page.goto('/sandbox.html?proyecto=1&steamTest=1' + query);
+  // Estas pruebas parten del modo guiado y encienden el libre con el interruptor (el alumno abre ya en libre).
+  await page.goto('/sandbox.html?proyecto=1&steamTest=1' + query.replace('&libre=1', '') + '&libre=0');
   await page.waitForFunction(() => {
     const l = document.getElementById('loading');
     return !!window.__steamTest && l && getComputedStyle(l).display === 'none';
@@ -48,9 +49,9 @@ const overlayAbierto = (page, id) => page.evaluate(i => document.getElementById(
 const cerrar = (page, id) => page.evaluate(i => document.getElementById(i).classList.remove('open'), id);
 const SIN_PASOS = { buildPhase: 0, concretoUnlocked: false, matematicasValidadas: false };
 
-test('F3-A modo normal: sin ?libre=1 no hay interruptor y los bloqueos siguen igual', async ({ page }) => {
+test('F3-A modo guiado: interruptor visible en OFF y los bloqueos siguen igual', async ({ page }) => {
   const reg = await abrir(page);
-  await expect(page.locator('#btnLibre')).toBeHidden();
+  await expect(page.locator('#btnLibre')).toContainText('OFF');
   const b = await botones(page);
   expect(b.btnWall.disabled && b.btnProgramar.disabled).toBe(true);
   expect(b.btnConcreto.disabled).toBe(false);                              // 14 dic (act. 2): Crear Concreto ya no exige Calcular Área
@@ -64,7 +65,7 @@ test('F3-A modo normal: sin ?libre=1 no hay interruptor y los bloqueos siguen ig
   expect(reg.errores).toEqual([]);
 });
 
-test('F3-A2 con ?libre=1 el interruptor aparece, arranca en OFF y no cambia nada hasta pulsarlo', async ({ page }) => {
+test('F3-A2 en guiado el interruptor no cambia nada hasta pulsarlo', async ({ page }) => {
   const reg = await abrir(page, { query: '&libre=1' });
   const sw = page.locator('#btnLibre');
   await expect(sw).toBeVisible();
@@ -85,9 +86,9 @@ test('F3-B modo libre: habilita herramientas, el temporizador no las vuelve a bl
   let b = await botones(page);
   expect(b.btnConcreto.disabled).toBe(false);
   expect(b.btnWall.disabled).toBe(false);
-  // Programar conserva la validación real de la casa (sin concreto/pared/color sigue deshabilitado)
+  // Programar conserva la validación real de la casa: sin ninguna pared sigue deshabilitado (la losa y el color ya no se exigen)
   expect(b.btnProgramar.disabled).toBe(true);
-  expect(b.btnProgramar.title).toContain('concreto base');
+  expect(b.btnProgramar.title).toContain('al menos una pared');
 
   await page.waitForTimeout(1500); // varios ciclos del setInterval de 500 ms
   expect(await botones(page)).toEqual(b);

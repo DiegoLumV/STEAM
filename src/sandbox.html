@@ -9,6 +9,8 @@
   <link rel="canonical" href="https://homelab.tail626100.ts.net/sandbox.html">
   <link rel="stylesheet" href="./Css/casa.css">
   <link rel="stylesheet" href="./Css/iconos.css">
+  <link rel="stylesheet" href="./Css/electricidad.css">
+  <link rel="stylesheet" href="./Css/obra.css">
   <link rel="stylesheet" href="./Css/casa-vista.css">
   <link rel="stylesheet" href="./Css/tutorial.css">
   <script>
@@ -38,7 +40,7 @@
     <span class="title">Constructor de Casa</span>
     <div class="sep"></div>
     <div id="opening-counters" style="display:flex;gap:8px;align-items:center;font-size:11px;">
-      <span><i class="ic ic-puerta" aria-hidden="true"></i> 0/2</span><span><i class="ic ic-ventana" aria-hidden="true"></i> 0/3</span>
+      <span><i class="ic ic-puerta" aria-hidden="true"></i> 0</span><span><i class="ic ic-ventana" aria-hidden="true"></i> 0</span>
     </div>
     <div class="spacer"></div>
     <button class="btn danger" id="btnDel" onclick="deleteSelected()" style="display:none"><i class="ic ic-x" aria-hidden="true"></i> Eliminar</button>
@@ -50,7 +52,7 @@
     <button class="btn" onclick="openExcavacionModal()" id="btnExcavacion"
       title="Etapa 1: Excavación y preparación del terreno"><i class="ic ic-pala" aria-hidden="true"></i> Excavación</button>
     <button class="btn" onclick="openConcretoModal()" id="btnConcreto"
-      title="Crear el concreto 20×20 (la losa de base)"><i class="ic ic-concreto" aria-hidden="true"></i> Crear Concreto</button>
+      title="Crear la losa de concreto"><i class="ic ic-concreto" aria-hidden="true"></i> Crear Concreto</button>
     <button class="btn" onclick="openWallBuilder()" id="btnWall" disabled style="opacity:0.45"
       title="Crea el concreto primero"><i class="ic ic-ladrillo" aria-hidden="true"></i> Construir</button>
     <button class="btn" onclick="openProgramar()" id="btnProgramar" disabled style="opacity:0.45"
@@ -96,6 +98,14 @@
       </div>
       <div class="cat-item" id="cat-concreto" onclick="addObjIfAllowed('concreto')" style="display:none"><span
           class="ico"><i class="ic ic-concreto" aria-hidden="true"></i></span>Concreto</div>
+    </div>
+    <!-- Electricidad: grupo aparte (fuera de #cat-list) para no mezclarse con los materiales de obra -->
+    <div id="cat-elec">
+      <div id="cat-elec-titulo"><i class="ic ic-rayo" aria-hidden="true"></i> Electricidad</div>
+      <div class="cat-item" id="cat-electricidad" onclick="toggleElectricidad()" title="Conecta focos y lámparas con cables y pruébalos con corriente"><span class="ico"><i class="ic ic-rayo" aria-hidden="true"></i></span>Cableado</div>
+      <div class="cat-item" id="cat-centro_carga" onclick="addObjIfAllowed('centro_carga')"><span class="ico"><i class="ic ic-tablero" aria-hidden="true"></i></span>Centro de carga</div>
+      <div class="cat-item" id="cat-apagador" onclick="addObjIfAllowed('apagador')"><span class="ico"><i class="ic ic-apagador" aria-hidden="true"></i></span>Apagador</div>
+      <div class="cat-item" id="cat-bloque_terminales" onclick="addObjIfAllowed('bloque_terminales')"><span class="ico"><i class="ic ic-bornes" aria-hidden="true"></i></span>Bornes</div>
     </div>
   </div>
 
@@ -159,21 +169,9 @@
         <div id="concreto-instrucciones">
           <div class="ci-title"><i class="ic ic-portapapeles" aria-hidden="true"></i> Instrucciones</div>
           <div class="ci-note" id="concreto-nota-volumen"
-            style="margin-bottom:14px; border-color:rgba(80,200,255,.3); background:rgba(20,80,120,.2);">
-            <i class="ic ic-escuadra" aria-hidden="true"></i> <b>Volumen total necesario:</b><br>
-            <span style="color:rgba(100,220,255,.9); font-size:20px; font-weight:700;">6,000 m³</span><br>
-            <span style="font-size:10px; opacity:.7;">Calculado por ti en el módulo anterior</span>
-          </div>
+            style="margin-bottom:14px; border-color:rgba(80,200,255,.3); background:rgba(20,80,120,.2);"></div>
           <div class="ci-subtitle" id="concreto-sub-division">¿Cómo se divide el volumen?</div>
-          <div class="ci-note" id="concreto-nota-division" style="font-size:11px; line-height:1.9;">
-            La mezcla usa proporciones <b>1 : 2 : 3</b><br>
-            — eso son <b>6 partes</b> en total —<br><br>
-            Divide 6000 ÷ 6 = <b>1000 m³</b> por parte<br><br>
-            <i class="ic ic-saco" aria-hidden="true"></i> Cemento → <b>1</b> parte<br>
-            <i class="ic ic-arena" aria-hidden="true"></i> Arena &nbsp;&nbsp;→ <b>2</b> partes<br>
-            <i class="ic ic-grava" aria-hidden="true"></i> Grava &nbsp;&nbsp;→ <b>3</b> partes<br>
-            <i class="ic ic-gota" aria-hidden="true"></i> Agua &nbsp;&nbsp;&nbsp;→ <b>10%</b> del total
-          </div>
+          <div class="ci-note" id="concreto-nota-division" style="font-size:11px; line-height:1.9;"></div>
           <div class="ci-note"
             style="margin-top:10px; font-size:10.5px; border-color:rgba(255,200,80,.25); background:rgba(80,60,10,.2); color:rgba(240,210,120,.85);">
             <i class="ic ic-lapiz" aria-hidden="true"></i> Calcula cada cantidad y escríbela en los campos de la derecha.
@@ -182,6 +180,14 @@
 
         <!-- PANEL DERECHO — inputs numéricos -->
         <div id="concreto-panel">
+          <div class="ci-title"> Medidas de tu losa (m)</div>
+          <div id="losa-medidas" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:6px">
+            <label class="cmat-hint" for="inp-losa-largo">Largo<br><input type="number" class="cmat-input" id="inp-losa-largo" min="1" max="20" step="0.5"></label>
+            <label class="cmat-hint" for="inp-losa-ancho">Ancho<br><input type="number" class="cmat-input" id="inp-losa-ancho" min="1" max="20" step="0.5"></label>
+            <label class="cmat-hint" for="inp-losa-espesor">Espesor<br><input type="number" class="cmat-input" id="inp-losa-espesor" min="0.05" max="0.5" step="0.05"></label>
+            <span class="cmat-name" id="losa-volumen"></span>
+          </div>
+          <div id="losa-error" class="mat-error" style="display:none"></div>
           <div class="ci-title"> Ingresa las cantidades de cada material (m³)</div>
 
           <div class="cmat-row" id="cmat-cemento">
@@ -226,7 +232,7 @@
 
           <!-- Barra de progreso visual del total -->
           <div id="cmat-total-bar-wrap">
-            <div id="cmat-total-label">Total ingresado: <span id="cmat-total-val">0</span><span id="cmat-total-ref"> / 6,600 m³</span></div>
+            <div id="cmat-total-label">Total ingresado: <span id="cmat-total-val">0</span><span id="cmat-total-ref"></span></div>
             <div id="cmat-bar-track">
               <div id="cmat-bar-cemento" class="cmat-bar-seg cmat-bar-cem"></div>
               <div id="cmat-bar-arena" class="cmat-bar-seg cmat-bar-are"></div>
@@ -241,6 +247,7 @@
             </div>
           </div>
 
+          <div id="cmat-saldo" class="cmat-hint" style="display:none;margin:6px 0" aria-live="polite"></div>
           <div id="cmat-aviso" style="display:none; margin:8px 0; padding:8px 10px; border:1px solid rgba(255,200,80,.25); border-radius:8px; background:rgba(80,60,10,.2); color:rgba(240,210,120,.9); font-size:11px; line-height:1.5;"></div>
           <div id="cmat-error" class="mat-error" style="display:none"></div>
           <button class="btn wb-build-btn" id="btn-mezclar" onclick="event.stopPropagation(); concretoMezclar()"><i class="ic ic-mezclar" aria-hidden="true"></i> Validar y Mezclar
@@ -280,22 +287,28 @@
               <div class="wb-mode-card" id="wb-mode-puerta" onclick="wbSelectMode('puerta')">
                 <div class="wb-mode-icon"><i class="ic ic-puerta" aria-hidden="true"></i></div>
                 <div class="wb-mode-name">Con Puerta</div>
-                <div class="wb-mode-desc">Hueco central para puerta</div>
-                <div class="wb-mode-counter" id="wb-counter-puerta">0/2 usadas</div>
+                <div class="wb-mode-desc">Una o varias puertas</div>
+                <div class="wb-mode-counter" id="wb-counter-puerta">0 en tu casa</div>
               </div>
               <div class="wb-mode-card" id="wb-mode-ventana" onclick="wbSelectMode('ventana')">
                 <div class="wb-mode-icon"><i class="ic ic-ventana" aria-hidden="true"></i></div>
                 <div class="wb-mode-name">Con Ventana(s)</div>
-                <div class="wb-mode-desc">1 o 2 ventanas integradas</div>
-                <div class="wb-mode-counter" id="wb-counter-ventana">0/3 usadas</div>
+                <div class="wb-mode-desc">Las ventanas que quieras</div>
+                <div class="wb-mode-counter" id="wb-counter-ventana">0 en tu casa</div>
               </div>
             </div>
           </div>
 
-          <!-- Opciones de número de ventanas (solo visible en modo ventana) -->
+          <!-- Cantidad de puertas y ventanas (visible cuando la pared lleva huecos) -->
           <div id="wb-vent-count-row" style="display:none" class="wb-section">
-            <div class="wb-label">¿Cuántas ventanas?</div>
-            <div class="wb-options">
+            <div class="wb-label">¿Cuántas puertas y ventanas?</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+              <label class="cmat-hint" for="wb-n-puertas">Puertas<br><input type="number" class="cmat-input" id="wb-n-puertas" min="0" max="18" step="1" oninput="wbSetVanos()"></label>
+              <label class="cmat-hint" for="wb-n-ventanas">Ventanas<br><input type="number" class="cmat-input" id="wb-n-ventanas" min="0" max="18" step="1" oninput="wbSetVanos()"></label>
+              <label class="cmat-hint" for="wb-antepecho" id="wb-antepecho-campo">Filas bajo la ventana<br><input type="number" class="cmat-input" id="wb-antepecho" min="1" step="1" oninput="wbSetAntepecho()"></label>
+            </div>
+            <div id="wb-antepecho-aviso" style="display:none;color:rgba(255,160,80,.9);font-size:11px;margin-bottom:6px"></div>
+            <div class="wb-options" id="wb-vent-atajos">
               <div class="wb-vent-btn selected" id="wb-vent-btn-1" onclick="wbSetVentCount(1)"><i class="ic ic-ventana" aria-hidden="true"></i> Una ventana</div>
               <div class="wb-vent-btn" id="wb-vent-btn-2" onclick="wbSetVentCount(2)"><i class="ic ic-ventana" aria-hidden="true"></i><i class="ic ic-ventana" aria-hidden="true"></i> Dos ventanas</div>
             </div>
@@ -313,16 +326,16 @@
 
           <!-- PASO 3: Dimensiones -->
           <div class="wb-section">
-            <div class="wb-label">3 · Ancho <span class="wb-range">(3 — 20 columnas)</span></div>
+            <div class="wb-label">3 · Ancho <span class="wb-range">(1 — 20 columnas)</span></div>
             <div class="wb-slider-row">
-              <input type="range" id="wb-width" min="3" max="20" value="5" oninput="wbUpdate()">
+              <input type="range" id="wb-width" min="1" max="20" value="5" oninput="wbUpdate()">
               <span class="wb-num" id="wb-width-val">5</span>
             </div>
           </div>
           <div class="wb-section">
-            <div class="wb-label">Altura <span class="wb-range">(2 — 15 filas)</span></div>
+            <div class="wb-label">Altura <span class="wb-range">(1 — 15 filas)</span></div>
             <div class="wb-slider-row">
-              <input type="range" id="wb-height" min="2" max="15" value="5" oninput="wbUpdate()">
+              <input type="range" id="wb-height" min="1" max="15" value="5" oninput="wbUpdate()">
               <span class="wb-num" id="wb-height-val">5</span>
             </div>
           </div>

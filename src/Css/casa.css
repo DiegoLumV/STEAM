@@ -935,6 +935,7 @@ body.day-mode::after {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  max-height: calc(100vh - 24px);
   box-shadow: 0 20px 80px rgba(0, 0, 0, .75), 0 0 40px rgba(30, 100, 255, .10);
 }
 
@@ -4162,4 +4163,118 @@ body:has(#measure-panel) #aviso-colocacion {
 #tamano-vano .tv-reset:disabled {
   opacity: .45;
   cursor: default;
+}
+
+/* ── Modelado estilo Blender ──────────────────────────────────────────────────────────────────────────────────────────
+   Teclas como «chips» en la barra inferior (#tip), medida flotante junto a la pieza mientras se mueve/gira/escala y botón de modo.
+   Acento cian (#34E0F0): el mismo de la huella que se dibuja bajo la pieza (blender.js). El tema oscuro del resto de la interfaz no cambia. */
+#tip .kc {
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 6px;
+  margin: 0 5px 0 2px;
+  border-radius: 5px;
+  border: 1px solid rgba(52, 224, 240, .55);
+  border-bottom-width: 2px;
+  background: rgba(14, 40, 70, .95);
+  color: #d9f7ff;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.55;
+  letter-spacing: .02em;
+  text-align: center;
+}
+#tip .kc + .kc { margin-left: -2px; }
+#tip b { color: #ffffff; }
+#bl-medida {
+  position: fixed;
+  z-index: 40;
+  transform: translate(-50%, -100%);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(6, 22, 44, .92);
+  border: 1px solid rgba(52, 224, 240, .7);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .45), 0 0 0 3px rgba(52, 224, 240, .12);
+  color: #e6fbff;
+  font-size: 12px;
+  letter-spacing: .03em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#bl-medida[hidden] { display: none; }
+#bl-medida b { color: #34E0F0; font-weight: 700; }
+#bl-medida .bl-dato { font-variant-numeric: tabular-nums; font-weight: 600; }
+#bl-medida .bl-num i { display: inline-block; width: 1px; height: 1em; margin-left: 2px; vertical-align: -2px; background: #34E0F0; animation: bl-parpadeo 1s steps(2) infinite; }
+#bl-medida .bl-eje { padding: 0 6px; border-radius: 4px; font-weight: 800; color: #06101f; }
+#bl-medida .bl-eje-x { background: #ff5a5a; }
+#bl-medida .bl-eje-y { background: #6bff7a; }
+#bl-medida .bl-eje-z { background: #5aa0ff; }
+@keyframes bl-parpadeo { 50% { opacity: 0; } }
+#bl-atajos {
+  position: fixed;
+  left: 64px;
+  bottom: 28px;
+  z-index: 30;
+  padding: 5px 9px;
+  background: rgba(10, 22, 60, .82);
+  color: #7aacff;
+  border: 1px solid rgba(50, 110, 220, .35);
+  border-radius: 14px;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  cursor: pointer;
+}
+#bl-atajos:hover, #bl-atajos:focus-visible { background: rgba(30, 70, 160, .7); color: #cfe0ff; outline: none; }
+#bl-atajos.on { color: #34E0F0; border-color: rgba(52, 224, 240, .55); }
+
+/* Panel N (blender_panel.js): propiedades de la pieza seleccionada. A la izquierda de la columna «Plano / Colocados». */
+#bl-npanel {
+  position: fixed;
+  top: 112px;
+  right: 242px;
+  width: 196px;
+  z-index: 26;
+  background: rgba(4, 10, 30, .94);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(52, 224, 240, .32);
+  border-radius: 12px;
+  box-shadow: 0 8px 40px rgba(0, 8, 50, .6);
+  color: rgba(190, 218, 255, .92);
+  font-size: 12px;
+  padding: 8px 10px 10px;
+}
+#bl-npanel[hidden] { display: none; }
+#bl-npanel .npn-cab { display: flex; justify-content: space-between; align-items: center; color: #34E0F0; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 6px; }
+#bl-npanel .npn-cab b { font-weight: 600; }
+#bl-npanel .npn-vacio { display: none; padding: 6px 2px; color: rgba(170, 205, 255, .55); font-style: italic; }
+#bl-npanel.sin-sel .npn-vacio { display: block; }
+#bl-npanel.sin-sel .npn-cuerpo { display: none; }
+#bl-npanel .npn-grupo { margin-top: 8px; }
+#bl-npanel .npn-tit { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: rgba(150, 190, 255, .6); margin-bottom: 4px; }
+#bl-npanel .npn-fila { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
+#bl-npanel .npn-eje { flex: none; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 4px; font-size: 10px; font-weight: 700; color: #06101e; }
+#bl-npanel .npn-eje-x { background: #ff5a5a; }
+#bl-npanel .npn-eje-y { background: #6bff7a; }
+#bl-npanel .npn-eje-z { background: #5aa0ff; }
+#bl-npanel input {
+  flex: 1; min-width: 0; padding: 4px 6px;
+  background: rgba(10, 22, 60, .8); color: #e6f0ff;
+  border: 1px solid rgba(80, 150, 255, .3); border-radius: 6px;
+  font: inherit; text-align: right;
+}
+#bl-npanel input:focus { outline: none; border-color: #34E0F0; box-shadow: 0 0 0 2px rgba(52, 224, 240, .25); }
+#bl-npanel input:disabled { opacity: .5; }
+#bl-npanel em { flex: none; width: 12px; font-style: normal; color: rgba(170, 205, 255, .6); font-size: 11px; }
+#bl-npanel .npn-dim { color: rgba(190, 218, 255, .85); font-variant-numeric: tabular-nums; }
+@media (max-width: 1100px) { #bl-npanel { right: 14px; top: auto; bottom: 150px; } }
+
+/* El constructor puede ser más alto que la pantalla: el contenido se desplaza y el encabezado queda fijo. */
+#wall-body {
+  overflow-y: auto;
+  min-height: 0;
 }
